@@ -45,6 +45,15 @@
     </details>
     <div>
       <div class="famille" id="famille" aria-live="polite"></div>
+      <template id="corr-arbre"><section class="corr-arbre"><details><summary class="bouton">Proposer une correction</summary>
+<form>
+<label>Information à corriger<select name="champ"><option>Identité</option><option>Naissance</option><option>Décès</option><option>Lien de parenté</option><option>Biographie</option><option>Source</option><option>Autre précision</option></select></label>
+<label>Votre proposition<textarea name="remarque" rows="3" maxlength="3000" required></textarea></label>
+<label>Source ou souvenir à l’appui (facultatif)<textarea name="source" rows="2" maxlength="1500"></textarea></label>
+<label>Degré de certitude<select name="certitude"><option>J'en suis sûr(e)</option><option selected>Je crois, à vérifier</option><option>Je ne sais pas trop</option></select></label>
+<label>Votre prénom et votre nom<input name="auteur" autocomplete="name" maxlength="120" required></label>
+<button class="bouton" type="submit">Envoyer la proposition</button></form></details>
+<p role="status"></p><div class="avis-famille"></div><a href="../participer/corrections.html">Voir toutes les corrections proposées</a></section></template>
       <article class="fiche-personne" id="fiche-personne"></article>
     </div>
   </div>
@@ -53,6 +62,7 @@
 <script data-src="../prive/arbre.js"></script>
 <script data-src="../data/demo/photos.js"></script>
 <script data-src="../prive/photos.js"></script>
+<script data-src="../assets/js/correction-photo.js"></script>
 <script data-src="../prive/identites.js"></script>
 <script data-src="../assets/js/identites.js"></script>
 <script data-src="../assets/js/arbre.js"></script>

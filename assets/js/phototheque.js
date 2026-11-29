@@ -83,7 +83,7 @@
   var affichees = 0;
 
   function etatVide() {
-    return { q: "", personnes: [], lieu: "", evenement: "", chapitre: "", dec: "", identifier: false, tri: "chrono" };
+    return { q: "", personnes: [], lieu: "", evenement: "", chapitre: "", dec: "", identifier: false, sansDate: false, sansLieu: false, tri: "chrono" };
   }
 
   function lireEtat() {
@@ -96,6 +96,8 @@
     e.chapitre = u.get("chap") || "";
     e.dec = u.get("dec") || "";
     e.identifier = u.get("id") === "1";
+    e.sansDate = u.get("sans-date") === "1";
+    e.sansLieu = u.get("sans-lieu") === "1";
     e.tri = u.get("tri") === "numero" ? "numero" : "chrono";
     return e;
   }
@@ -109,6 +111,8 @@
     if (etat.chapitre) u.set("chap", etat.chapitre);
     if (etat.dec) u.set("dec", etat.dec);
     if (etat.identifier) u.set("id", "1");
+    if (etat.sansDate) u.set("sans-date", "1");
+    if (etat.sansLieu) u.set("sans-lieu", "1");
     if (etat.tri !== "chrono") u.set("tri", etat.tri);
     var s = u.toString();
     remplacerAdresse(location.pathname + (s ? "?" + s : "") + location.hash);
@@ -132,6 +136,8 @@
     if (sauf !== "chapitre" && etat.chapitre && p.chapitre !== etat.chapitre) return false;
     if (sauf !== "dec" && etat.dec && p._dec !== etat.dec) return false;
     if (sauf !== "identifier" && etat.identifier && !p.a_identifier) return false;
+    if (etat.sansDate && p._dec !== "sans") return false;
+    if (etat.sansLieu && p.lieu && [p.lieu.pays, p.lieu.ville, p.lieu.precis].some(function (v) { return String(v || "").trim(); })) return false;
     return true;
   }
 
@@ -217,6 +223,8 @@
     $("f-evenement").closest(".champ").hidden = Object.keys(ce).length === 0 && !etat.evenement;
 
     $("f-identifier").checked = etat.identifier;
+    $("f-sans-date").checked = etat.sansDate;
+    $("f-sans-lieu").checked = etat.sansLieu;
     $("tri").value = etat.tri;
     if (document.activeElement !== $("q")) $("q").value = etat.q;
 
@@ -271,6 +279,8 @@
     if (etat.evenement) filtres.push([etat.evenement, function () { etat.evenement = ""; }]);
     if (etat.chapitre) filtres.push([etat.chapitre, function () { etat.chapitre = ""; }]);
     if (etat.identifier) filtres.push(["Visages à identifier", function () { etat.identifier = false; }]);
+    if (etat.sansDate) filtres.push(["Date manquante", function () { etat.sansDate = false; }]);
+    if (etat.sansLieu) filtres.push(["Lieu manquant", function () { etat.sansLieu = false; }]);
 
     filtres.forEach(function (f) {
       var b = el("button", { type: "button", classe: "pastille", "aria-label": "Retirer le filtre " + f[0], texte: f[0] });
@@ -503,6 +513,8 @@
   $("f-evenement").addEventListener("change", function () { etat.evenement = this.value; miseAJour(); });
   $("f-chapitre").addEventListener("change", function () { etat.chapitre = this.value; miseAJour(); });
   $("f-identifier").addEventListener("change", function () { etat.identifier = this.checked; miseAJour(); });
+  $("f-sans-date").addEventListener("change", function () { etat.sansDate = this.checked; miseAJour(); });
+  $("f-sans-lieu").addEventListener("change", function () { etat.sansLieu = this.checked; miseAJour(); });
   $("tri").addEventListener("change", function () { etat.tri = this.value; miseAJour(); });
   $("plus").addEventListener("click", afficherSuite);
   document.querySelector('[data-action="effacer"]').addEventListener("click", effacer);

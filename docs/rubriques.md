@@ -88,6 +88,8 @@ python3 outils/extraire_sommaire.py manuscrit.txt --sans-annexes \
 - `photos` contient l'appellation utilisée dans la photothèque, pour le lien « Voir ses photos ».
 - `certitude` : `confirmé` (un document le prouve) ou `à vérifier`. Le référentiel des identités (`REFERENTIEL - IDENTITES PERSONNES PHOTOS ANCIENNES.xlsx`) et la feuille « Noms arbre généalogique » du tableau des photos sont les points de départ naturels.
 
+Dans l’espace famille, chaque fiche porte un bloc « Proposer une correction » (modèle `corr-arbre` de `arbre/index.html`, fonction `correctionsPersonne` de `assets/js/arbre.js`, qui réutilise `assets/js/correction-photo.js`) : information à corriger (identité, naissance, décès, lien de parenté, biographie, source, autre), proposition, source ou souvenir à l’appui, certitude, nom. La proposition est enregistrée dans la base des corrections avec `personne` {id, nom} (voir `docs/espace-famille.md`) et s’affiche sous la fiche (« Propositions de la famille », avis « Je confirme » / « Je ne pense pas ») ; elle se modère dans l’administration (rubrique « Arbre »). Il n’y a pas d’envoi par e-mail de secours pour l’arbre : si la base ne répond pas, la saisie est conservée et un message le signale.
+
 ## La voix de Mamili — `window.VOIX`
 
 Les vraies données ne s'écrivent pas à la main : elles sont produites par `outils/catalogue_voix.py` à partir du **catalogue privé** (`prive/voix/`, jamais dans ce dépôt) :

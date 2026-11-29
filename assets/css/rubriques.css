@@ -536,3 +536,11 @@
   .carte-personne { min-width: 8rem; }
   .lien-union { flex-basis: 100%; text-align: center; }
 }
+
+.corr-arbre { margin-top: 1.5rem; }
+.corr-arbre form, .corr-arbre form label { display: grid; gap: .4rem; }
+.corr-arbre form { gap: .9rem; margin: 1rem 0; }
+.corr-arbre form :is(input, textarea, select) { box-sizing: border-box; width: 100%; padding: .55rem; font: inherit; }
+.corr-arbre summary, .corr-arbre form button { cursor: pointer; width: fit-content; }
+.corr-arbre .proposition { margin-bottom: .8rem; }
+.corr-arbre .proposition__actions { display: flex; flex-wrap: wrap; gap: .6rem; }

@@ -152,6 +152,10 @@ Les champs vides sont omis dans le fichier. Le jeu d'exemple (`data/demo/photos.
 - **Arbre généalogique** : donner à chaque personne un identifiant permanent ; `personnes` contiendra alors des identifiants plutôt que des noms.
 - **Accès familial en ligne** : servir `photos.js` et les images depuis un stockage privé avec contrôle d'accès, au lieu de `prive/`. Seules les deux balises `<script>` de `phototheque/index.html` et les chemins `images` sont à changer.
 
+## Filtres « date manquante » et « lieu manquant »
+
+Deux cases du panneau des filtres ne gardent que les photos sans année (`date.annee` absente : celles de la frise « sans date ») ou sans lieu (ni pays, ni ville, ni lieu précis). Elles se combinent avec les autres filtres, s’affichent en étiquettes (« Date manquante », « Lieu manquant ») et s’inscrivent dans l’adresse (`?sans-date=1`, `?sans-lieu=1`) : pratique pour envoyer à un proche la liste des photos à compléter.
+
 ## Proposer une correction depuis une photo
 
 Dans la fiche d'une photo, « Proposer une correction » ouvre une fenêtre par-dessus la fiche (`assets/js/correction-photo.js`) : on ne quitte pas la photo. La personne choisit ce qu'elle corrige ou complète :

@@ -85,6 +85,49 @@
     return [e.date, e.lieu ? (e.date ? "à " : "") + e.lieu : ""].filter(Boolean).join(" ");
   }
 
+  function correctionsPersonne(p, fiche) {
+    var C = window.CorrectionPhoto;
+    var section = document.getElementById("corr-arbre").content.firstElementChild.cloneNode(true);
+    fiche.appendChild(section);
+    var form = section.querySelector("form"), champs = form.elements;
+    var message = section.querySelector("[role=status]"), avis = section.querySelector(".avis-famille");
+    champs.auteur.value = C.nomMemorise();
+    var version = 0;
+    function charger() {
+      var appel = ++version;
+      C.api("?personne=" + encodeURIComponent(p.id)).then(function (r) {
+        if (appel !== version) return;
+        avis.textContent = "";
+        if (!r.corrections.length) return;
+        avis.appendChild(el("h3", { texte: "Propositions de la famille" }));
+        var liste = el("ul", { classe: "propositions" });
+        r.corrections.forEach(function (c) { liste.appendChild(C.carteProposition(c, charger)); });
+        avis.appendChild(liste);
+      }).catch(function () { if (appel === version) avis.textContent = "Les propositions ne peuvent pas être affichées pour le moment."; });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var bouton = form.querySelector("button");
+      if (bouton.disabled) return;
+      var auteur = champs.auteur.value.trim(), remarque = champs.remarque.value.trim();
+      if (!auteur || !remarque) { message.textContent = "Indiquez votre nom et votre proposition."; return; }
+      bouton.disabled = true;
+      message.textContent = "Envoi en cours…";
+      C.api("", { method: "POST", body: {
+        personne: { id: p.id, nom: nom(p) }, auteur: { nom: auteur }, certitude: champs.certitude.value,
+        propose: { champ: champs.champ.value, remarque: remarque, source: champs.source.value.trim() }
+      } }).then(function () {
+        form.reset();
+        champs.auteur.value = auteur;
+        section.querySelector("details").open = false;
+        message.textContent = "Votre proposition a été enregistrée.";
+        charger();
+      }).catch(function () { message.textContent = "Envoi non confirmé. Votre saisie est conservée."; })
+        .then(function () { bouton.disabled = false; });
+    });
+    charger();
+  }
+
   function afficher(id, deplacer) {
     var p = parId[id] || parId[arbre.racine] || personnes[0];
     if (!p) {
@@ -131,6 +174,7 @@
       ligneFiche(dl, "Photos", el("a", { href: S.lienPhotos({ p: appellation }), texte: n ? "Voir ses " + S.pluriel(n, "photo", "photos") : "Chercher ses photos" }));
     }
     fiche.appendChild(dl);
+    correctionsPersonne(p, fiche);
 
     document.querySelectorAll("#liste-personnes button").forEach(function (b) {
       if (b.getAttribute("data-id") === p.id) b.setAttribute("aria-current", "true");

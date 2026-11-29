@@ -476,6 +476,7 @@
 
   function resume(c) {
     var p = c.propose || {}, a = c.actuel || {}, lignes = [];
+    if (c.personne) return [p.champ + " : " + p.remarque, p.source ? "Source : " + p.source : ""].filter(Boolean);
     if (p.date) lignes.push("Date : " + p.date + (a.date ? " (au lieu de « " + a.date + " »)" : ""));
     if (p.lieu) lignes.push("Lieu : " + p.lieu);
     if (p.evenement) lignes.push("Événement : " + p.evenement);
@@ -594,6 +595,7 @@
     propositions: afficherPropositions,
     carteProposition: carteProposition,
     resume: resume,
+    nomMemorise: nomMemorise,
     api: api,
     ouvrir: function (p, photos) {
       photo = p;
