@@ -529,9 +529,61 @@ class Referentiel:
         """Renvoie (nom retenu, reconnu par le référentiel ?)."""
         n = re.sub(r"\s*\?\s*$", "", texte(nom)).strip()
         k = cle(n)
-        if k in self.alias:
-            return self.alias[k], True
-        return n, False
+        if k not in self.alias:
+            return n, False
+        # Une appellation du référentiel peut elle-même être ramenée à une autre par la table
+        # d'alias locale (ex. ancienne forme du référentiel → nom écrit dans Photos) : on suit la chaîne.
+        retenu, vus = self.alias[k], {k}
+        while cle(retenu) in self.alias and cle(retenu) not in vus and self.alias[cle(retenu)] != retenu:
+            vus.add(cle(retenu))
+            retenu = self.alias[cle(retenu)]
+        return retenu, True
+
+
+class Correspondances:
+    """Table des métadonnées uniformisées (prive/correspondances-metadonnees.csv) :
+    champ ; valeur trouvée ; remplacement ; confirmé par. Appliquée aux valeurs de Photos et du
+    tableau avant la fusion, sans jamais modifier ces fichiers. Un remplacement vide efface la valeur."""
+
+    CHAMPS = {"pays": "pays", "ville": "ville", "lieu precis": "lieu", "lieu": "lieu",
+              "evenement": "evenement", "type": "type", "provenance": "provenance",
+              "mot cle": "mots_cles", "mots cles": "mots_cles"}
+
+    def __init__(self, chemin: Path | None):
+        self.table: dict[tuple[str, str], str] = {}
+        self.utilisees: dict[tuple[str, str, str], int] = {}
+        if chemin and chemin.exists():
+            for ligne in lire_tableau(chemin):
+                champ = self.CHAMPS.get(cle(prendre(ligne, ["champ"])))
+                trouve = texte(prendre(ligne, ["valeur trouvee", "valeur"]))
+                if champ and trouve:
+                    self.table[(champ, cle(trouve))] = texte(ligne.get(cle("remplacement")))
+
+    def valeur(self, champ: str, v):
+        t = texte(v)
+        r = self.table.get((champ, cle(t)))
+        if r is None or r == t:
+            return v
+        cle_u = (champ, t, r)
+        self.utilisees[cle_u] = self.utilisees.get(cle_u, 0) + 1
+        return r
+
+    def mots(self, valeurs):
+        return [m for m in (self.valeur("mots_cles", x) for x in valeurs) if texte(m)]
+
+    def photos(self, apple: dict) -> dict:
+        a = dict(apple)
+        for k, champ in (("pays", "pays"), ("ville", "ville"), ("lieu_precis", "lieu")):
+            a[k] = self.valeur(champ, a.get(k))
+        return a
+
+    def tableau(self, comp: dict | None):
+        if not comp:
+            return comp
+        c = dict(comp)
+        for k in ("pays", "ville", "lieu", "evenement", "type", "provenance"):
+            c[k] = self.valeur(k, c.get(k))
+        return c
 
 
 # ---------------------------------------------------------------- images
@@ -664,6 +716,8 @@ def construire_fiches(args, rapport):
     ref = Referentiel()
     for chemin in args.referentiel or []:
         ref.charger(chemin)
+    uniformes = Correspondances(args.sortie / "correspondances-metadonnees.csv")
+    rapport["correspondances_metadonnees"] = uniformes
     alias_local = args.sortie / "alias-personnes.csv"
     if alias_local.exists():
         ref.charger(alias_local, prioritaire=True)
@@ -731,6 +785,7 @@ def construire_fiches(args, rapport):
                 rapport["conflits"].append((numero, "date", f"titre : {dt_titre[0]}",
                                             f"tableau : {date['libelle']}"))
 
+        apple, comp = uniformes.photos(apple), uniformes.tableau(comp)
         lieu, conflit = resoudre_lieu(apple, comp)
         if conflit:
             rapport["conflits"].append((numero, "lieu", f"Photos : {conflit[0]}", f"tableau : {conflit[1]}"))
@@ -767,7 +822,7 @@ def construire_fiches(args, rapport):
         if numero in chapitres_livre:
             chapitre = chapitres_livre[numero]
 
-        mots = liste(apple["mots_cles"]) + (liste(comp.get("mots_cles")) if comp else [])
+        mots = uniformes.mots(liste(apple["mots_cles"]) + (liste(comp.get("mots_cles")) if comp else []))
         mots = sans_doublons([majuscule(m) for m in mots])
         albums = liste(apple["albums"])
         statut = texte(comp.get("statut")) if comp else ""
@@ -928,6 +983,11 @@ def ecrire_rapport(sortie: Path, horodatage, rapport, total, simulation):
                 lignes.append(f"- … et {len(elements) - limite} autres")
             lignes.append("")
 
+    corr = rapport.get("correspondances_metadonnees")
+    if corr and corr.utilisees:
+        section("Métadonnées uniformisées (prive/correspondances-metadonnees.csv)",
+                [f"{champ} : « {t} » → « {r} » ({n} fois)" if r else f"{champ} : « {t} » effacé ({n} fois)"
+                 for (champ, t, r), n in sorted(corr.utilisees.items())])
     section("Ajoutées", rapport["ajoutees"])
     section("Modifiées", [f"{n} : {', '.join(c)}" for n, c in rapport["modifiees"]])
     section("Retirées de l'export", rapport["retirees"])
