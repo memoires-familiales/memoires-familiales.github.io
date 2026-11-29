@@ -66,16 +66,16 @@ NON_IDENTIFIE = {"unknown", "a identifier", "inconnu", "inconnue", "x", "?", ""}
 COLONNES_PHOTOS = {
     "uuid": ["uuid photos", "uuid", "identifiant", "id"],
     "titre": ["titre photos", "titre", "title", "name"],
-    "fichier": ["nom fichier original", "original filename", "nom du fichier", "filename", "fichier"],
+    "fichier": ["nom fichier original", "fichier d origine", "original filename", "nom du fichier", "filename", "fichier"],
     "date": ["date photos", "date", "date prise de vue"],
     "pays": ["pays", "country"],
     "ville": ["ville", "city"],
     "lieu_precis": ["lieu precis", "area of interest"],
-    "lieu_affiche": ["lieu affiche dans photos", "lieu affiche", "place"],
+    "lieu_affiche": ["lieu affiche dans photos", "lieu affiche", "lieu photos", "place"],
     "latitude": ["latitude", "lat"],
     "longitude": ["longitude", "lon", "lng"],
-    "personnes": ["personnes reconnues", "persons", "personnes", "people"],
-    "legende": ["legende photos", "description", "legende", "caption"],
+    "personnes": ["personnes reconnues", "personnes photos", "persons", "personnes", "people"],
+    "legende": ["legende photos", "description commentaires", "description", "legende", "caption"],
     "mots_cles": ["mots cles", "keywords", "mots cle"],
     "albums": ["albums", "album"],
     "favori": ["favori", "favorite", "favoris"],
@@ -138,7 +138,21 @@ def liste(v) -> list[str]:
     s = texte(v)
     if not s:
         return []
-    morceaux = s.split(";") if ";" in s else s.split(",")
+    sep = ";" if ";" in s else ","
+    # Un séparateur entre parenthèses fait partie du nom :
+    # « Marie-Josèphe LUQUE PIQUEMAL (Marie-Jo ; Mami Jo) » reste une seule personne.
+    morceaux, courant, profondeur = [], "", 0
+    for c in s:
+        if c == "(":
+            profondeur += 1
+        elif c == ")" and profondeur:
+            profondeur -= 1
+        if c == sep and profondeur == 0:
+            morceaux.append(courant)
+            courant = ""
+        else:
+            courant += c
+    morceaux.append(courant)
     return [m.strip() for m in morceaux if m.strip()]
 
 
@@ -696,8 +710,9 @@ def construire_fiches(args, rapport):
         if booleen(prendre(l, COLONNES_PHOTOS["masquee"])):
             rapport["masquees"] += 1
             continue
-        titre = texte(prendre(l, COLONNES_PHOTOS["titre"]))
         fichier = texte(prendre(l, COLONNES_PHOTOS["fichier"]))
+        # Photo sans titre dans Photos (« 1948_11_28 - Vols Palissy.jpg ») : le nom du fichier en tient lieu.
+        titre = texte(prendre(l, COLONNES_PHOTOS["titre"])) or (Path(fichier).stem if fichier else "")
         m = re.search(r"\bP\d{4}\b", titre) or re.search(r"\bP\d{4}\b", fichier)
         numero = m.group(0) if m else ""
         numeros_vus.add(numero)
