@@ -41,6 +41,7 @@ outils/creer_demo.py        fabrique les photos d'exemple
 outils/creer_demo_rubriques.py   fabrique les exemples des autres rubriques
 outils/extraire_sommaire.py      extrait le sommaire du livre (parties, chapitres, photos, pages imprimées)
 outils/preparer_espace_famille.py   assemble l'espace famille (site + prive/) pour le dépôt privé
+outils/espace-famille-code-public.yml   copie de référence de l'automatisation horaire du dépôt privé (code seulement)
 outils/catalogue_voix.py         catalogue des extraits audio (prive/voix/) → prive/voix.js, avec contrôles
 docs/phototheque.md         import des photos et modèle de données
 docs/rubriques.md           format des données de chaque rubrique

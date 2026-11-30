@@ -117,7 +117,7 @@ async function tableau(env, db, admin) {
       autorises: autorises.length,
       inscrits: autorises.filter(m => m.premiere_connexion).length,
       places_restantes: PLACES_ACCESS - (placesUtil ?? autorises.length),
-      places_source: placesUtil == null ? "estimation (comptes autorisés)" : "sièges consommés dans Cloudflare",
+      places_source: placesUtil == null ? "estimation d’après les comptes autorisés" : "sièges consommés dans Cloudflare",
       visiteurs7: stats.visiteurs7, visiteurs30: stats.visiteurs30,
       inactifs: autorises.filter(m => !m.derniere_visite || m.derniere_visite < il_y_a(INACTIF_JOURS)).length,
       a_synchroniser: liste.filter(m => m.synchro !== "à jour").length

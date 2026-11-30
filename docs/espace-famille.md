@@ -5,7 +5,8 @@ Le site public (<https://memoires-familiales.github.io/>, adresse du QR code du 
 ```
 dépôt public  memoires-familiales.github.io  ──►  GitHub Pages      (tout le monde)
                      │
-     outils/preparer_espace_famille.py  (+ dossier prive/ de l'ordinateur)
+     code : automatisation horaire du dépôt privé (preparer_espace_famille.py --code-seulement)
+     données : outils/preparer_espace_famille.py  (+ dossier prive/ de l'ordinateur)
                      ▼
 dépôt PRIVÉ   memoires-familiales/espace-famille  ──►  Cloudflare Pages + Access  (famille)
 ```
@@ -38,11 +39,13 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 
 ## Au quotidien
 
-- **Mettre à jour** : refaire l'étape 5 (le script remet la copie à l'image du site et de `prive/`).
+- **Code** : rien à faire. Toutes les heures, l'automatisation « Code du site public » du dépôt privé (`.github/workflows/code-public.yml`, copie de référence `outils/espace-famille-code-public.yml`) recopie le code du site public avec `preparer_espace_famille.py --code-seulement`, puis pousse un commit si quelque chose a changé ; Cloudflare Pages redéploie. Elle ne télécharge ni les photos ni les enregistrements, ne touche jamais à `prive/` (le script le vérifie, l'automatisation aussi) ni à `.github/`. Pour l'appliquer tout de suite : dépôt `espace-famille` → Actions → « Code du site public » → Run workflow. Coût : environ une minute par heure, dans les 2 000 minutes mensuelles gratuites de GitHub pour les dépôts privés (sans moyen de paiement, l'automatisation s'arrête simplement si le quota était dépassé).
+- **Données** (photos, voix, arbre…) : refaire l'étape 5 (le script remet la copie à l'image du site et de `prive/`). Avant, faire `git pull` dans `../espace-famille` : l'automatisation y ajoute des commits.
 - **Ajouter ou retirer un proche** : Zero Trust → Access → Applications → règle « Famille » → Emails.
 - Ce que le script copie de `prive/` : le fichier de données de chaque rubrique choisie, `audio/` (voix) et `images/` (photothèque). Le catalogue de la voix (`prive/voix/`), les rapports d'import, l'historique, les tableaux de correspondance et les réglages restent sur l'ordinateur. Les photos d'exemple ne sont pas copiées.
-- Le script reprend le sommaire depuis `prive/livre.js` et `prive/livre.json`. Pour retrouver ces fichiers sur un autre poste, les copier dans son dossier local `prive/` depuis le dépôt privé. Si celui-ci contient encore l’ancien sommaire dans `data/`, le script le reprend depuis ce clone de sortie et en fait une copie dans `prive/`.
-- Les fichiers propres au dépôt privé sont conservés : `LISEZ-MOI.md`, `404.html`, `test-acces.txt`, `_headers` (avec `Cache-Control: private, no-store`).
+- Le script reprend le sommaire depuis `prive/livre.js` et `prive/livre.json`. Pour retrouver ces fichiers sur un autre poste, les copier dans son dossier local `prive/` depuis le dépôt privé, ou laisser le script les reprendre du clone de sortie. (L’ancienne copie `data/livre.*` a été retirée le 30/11.)
+- Les fichiers propres au dépôt privé sont conservés : `LISEZ-MOI.md`, `404.html`, `.github/`. `_headers` et `_routes.json` sont réécrits à chaque passage.
+- **Mise en cache** (`_headers`, réglé le 30/11 avec Samuel) : tout est `private` (navigateur seulement, jamais de cache partagé). Pages, code et données : `no-cache`, gardés mais revérifiés à chaque visite (réponse 304 si rien n’a changé ; une session Access expirée renvoie donc à la connexion). Photos, miniatures, enregistrements et images des recettes : gardés 7 jours (`max-age=604800`). Contrepartie acceptée : sur un appareil partagé, les images déjà vues restent dans le cache du navigateur. L’API et l’administration (Pages Functions) gardent `no-store`.
 - Le script refuse d'écrire dans le dépôt public. Le dépôt `espace-famille` ne doit jamais devenir public.
 - Dans la copie, `window.ESPACE_FAMILLE = true` (ajouté en tête de `assets/js/site.js`) remplace l'avis « dossier prive de cet ordinateur » par un avis « réservé aux proches », ajoute « Site public » et « Se déconnecter » au menu, affiche la recherche et masque le bouton de connexion sur l’accueil, et le nom du site porte la mention « Espace famille ».
 

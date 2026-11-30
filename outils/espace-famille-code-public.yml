@@ -1,0 +1,66 @@
+# Automatisation du dépôt PRIVÉ memoires-familiales/espace-famille, installée dans
+# .github/workflows/code-public.yml. Ceci en est la copie de référence (dépôt public) :
+# le script d'assemblage ne touche jamais au dossier .github/ du dépôt privé.
+#
+# Toutes les heures, et à la demande (onglet Actions → « Code du site public » → Run workflow),
+# recopie le CODE du site public dans l'espace famille avec
+# outils/preparer_espace_famille.py --code-seulement. Jamais les données : les photos et les
+# enregistrements ne sont même pas téléchargés, et le script vérifie que prive/ n'a pas changé.
+# S'il y a une différence, un commit est poussé et Cloudflare Pages redéploie l'espace famille.
+name: Code du site public
+
+on:
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: code-public
+  cancel-in-progress: false
+
+jobs:
+  synchroniser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Code du site public
+        uses: actions/checkout@v4
+        with:
+          repository: memoires-familiales/memoires-familiales.github.io
+          path: public
+          persist-credentials: false
+
+      - name: Espace famille, sans photos ni enregistrements
+        uses: actions/checkout@v4
+        with:
+          path: espace
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/prive/images/
+            !/prive/audio/
+
+      - name: Recopier le code (jamais les données)
+        run: python3 public/outils/preparer_espace_famille.py --sortie espace --code-seulement
+
+      - name: Publier s'il y a du changement
+        working-directory: espace
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Code déjà à jour."
+            exit 0
+          fi
+          if git diff --cached --name-only | grep -E '^(prive/|apple-touch-icon\.png$|\.github/)'; then
+            echo "Des données ou l'automatisation seraient modifiées : arrêt, rien n'est publié."
+            exit 1
+          fi
+          git diff --cached --stat
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Code du site public $(git -C ../public rev-parse --short HEAD)"
+          git push

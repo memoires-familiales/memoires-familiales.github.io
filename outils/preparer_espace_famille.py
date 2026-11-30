@@ -6,9 +6,15 @@ dans le clone du dépôt PRIVÉ que Cloudflare Pages publie derrière Cloudflare
 
   python3 outils/preparer_espace_famille.py --sortie ../espace-famille
   python3 outils/preparer_espace_famille.py --sortie ../espace-famille --sans-donnees
+  python3 outils/preparer_espace_famille.py --sortie ../espace-famille --code-seulement
 
 --sans-donnees ne copie que le code : c'est le premier envoi, pour vérifier que la
 protection Cloudflare Access est bien en place avant d'y mettre quoi que ce soit de la famille.
+
+--code-seulement met à jour le code d'un clone existant de l'espace famille sans rien toucher
+à ses données (prive/, icône iOS) : c'est ce que fait l'automatisation GitHub du dépôt privé
+(.github/workflows/code-public.yml, copie de référence : outils/espace-famille-code-public.yml).
+Le script vérifie à la fin que prive/ n'a pas changé.
 
 --rubriques choisit les données privées publiées (par défaut celles de prive/espace-famille.json,
 sinon « voix ») : voix, photos, arbre, archives, films. Le livre est inclus dès qu’il est disponible.
@@ -25,7 +31,8 @@ Ce que le script copie :
     prive/images/ avec la photothèque. Le catalogue de la voix (prive/voix/), les rapports,
     l'historique et les réglages d'import restent sur l'ordinateur.
   - l’icône iOS, si disponible, est placée à la racine du site privé pour Safari.
-Les fichiers propres au dépôt privé (LISEZ-MOI.md, 404.html, test-acces.txt, _headers) sont conservés.
+Les fichiers propres au dépôt privé (LISEZ-MOI.md, 404.html, .github/) sont conservés ;
+_headers (en-têtes, dont la mise en cache) et _routes.json sont réécrits à chaque fois.
 Il déclare enfin le mode « espace famille » en tête de assets/js/site.js.
 """
 import argparse
@@ -38,7 +45,9 @@ from pathlib import Path
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT_PUBLIC = "memoires-familiales.github.io"
 EXCLUS_SITE = ("outils/", "docs/", "README.md", "AGENTS.md", ".gitignore", ".nojekyll", "data/")
-CONSERVES = ("_headers", ".gitignore", "LISEZ-MOI.md", "404.html", "test-acces.txt", "_routes.json")
+CONSERVES = ("_headers", ".gitignore", "LISEZ-MOI.md", "404.html", "_routes.json")
+# Jamais touchés par la remise à l'image : l'historique Git et l'automatisation du dépôt privé.
+PROTEGES = (".git", ".github")
 FICHIERS_LIVRE = ("livre.js", "livre.json")
 COMPLEMENTS_RECHERCHE = "prive/recherche-complements.js"
 PDF_LIVRE = "prive/livre.pdf"
@@ -57,11 +66,28 @@ RUBRIQUES = {
 LIMITE_FICHIERS = 20000          # Cloudflare Pages, offre gratuite
 LIMITE_TAILLE = 25 * 1024 * 1024  # 25 Mio par fichier
 
+# Mise en cache (navigateur seulement : « private ») :
+#  - pages, code et données : gardés mais revérifiés à chaque visite (no-cache → réponse 304
+#    si rien n'a changé ; une session Access expirée renvoie donc à la connexion) ;
+#  - photos, miniatures, enregistrements et images des recettes : gardés 7 jours.
+# Les réponses de l'API et de l'administration (Pages Functions) fixent leurs propres en-têtes (no-store).
 ENTETES = """/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: same-origin
   X-Content-Type-Options: nosniff
-  Cache-Control: private, no-store
+  Cache-Control: private, no-cache
+
+/prive/images/*
+  ! Cache-Control
+  Cache-Control: private, max-age=604800
+
+/prive/audio/*
+  ! Cache-Control
+  Cache-Control: private, max-age=604800
+
+/prive/recettes/*
+  ! Cache-Control
+  Cache-Control: private, max-age=604800
 """
 
 LISEZ_MOI = """# Espace famille — Mémoires de Mamili
@@ -84,6 +110,26 @@ def fichiers_du_site():
     return [n for n in noms if not n.startswith(EXCLUS_SITE) and not n.startswith("prive/")]
 
 
+def protege(rel, code_seulement):
+    """Fichier que la remise à l'image ne supprime jamais."""
+    if rel.split("/")[0] in PROTEGES:
+        return True
+    return code_seulement and (rel == "prive" or rel.startswith("prive/") or rel == ICONE_IOS)
+
+
+def etat_prive(sortie):
+    """Taille et date de chaque fichier de prive/ (contrôle du mode --code-seulement)."""
+    dossier = sortie / "prive"
+    if not dossier.is_dir():
+        return {}
+    etat = {}
+    for f in dossier.rglob("*"):
+        if f.is_file():
+            s = f.stat()
+            etat[f.relative_to(sortie).as_posix()] = (s.st_size, s.st_mtime_ns)
+    return etat
+
+
 def verifier_sortie(sortie):
     sortie = sortie.resolve()
     if sortie == RACINE or RACINE in sortie.parents:
@@ -95,6 +141,67 @@ def verifier_sortie(sortie):
     return sortie
 
 
+def ecrire_site(sortie, a_copier, vides, code_seulement):
+    """Remet le dossier de sortie à l'image du site, puis écrit les fichiers propres à l'espace famille.
+    Renvoie la liste des fichiers trop gros pour Cloudflare Pages."""
+    # Remise à l'image : on retire ce qui n'est plus dans le site (sauf .git, .github et,
+    # en mode --code-seulement, les données).
+    for f in sorted(sortie.rglob("*"), reverse=True):
+        rel = f.relative_to(sortie).as_posix()
+        if protege(rel, code_seulement):
+            continue
+        if f.is_file() and rel not in a_copier and rel not in vides and rel not in CONSERVES:
+            f.unlink()
+        elif f.is_dir() and not any(f.iterdir()):
+            f.rmdir()
+
+    trop_gros = []
+    for rel, src in a_copier.items():
+        dest = sortie / rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if src.resolve() != dest.resolve():
+            shutil.copy2(src, dest)
+        if src.stat().st_size > LIMITE_TAILLE:
+            trop_gros.append(rel)
+
+    for rel, contenu in vides.items():
+        (sortie / rel).parent.mkdir(parents=True, exist_ok=True)
+        (sortie / rel).write_text(contenu + "\n", encoding="utf-8")
+    site_js = sortie / "assets/js/site.js"
+    site_js.write_text("window.ESPACE_FAMILLE = true;\n" + site_js.read_text(encoding="utf-8"), encoding="utf-8")
+    # Les en-têtes suivent toujours ce script (mise en cache comprise).
+    (sortie / "_headers").write_text(ENTETES, encoding="utf-8")
+    for nom, contenu in ((".gitignore", ".DS_Store\n"), ("LISEZ-MOI.md", LISEZ_MOI)):
+        if not (sortie / nom).exists():
+            (sortie / nom).write_text(contenu, encoding="utf-8")
+    # Seules l’API et la page d’administration passent par Pages Functions.
+    if any(r.startswith("functions/") for r in a_copier):
+        (sortie / "_routes.json").write_text(json.dumps({
+            "version": 1, "include": ["/api/*", "/administration", "/administration/*"], "exclude": []
+        }, separators=(",", ":")) + "\n", encoding="utf-8")
+    return trop_gros
+
+
+def code_seulement(args):
+    """Met à jour le code d'un clone existant de l'espace famille, sans toucher à ses données."""
+    if args.sans_donnees or args.rubriques or args.vider:
+        sys.exit("--code-seulement ne se combine pas avec --sans-donnees, --rubriques ou --vider.")
+    sortie = verifier_sortie(args.sortie)
+    if not (sortie / ".git").exists() or not (sortie / "assets/js/site.js").is_file():
+        sys.exit("--code-seulement met à jour un clone existant de l'espace famille : dossier inattendu.")
+    a_copier = {n: RACINE / n for n in fichiers_du_site()}
+    if any(r.startswith("prive/") for r in a_copier):
+        sys.exit("Des fichiers prive/ figurent dans le dépôt public : copie refusée.")
+    avant = etat_prive(sortie)
+    trop_gros = ecrire_site(sortie, a_copier, {}, code_seulement=True)
+    if etat_prive(sortie) != avant:
+        sys.exit("ERREUR : les données de prive/ ont changé pendant la mise à jour du code. Ne rien publier.")
+    print(f"Code de l'espace famille mis à jour dans {sortie} : {len(a_copier)} fichiers du site ; "
+          f"{len(avant)} fichiers de données présents, inchangés.")
+    if trop_gros:
+        sys.exit("Fichiers de plus de 25 Mio, refusés par Cloudflare Pages : " + ", ".join(trop_gros))
+
+
 def main():
     p = argparse.ArgumentParser(description="Assemble l'espace famille (site + données privées).")
     p.add_argument("--sortie", type=Path, required=True, help="clone du dépôt privé de l'espace famille")
@@ -103,7 +210,11 @@ def main():
     p.add_argument("--rubriques", help="rubriques privées à publier, séparées par des virgules (voix,photos,arbre…)")
     p.add_argument("--vider", action="store_true",
                    help="autoriser le remplacement de données déjà en ligne par un jeu vide")
+    p.add_argument("--code-seulement", action="store_true",
+                   help="mettre à jour le seul code d'un clone existant, sans toucher aux données")
     args = p.parse_args()
+    if args.code_seulement:
+        return code_seulement(args)
     reglages = args.prive / "espace-famille.json"
     if args.rubriques:
         choisies = [r.strip() for r in args.rubriques.split(",") if r.strip()]
@@ -156,11 +267,10 @@ def main():
                     a_copier[f"{MEDIAS_RECETTES}/{fichier.name}"] = fichier
             break
 
-    # L’ancien sommaire du dépôt privé sert de source si le dossier local n’en a pas.
-    anciens_livres = {"data/" + fichier for fichier in FICHIERS_LIVRE}
+    # Le sommaire déjà en ligne sert de source si le dossier local n’en a pas.
     for fichier in FICHIERS_LIVRE:
         rel = "prive/" + fichier
-        deja_en_ligne = (sortie / rel, sortie / "data" / fichier)
+        deja_en_ligne = (sortie / rel,)
         if args.sans_donnees:
             if any(src.is_file() for src in deja_en_ligne):
                 sys.exit("Le dossier de sortie contient déjà le sommaire du livre. Utilisez un dossier vide pour --sans-donnees.")
@@ -227,43 +337,7 @@ def main():
                  + " ; ".join(menacees) + ".\nVérifiez --rubriques et le dossier prive/ (la voix n'existe que "
                  "là où le catalogue a été construit), ou relancez avec --vider pour confirmer.")
 
-    for rel in anciens_livres:
-        if (sortie / rel).is_file():
-            a_copier[rel] = sortie / rel
-
-    # Remise à l'image : on retire ce qui n'est plus dans le site (sauf .git)
-    for f in sorted(sortie.rglob("*"), reverse=True):
-        rel = f.relative_to(sortie).as_posix()
-        if rel == ".git" or rel.startswith(".git/"):
-            continue
-        if f.is_file() and rel not in a_copier and rel not in vides and rel not in CONSERVES:
-            f.unlink()
-        elif f.is_dir() and not any(f.iterdir()):
-            f.rmdir()
-
-    trop_gros = []
-    for rel, src in a_copier.items():
-        dest = sortie / rel
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        if src.resolve() != dest.resolve():
-            shutil.copy2(src, dest)
-        if src.stat().st_size > LIMITE_TAILLE:
-            trop_gros.append(rel)
-
-    for rel, contenu in vides.items():
-        (sortie / rel).parent.mkdir(parents=True, exist_ok=True)
-        (sortie / rel).write_text(contenu + "\n", encoding="utf-8")
-    site_js = sortie / "assets/js/site.js"
-    site_js.write_text("window.ESPACE_FAMILLE = true;\n" + site_js.read_text(encoding="utf-8"), encoding="utf-8")
-    for nom, contenu in (("_headers", ENTETES), (".gitignore", ".DS_Store\n"), ("LISEZ-MOI.md", LISEZ_MOI)):
-        if not (sortie / nom).exists():
-            (sortie / nom).write_text(contenu, encoding="utf-8")
-    # Seules l’API et la page d’administration passent par Pages Functions.
-    if any(r.startswith("functions/") for r in a_copier):
-        (sortie / "_routes.json").write_text(json.dumps({
-            "version": 1, "include": ["/api/*", "/administration", "/administration/*"], "exclude": []
-        }) + "\n",
-                                             encoding="utf-8")
+    trop_gros = ecrire_site(sortie, a_copier, vides, code_seulement=False)
 
     nb = len(a_copier) + len(vides)
     taille = sum(f.stat().st_size for f in sortie.rglob("*") if f.is_file() and ".git" not in f.relative_to(sortie).parts)
