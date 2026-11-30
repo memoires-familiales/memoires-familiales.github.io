@@ -55,6 +55,8 @@ ICONE_IOS = "apple-touch-icon.png"
 CATALOGUE_RECETTES = "prive/recettes.js"
 MEDIAS_RECETTES = "prive/recettes"
 IDENTITES = "prive/identites.js"
+RETRAITS_VOIX = "prive/retraits-voix.json"
+INDEX_VOIX = "prive/voix.js"
 # rubrique : (fichier de prive/, dossier de médias, jeu vide quand la rubrique n'est pas publiée)
 RUBRIQUES = {
     "voix": ("voix.js", "audio", 'window.VOIX = {"modele":2,"mode":"prive","extraits":[],"exclusions":[]};'),
@@ -139,6 +141,47 @@ def verifier_sortie(sortie):
         if DEPOT_PUBLIC in r.stdout:
             sys.exit("Le dossier de sortie pointe vers le dépôt PUBLIC du site : copie refusée.")
     return sortie
+
+
+def filtrer_voix(contenu, retraits):
+    """Filtre la copie destinée au site sans modifier le catalogue source."""
+    entete, marque, texte = contenu.partition("window.VOIX = ")
+    texte = texte.strip()
+    if not marque or not texte.endswith(";"):
+        raise ValueError("Format inattendu pour prive/voix.js.")
+    donnees = json.loads(texte[:-1])
+    extraits = donnees["extraits"]
+
+    def nom_audio(extrait):
+        return Path(extrait.get("audio") or extrait.get("fichier") or "").name
+
+    fichiers = set(retraits.values())
+    fichiers.update(nom_audio(e) for e in extraits if e["id"] in retraits and nom_audio(e))
+    donnees["extraits"] = [
+        e for e in extraits if e["id"] not in retraits and nom_audio(e) not in fichiers
+    ]
+    donnees["exclusions"] = [
+        extrait for extrait in donnees.get("exclusions", []) if extrait["id"] not in retraits
+    ]
+    return entete + marque + json.dumps(donnees, ensure_ascii=False, separators=(",", ":")) + ";", fichiers
+
+
+def appliquer_retraits_voix(prive, sortie, a_copier, a_ecrire):
+    source = sortie / RETRAITS_VOIX
+    if not source.is_file():
+        source = prive / Path(RETRAITS_VOIX).name
+    if not source.is_file():
+        return
+    a_copier[RETRAITS_VOIX] = source
+    if INDEX_VOIX not in a_copier:
+        return
+    retraits = json.loads(source.read_text(encoding="utf-8"))
+    contenu = a_copier[INDEX_VOIX].read_text(encoding="utf-8")
+    a_ecrire[INDEX_VOIX], fichiers = filtrer_voix(contenu, retraits)
+    del a_copier[INDEX_VOIX]
+    for fichier in list(a_copier):
+        if fichier.startswith("prive/audio/") and Path(fichier).name in fichiers:
+            del a_copier[fichier]
 
 
 def ecrire_site(sortie, a_copier, vides, code_seulement):
@@ -337,11 +380,18 @@ def main():
                  + " ; ".join(menacees) + ".\nVérifiez --rubriques et le dossier prive/ (la voix n'existe que "
                  "là où le catalogue a été construit), ou relancez avec --vider pour confirmer.")
 
-    trop_gros = ecrire_site(sortie, a_copier, vides, code_seulement=False)
+    # Une publication complète doit aussi respecter les retraits déjà appliqués au site.
+    retraits = {}
+    if not args.sans_donnees:
+        appliquer_retraits_voix(args.prive, sortie, a_copier, retraits)
+    elif (sortie / RETRAITS_VOIX).is_file():
+        sys.exit("Le dossier de sortie contient déjà des retraits audio. Utilisez un dossier vide pour --sans-donnees.")
 
-    nb = len(a_copier) + len(vides)
+    trop_gros = ecrire_site(sortie, a_copier, {**vides, **retraits}, code_seulement=False)
+
+    nb = len(a_copier) + len(vides) + len(retraits)
     taille = sum(f.stat().st_size for f in sortie.rglob("*") if f.is_file() and ".git" not in f.relative_to(sortie).parts)
-    nb_prive = sum(1 for r in a_copier if r.startswith("prive/") or r == ICONE_IOS)
+    nb_prive = sum(1 for r in a_copier if r.startswith("prive/") or r == ICONE_IOS) + len(retraits)
     print(f"Espace famille assemblé dans {sortie} : {nb} fichiers dont {nb_prive} de données, {taille / 1e6:.1f} Mo")
     if not args.sans_donnees:
         publiees = [r for r in choisies if r in RUBRIQUES]
