@@ -1,11 +1,17 @@
-/* Les archives : documents classés par type, avec recherche. */
+/* Les archives : documents classés par type et par collection (par exemple « L'Écho d'Oran »), avec recherche.
+   Une collection regroupe des documents d'une même série, rangés par date, avec synthèse, lien vers
+   l'original en ligne, fichier téléchargé et transcription. */
 (function () {
   "use strict";
   var S = window.SITE, el = S.el;
   var archives = window.ARCHIVES || { documents: [], types: {} };
   var documents = archives.documents || [];
   var types = archives.types || {};
+  var collections = archives.collections || {};
   var typeChoisi = "";
+  var collectionChoisie = "";
+  try { collectionChoisie = new URLSearchParams(location.search).get("collection") || ""; } catch (e) { /* adresse sans paramètre */ }
+  if (!collections[collectionChoisie]) collectionChoisie = "";
 
   S.avis(archives, "Ces documents sont des exemples fictifs : ils montrent comment la page sera organisée. Les archives de la famille seront réservées à la famille.");
 
@@ -26,7 +32,8 @@
 
   documents.forEach(function (d) {
     d._texte = S.normaliser([d.titre, d.date && d.date.libelle, d.lieu, (d.personnes || []).join(" "), d.source, d.description,
-      types[d.type], d.chapitre && d.chapitre.titre].join(" "));
+      types[d.type], d.chapitre && d.chapitre.titre, d.synthese, d.rubrique, d.transcription,
+      collections[d.collection] && collections[d.collection].titre].join(" "));
   });
 
   function carte(d) {
@@ -37,16 +44,28 @@
       d.source ? el("p", { texte: "Source : " + d.source }) : null,
       d.chapitre ? el("p", null, ["Dans le livre : ", el("a", { href: S.racine + "livre/index.html#chapitre-" + d.chapitre.numero, texte: "Chapitre " + d.chapitre.numero + ". " + d.chapitre.titre })]) : null,
       d.droits ? el("p", { classe: "discret", texte: "Diffusion : " + d.droits }) : null,
-      d.fichier ? el("p", null, [el("a", { href: S.racine + d.fichier, texte: "Ouvrir le document" })]) : null
+      d.fichier && !d.collection ? el("p", null, [el("a", { href: S.racine + d.fichier, texte: "Ouvrir le document" })]) : null
     ];
+    // Documents d'une collection : synthèse, liens et transcription visibles sans ouvrir les détails.
+    var liens = [];
+    if (d.lien && d.lien.url) liens.push(el("a", { href: d.lien.url, target: "_blank", rel: "noopener", texte: d.lien.libelle || "Voir en ligne" }));
+    if (d.fichier && d.collection) liens.push(el("a", { href: S.racine + d.fichier, texte: d.fichier_libelle || "Ouvrir le numéro téléchargé" }));
+    var enCollection = d.collection ? [
+      d.synthese ? el("p", { classe: "synthese-document", texte: d.synthese }) : null,
+      liens.length ? el("p", { classe: "liens-document" }, liens.reduce(function (a, l, i) { return i ? a.concat([" · ", l]) : [l]; }, [])) : null,
+      d.transcription ? el("details", { classe: "transcription-document" }, [
+        el("summary", { texte: "Lire la transcription" }),
+        el("blockquote", { classe: "transcription", texte: d.transcription }),
+        d.note_transcription ? el("p", { classe: "discret", texte: d.note_transcription }) : null
+      ]) : null
+    ] : [];
     return el("li", null, [el("article", { classe: "document", id: d.id }, [
       visuel,
       el("div", { classe: "document__texte" }, [
-        el("span", { classe: "etiquette", texte: types[d.type] || "Document" }),
+        el("span", { classe: "etiquette", texte: (collections[d.collection] && collections[d.collection].titre) || types[d.type] || "Document" }),
         el("h3", { texte: d.titre }),
-        el("p", { classe: "meta", texte: [d.date && d.date.libelle, d.lieu].filter(Boolean).join(", ") }),
-        el("details", null, [el("summary", { texte: "Détails" })].concat(details))
-      ])
+        el("p", { classe: "meta", texte: [d.date && d.date.libelle, d.lieu, d.rubrique, d.page ? "page " + d.page : ""].filter(Boolean).join(", ") })
+      ].concat(enCollection, [el("details", null, [el("summary", { texte: "Détails" })].concat(details))]))
     ])]);
   }
 
@@ -62,13 +81,48 @@
     });
   }
 
+  function rendreCollections() {
+    var zone = document.getElementById("choix-collection");
+    var cles = Object.keys(collections).filter(function (k) { return documents.some(function (d) { return d.collection === k; }); });
+    zone.hidden = !cles.length;
+    zone.textContent = "";
+    if (!cles.length) return;
+    [["", "Toutes les archives"]].concat(cles.map(function (k) { return [k, collections[k].titre]; })).forEach(function (c) {
+      var n = c[0] ? documents.filter(function (d) { return d.collection === c[0]; }).length : documents.length;
+      var b = el("button", { type: "button", "aria-pressed": String(collectionChoisie === c[0]), texte: c[1] + " (" + n + ")" });
+      b.addEventListener("click", function () {
+        collectionChoisie = c[0]; typeChoisi = "";
+        try { history.replaceState(null, "", c[0] ? "?collection=" + encodeURIComponent(c[0]) : location.pathname); } catch (e) { /* sans historique */ }
+        rendre();
+      });
+      zone.appendChild(b);
+    });
+    var tete = document.getElementById("tete-collection");
+    var c = collections[collectionChoisie];
+    tete.hidden = !c;
+    tete.textContent = "";
+    if (c) {
+      tete.appendChild(el("h2", { texte: c.titre }));
+      if (c.description) tete.appendChild(el("p", { texte: c.description }));
+      if (c.source) tete.appendChild(el("p", { classe: "discret", texte: c.source }));
+    }
+  }
+
+  function cleDate(d) {
+    var x = d.date || {};
+    return x.iso || (x.annee ? String(x.annee) : "9999");
+  }
+
   function rendre() {
+    rendreCollections();
     var mots = S.normaliser(document.getElementById("q-archives").value).split(/\s+/).filter(Boolean);
-    var parMots = documents.filter(function (d) { return mots.every(function (m) { return d._texte.indexOf(m) !== -1; }); });
+    var parMots = documents.filter(function (d) {
+      return (!collectionChoisie || d.collection === collectionChoisie) && mots.every(function (m) { return d._texte.indexOf(m) !== -1; });
+    });
     var compte = {};
     parMots.forEach(function (d) { compte[d.type] = (compte[d.type] || 0) + 1; });
     var choisis = parMots.filter(function (d) { return !typeChoisi || d.type === typeChoisi; })
-      .sort(function (a, b) { return ((a.date && a.date.annee) || 9999) - ((b.date && b.date.annee) || 9999); });
+      .sort(function (a, b) { return cleDate(a) < cleDate(b) ? -1 : cleDate(a) > cleDate(b) ? 1 : 0; });
     rendreTypes(compte);
     var grille = document.getElementById("documents");
     grille.textContent = "";

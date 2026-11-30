@@ -110,8 +110,9 @@
 
   var archives = catalogue(window.ARCHIVES);
   (archives.documents || []).forEach(function (d) {
-    ajouter("archives", d.id, d.titre, [(archives.types || {})[d.type], date(d.date), d.lieu, noms(d.personnes), chapitre(d.chapitre)],
-      [d.description, d.source, d.transcription]);
+    var coll = ((archives.collections || {})[d.collection] || {}).titre;
+    ajouter("archives", d.id, d.titre, [coll || (archives.types || {})[d.type], date(d.date), d.lieu, noms(d.personnes), chapitre(d.chapitre)],
+      [d.synthese, d.description, d.rubrique, d.source, d.transcription]);
   });
 
   (catalogue(window.FILMS).films || []).forEach(function (f) {

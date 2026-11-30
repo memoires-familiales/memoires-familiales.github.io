@@ -163,6 +163,16 @@ On garde toujours trois choses distinctes : l'original intact, le montage de con
 
 `droits` rappelle ce qui peut être montré (un article de presse n'appartient pas à la famille).
 
+**Collections** (depuis le 30/11/2026) : `collections` regroupe les documents d'une même série, par exemple
+`"echo-oran": { "titre": "L'Écho d'Oran", "description": "…", "source": "…" }`. Un document s'y rattache par
+`"collection": "echo-oran"` et peut ajouter : `date.iso` (`"1948-12-12"`, pour ranger par jour), `rubrique` et `page`,
+`synthese` (affichée sur la fiche), `lien` (`{ "url": "https://gallica.bnf.fr/ark:/…", "libelle": "Lire sur Gallica" }`,
+l'original en ligne), `fichier` et `fichier_libelle` (le numéro téléchargé, dans `prive/archives/<collection>/`),
+`transcription` et `note_transcription`. La page affiche un bouton par collection ; `archives/index.html?collection=echo-oran`
+ouvre directement la collection, rangée par date. La recherche de la rubrique et la recherche générale lisent aussi la
+synthèse et la transcription. Pour L'Écho d'Oran : transcrire l'article seul (pas toute la page), signaler les lectures
+incertaines dans `note_transcription`, garder la mention « Source gallica.bnf.fr / BnF ».
+
 ## Les films — `window.FILMS`
 
 ```json

@@ -554,3 +554,16 @@
 .donnees-personnelles summary { cursor: pointer; color: var(--cafe-fonce); }
 .donnees-personnelles p { margin: 0.5rem 0 0; }
 .demande-acces .merci h2 { margin-top: 0; }
+
+/* Archives : collections (par exemple « L'Écho d'Oran ») */
+.archives .tete-collection {
+  margin: 1rem 0 0.5rem;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid var(--cafe);
+  background: rgba(122, 90, 60, 0.06);
+}
+.archives .tete-collection h2 { margin: 0 0 0.3rem; }
+.archives .tete-collection p { margin: 0.3rem 0 0; }
+.document .synthese-document { margin: 0.5rem 0 0.4rem; line-height: 1.6; }
+.document .liens-document { margin: 0.3rem 0; font-size: 0.95rem; }
+.document .transcription-document { margin: 0.4rem 0; }
