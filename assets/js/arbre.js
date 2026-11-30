@@ -26,6 +26,12 @@
   }
 
   function nom(p) { return I?.nomDe(p) || [p.prenoms, p.nom_usage || p.nom].filter(Boolean).join(" "); }
+  // Surnoms de la fiche que le nom affiché ne contient pas déjà (le nom de Photos les inclut souvent).
+  function surnoms(p) {
+    var affiche = S.normaliser(nom(p));
+    return (p.surnom || "").split("/").map(function (s) { return s.trim(); })
+      .filter(function (s) { return s && affiche.indexOf(S.normaliser(s)) === -1; }).join(" / ");
+  }
   function naissanceNom(p) {
     if (!p.nom_usage || p.nom_usage === p.nom) return "";
     return (p.sexe === "M" ? "né " : p.sexe === "F" ? "née " : "né(e) ") + p.nom;
@@ -147,7 +153,7 @@
 
     var fiche = document.getElementById("fiche-personne");
     fiche.textContent = "";
-    fiche.appendChild(el("h2", { texte: nom(p) + (p.surnom ? " (" + p.surnom + ")" : "") }));
+    fiche.appendChild(el("h2", { texte: nom(p) + (surnoms(p) ? " (" + surnoms(p) + ")" : "") }));
     var sous = [naissanceNom(p), dates(p)].filter(Boolean).join(", ");
     if (sous) fiche.appendChild(el("p", { classe: "sous-nom", texte: sous }));
     var dl = el("dl");
@@ -168,7 +174,9 @@
     ligneFiche(dl, "Sa vie", p.bio);
     ligneFiche(dl, "Sources", (p.sources || []).join(" ; "));
     if (p.certitude) ligneFiche(dl, "Fiabilité", el("span", { classe: "etiquette" + (p.certitude === "confirmé" ? " etiquette--prete" : ""), texte: p.certitude === "confirmé" ? "Confirmé par des documents" : "À vérifier" }));
-    var appellation = (p.photos || [])[0];
+    // Appellation de l’arbre, sinon le nom confirmé par le référentiel des noms s’il figure sur des photos.
+    var confirme = I?.nomConfirme ? I.nomConfirme(p) : null;
+    var appellation = (p.photos || [])[0] || (confirme && nbPhotos[confirme] ? confirme : null);
     if (appellation) {
       var n = nbPhotos[I?.nom(appellation) || appellation] || 0;
       ligneFiche(dl, "Photos", el("a", { href: S.lienPhotos({ p: appellation }), texte: n ? "Voir ses " + S.pluriel(n, "photo", "photos") : "Chercher ses photos" }));
@@ -191,7 +199,7 @@
   });
   tri.forEach(function (p) {
     p._texte = S.normaliser([p.prenoms, p.nom, p.nom_usage, p.surnom, ...(p.photos || []), ...(I?.variantes(nom(p)) || [])].join(" "));
-    var b = el("button", { type: "button", "data-id": p.id }, [nom(p), el("small", { texte: [p.surnom, dates(p)].filter(Boolean).join(", ") || " " })]);
+    var b = el("button", { type: "button", "data-id": p.id }, [nom(p), el("small", { texte: [surnoms(p), dates(p)].filter(Boolean).join(", ") || " " })]);
     b.addEventListener("click", function () {
       afficher(p.id, true);
       if (window.matchMedia("(max-width: 52rem)").matches) document.getElementById("index-personnes").open = false;

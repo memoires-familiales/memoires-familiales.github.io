@@ -28,10 +28,14 @@
     if (!nom) return;
     var variantes = [nom, nomArbre(p), p.nom && [p.prenoms, p.nom].filter(Boolean).join(" "),
       ...(p.surnom || "").split("/"), ...(p.photos || []), ...(confirme.alias || [])];
+    // Fiche sans nom de famille : son prénom seul (« Marie ») ne suffit pas à reconnaître
+    // quelqu’un sur une photo ou dans un texte. Ses surnoms et appellations confirmées comptent.
+    var prenomSeul = !p.nom && !p.nom_usage && !confirme.nom;
     var noms = new Map();
-    variantes.forEach(function (v) {
+    variantes.forEach(function (v, i) {
       var k = cle(v);
       if (!k || generiques.has(k) || noms.has(k)) return;
+      if (prenomSeul && i < 2 && k.indexOf(" ") < 0) return;
       noms.set(k, v.trim());
       if (!titulaires.has(k)) titulaires.set(k, []);
       titulaires.get(k).push(p.id);
@@ -87,6 +91,8 @@
     nom: nomRetenu,
     noms: nomsRetenus,
     nomDe: function (p) { return parId.get(p.id)?.nom || nomArbre(p); },
+    // Nom affiché confirmé par le référentiel (prive/identites.js), sinon null.
+    nomConfirme: function (p) { return (choix[p.id] || {}).nom || null; },
     variantes: appellations,
     groupes: Array.from(parId.values()).map(variantes),
     suggestions: associerSuggestions
