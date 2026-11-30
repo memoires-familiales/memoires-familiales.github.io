@@ -54,6 +54,7 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 - Dépôt privé `memoires-familiales/espace-famille`, projet Cloudflare Pages `espace-famille` (production : `espace-famille.pages.dev`, déploiement automatique à chaque envoi sur `main`).
 - Deux applications Access, règle réutilisable « Famille » (Allow, liste d'adresses e-mail, session d'un mois) : `espace-famille.pages.dev` et `*.espace-famille.pages.dev` (les adresses de chaque déploiement). Aucun chemin n'est précisé : tout le site est couvert.
 - Contrôle du 24/11 : une requête sans cookie vers la page, `prive/voix.js`, `prive/photos.js`, un MP3, `data/livre.js` ou une page inexistante est redirigée vers la connexion Cloudflare, sur l'adresse de production comme sur une adresse de déploiement. `noindex` n'est qu'un complément.
+- `prive/voix-provenance.js` (provenance des extraits de la voix) est réservé à l'administrateur : un autre membre connecté reçoit 403 (`functions/_middleware.js`).
 - Pour refaire ce contrôle : ouvrir l'espace connecté, puis dans la console du navigateur `fetch("/prive/voix.js", {credentials: "omit", redirect: "manual"}).then(r => r.type)` doit répondre `opaqueredirect`.
 
 ## La base des corrections (Cloudflare D1)

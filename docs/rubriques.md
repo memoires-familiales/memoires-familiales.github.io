@@ -102,7 +102,7 @@ prive/audio/                    les MP3, sous le nom exact de la colonne « fich
 ```
 
 ```bash
-python3 outils/catalogue_voix.py              # contrôle le catalogue et écrit prive/voix.js
+python3 outils/catalogue_voix.py              # contrôle le catalogue, écrit prive/voix.js et prive/voix-provenance.js
 python3 outils/catalogue_voix.py --verifier   # contrôle seulement
 python3 outils/catalogue_voix.py --index Index_enregistrements_audio.docx              # compare avec l'index Word
 python3 outils/catalogue_voix.py --index Index_enregistrements_audio.docx --appliquer  # et reporte les changements
@@ -139,7 +139,7 @@ Format produit (modèle 2) :
 }
 ```
 
-La page range les extraits dans l'ordre du livre (prologue, chapitres, puis « Témoignages hors livre »), affiche la page imprimée de chaque chapitre, un filtre par type et par enregistrement, la recherche dans les titres, résumés, transcriptions et personnes, l'écart avec le livre, et un volet « D'où vient cet extrait » (enregistrement, fichier original, passage retenu, transcription d'origine, liens Drive). Sans `audio`, elle affiche « Fichier audio en cours de transfert ». Le sommaire du livre renvoie vers les extraits de chaque chapitre, du prologue et des témoignages hors livre. L'ancien format (modèle 1, sans `type` ni `coupes`) reste lisible.
+La page range les extraits dans l'ordre du livre (prologue, chapitres, puis « Témoignages hors livre »), affiche la page imprimée de chaque chapitre, un filtre par type et par enregistrement, la recherche dans les titres, résumés, transcriptions et personnes, l'écart avec le livre, et, pour l'administrateur seulement, un volet « D'où vient cet extrait » (enregistrement, fichier original, passage retenu, transcription d'origine, liens Drive). Depuis le 30/11/2026, ces renseignements ne sont plus dans `prive/voix.js` : `catalogue_voix.py` (et l'assemblage, quelle que soit la version de `voix.js`) les écrit dans `prive/voix-provenance.js` (`window.VOIX_PROVENANCE`, par identifiant d'extrait), que l'espace famille ne remet qu'à l'administrateur (`functions/_middleware.js`, route ajoutée à `_routes.json` ; jamais mis en cache) ; la page ne le demande que si `/api/corrections/etat` confirme le rôle. Sur l'ordinateur de Samuel, le volet s'affiche si le fichier est présent ; l'exemple fictif du site public garde le volet. Sans `audio`, elle affiche « Fichier audio en cours de transfert ». Le sommaire du livre renvoie vers les extraits de chaque chapitre, du prologue et des témoignages hors livre. L'ancien format (modèle 1, sans `type` ni `coupes`) reste lisible.
 
 On garde toujours trois choses distinctes : l'original intact, le montage de consultation (`audio`) et la transcription.
 

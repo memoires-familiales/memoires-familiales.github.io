@@ -61,8 +61,13 @@
     return valeurs && valeurs.length ? el("p", { classe: "meta" }, [el("strong", { texte: etiquette }), valeurs.join(", ")]) : null;
   }
 
+  // « D'où vient cet extrait » : réservé à l'administrateur. La provenance (prive/voix-provenance.js)
+  // n'est remise par le serveur qu'à lui ; l'exemple fictif du site public la garde dans ses données.
   function origine(v) {
-    var e = v.enregistrement || {};
+    var p = voix.mode === "demo" ? v : (window.VOIX_PROVENANCE || {})[v.id];
+    if (!p) return null;
+    var e = Object.assign({}, v.enregistrement, voix.mode === "demo" ? null : p.enregistrement);
+    v = Object.assign({}, v, voix.mode === "demo" ? null : p);
     var lignes = [];
     if (e.code || e.titre) lignes.push(["Enregistrement", [e.code, e.titre && e.titre !== e.code ? "« " + e.titre + " »" : ""].filter(Boolean).join(" ") + (e.par ? ", par " + e.par : "") + (e.date ? ", le " + e.date : "")]);
     if (e.fichier) lignes.push(["Fichier original", e.fichier]);
@@ -171,5 +176,24 @@
     var transcription = cible.querySelector(".transcription");
     if (cible.classList.contains("extrait") && transcription) transcription.closest("details").open = true;
     cible.scrollIntoView();
+  }
+
+  // Provenance : chargée pour l'administrateur de l'espace famille (rôle vérifié par le serveur),
+  // ou sur l'ordinateur de Samuel quand le dossier prive/ est présent.
+  function chargerProvenance() {
+    var s = document.createElement("script");
+    s.src = S.racine + "prive/voix-provenance.js";
+    s.onload = function () { if (window.VOIX_PROVENANCE) rendre(); };
+    s.onerror = function () { s.remove(); };
+    document.body.appendChild(s);
+  }
+  if (voix.mode === "prive" && !window.VOIX_PROVENANCE) {
+    if (!S.espaceFamille) chargerProvenance();
+    else if (location.protocol === "https:" && window.fetch) {
+      window.fetch("/api/corrections/etat", { credentials: "same-origin", cache: "no-store", redirect: "error" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (etat) { if (etat && etat.responsable === true) chargerProvenance(); })
+        .catch(function () { /* rôle non vérifiable : pas de provenance */ });
+    }
   }
 })();

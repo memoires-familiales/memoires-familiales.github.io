@@ -50,6 +50,43 @@ LIMITE_TAILLE = 25 * 1024 * 1024
 TEMPS = r"(?:\d{1,2}:)?\d{1,2}:\d{2}(?:[,.]\d{1,2})?"
 
 
+# « D'où vient cet extrait » : réservé à l'administrateur (demande de Samuel du 30/11/2026).
+# Ces champs vont dans prive/voix-provenance.js, que l'espace famille ne remet qu'à
+# l'administrateur (functions/_middleware.js) ; prive/voix.js ne les contient plus.
+PROVENANCE_EXTRAIT = ("coupes", "debut", "fin", "fichier", "drive_id", "note_montage")
+PROVENANCE_ENREGISTREMENT = ("fichier", "drive_id", "transcription", "note")
+
+
+def separer_provenance(donnees):
+    """Renvoie (données pour tous les membres, provenance par identifiant d'extrait)."""
+    provenance, extraits = {}, []
+    for e in donnees.get("extraits", []):
+        e = dict(e)
+        p = {k: e.pop(k) for k in PROVENANCE_EXTRAIT if k in e}
+        enr = dict(e.get("enregistrement") or {})
+        pe = {k: enr.pop(k) for k in PROVENANCE_ENREGISTREMENT if k in enr}
+        if "enregistrement" in e:
+            e["enregistrement"] = enr
+        if pe:
+            p["enregistrement"] = pe
+        if p:
+            provenance[e["id"]] = p
+        extraits.append(e)
+    return dict(donnees, extraits=extraits), provenance
+
+
+def ecrire_voix(prive, donnees):
+    """Écrit prive/voix.js (tous les membres) et prive/voix-provenance.js (administrateur)."""
+    public, provenance = separer_provenance(donnees)
+    (prive / "voix.js").write_text(
+        "/* La voix de Mamili : données privées, générées par outils/catalogue_voix.py. Ne pas publier. */\n"
+        "window.VOIX = " + json.dumps(public, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+    (prive / "voix-provenance.js").write_text(
+        "/* Provenance des extraits de la voix (« D'où vient cet extrait ») : réservée à l'administrateur. */\n"
+        "window.VOIX_PROVENANCE = " + json.dumps(provenance, ensure_ascii=False, separators=(",", ":")) + ";\n",
+        encoding="utf-8")
+
+
 def lire_csv(chemin):
     with open(chemin, newline="", encoding="utf-8-sig") as f:
         return list(csv.DictReader(f, delimiter=";"))
@@ -238,10 +275,8 @@ def construire(prive, livre, verifier_seulement=False):
     if erreurs:
         sys.exit("Erreurs dans le catalogue : prive/voix.js n'a pas été modifié.")
     if not verifier_seulement:
-        (prive / "voix.js").write_text(
-            "/* La voix de Mamili : données privées, générées par outils/catalogue_voix.py. Ne pas publier. */\n"
-            "window.VOIX = " + json.dumps(donnees, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
-        print(f"Écrit : {(prive / 'voix.js').relative_to(prive.parent)}")
+        ecrire_voix(prive, donnees)
+        print(f"Écrit : {(prive / 'voix.js').relative_to(prive.parent)} et voix-provenance.js (administrateur)")
 
 
 # ---------------------------------------------------------------- reprise de l'index Word
