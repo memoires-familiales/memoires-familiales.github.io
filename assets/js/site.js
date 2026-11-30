@@ -11,7 +11,7 @@
   var RECHERCHE_DISPONIBLE = ESPACE_FAMILLE || location.protocol === "file:";
   // Demandes d'accès (page demander-un-acces/) : le bouton public n'apparaît que lorsque
   // INSCRIPTIONS_OUVERTES vaut true. La page reste joignable par son adresse pour les essais.
-  var INSCRIPTIONS_OUVERTES = false;
+  var INSCRIPTIONS_OUVERTES = true;
   // Clé de site Cloudflare Turnstile (anti-robot), facultative ; le secret va dans Cloudflare Pages.
   var CLE_TURNSTILE = "";
 
