@@ -44,6 +44,10 @@ export async function onRequest({ request, env }) {
     { status: 403, headers: ENTETES });
   }
   const contenu = `
+  <nav class="onglets-admin" aria-label="Administration">
+    <a href="/administration/" aria-current="page">Corrections</a>
+    <a href="/administration/membres">Membres</a>
+  </nav>
   <div class="tete">
     <h1>Administration des corrections</h1>
     <p class="resume">Examinez les propositions relatives aux photos et aux fiches de l’arbre, puis préparez les corrections à reporter dans les sources.</p>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="origin"><!-- FormSubmit (avis à l'administrateur) doit connaître le site d'envoi -->
+<title>Demander un accès — Mémoires familiales</title>
+<meta name="description" content="Solliciter un accès à l'espace privé de Mémoires familiales.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+</head>
+<body data-racine="../" data-page="demander-un-acces">
+
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page participer demande-acces">
+  <div class="tete">
+    <h1>Demander un accès</h1>
+    <p class="resume">Mémoires Familiales est un projet consacré à la préservation et à la transmission de notre patrimoine familial. Il rassemble des photographies, témoignages, enregistrements, récits, archives généalogiques et recettes de famille.</p>
+  </div>
+
+  <div class="texte-demande">
+    <p>Afin de préserver leur confidentialité, ces contenus sont accessibles dans un espace privé et sécurisé. L’accès est gratuit, mais le nombre de comptes disponibles est limité par notre solution d’hébergement et de sécurisation.</p>
+    <p>Vous pouvez solliciter un accès en complétant le formulaire. Chaque demande est examinée individuellement ; le propriétaire du site se réserve la possibilité de l’accepter ou de la refuser. Vous serez informé par courriel de la suite donnée à votre demande.</p>
+  </div>
+
+  <p class="avis" id="deja-membre" hidden>Vous êtes déjà dans l’espace famille : votre accès est actif.</p>
+
+  <form class="formulaire" id="formulaire-acces" novalidate>
+    <input type="text" name="site_web" id="site-web" class="pot-de-miel" tabindex="-1" autocomplete="off" aria-hidden="true">
+
+    <div class="deux-colonnes">
+      <label><span>Prénom</span>
+        <input type="text" id="prenom" autocomplete="given-name" maxlength="80" required></label>
+      <label><span>Nom</span>
+        <input type="text" id="nom" autocomplete="family-name" maxlength="80" required></label>
+    </div>
+
+    <label><span>Adresse électronique</span>
+      <input type="email" id="email" autocomplete="email" inputmode="email" maxlength="200" required>
+      <small class="discret">C’est avec elle que vous vous connecterez à l’espace privé.</small></label>
+
+    <label><span>Votre lien avec la famille</span>
+      <input type="text" id="lien" maxlength="300" required placeholder="Par exemple : petite-fille de…, cousin par la branche maternelle…"></label>
+
+    <label><span>Message (facultatif)</span>
+      <textarea id="message" maxlength="2000" rows="4" placeholder="Un mot pour vous présenter, si vous le souhaitez."></textarea></label>
+
+    <label class="case-engagement">
+      <input type="checkbox" id="engagement" required>
+      <span>Je m’engage à ne pas diffuser en dehors de la famille les photographies, enregistrements et documents de l’espace privé.</span>
+    </label>
+
+    <div id="verification" hidden></div>
+
+    <details class="donnees-personnelles">
+      <summary>Utilisation de vos informations</summary>
+      <p>Vos réponses servent uniquement à examiner votre demande et à gérer votre accès. Elles sont conservées dans l’espace privé du site, que seul l’administrateur consulte, et ne sont ni publiées ni transmises à des tiers ; un avis de nouvelle demande est envoyé à l’administrateur par courriel.</p>
+      <p>Si votre accès est accepté, les dates et heures de vos connexions et de vos visites sont conservées douze mois, pour la sécurité du site et le suivi de sa fréquentation ; le détail des pages consultées n’est pas enregistré. Vous pouvez demander à tout moment la consultation ou la suppression de vos informations auprès de Samuel.</p>
+    </details>
+
+    <p class="erreur" id="erreur-acces" role="alert" hidden></p>
+
+    <div class="actions">
+      <button type="submit" class="bouton" id="envoyer-acces">Envoyer ma demande</button>
+    </div>
+  </form>
+
+  <section class="merci" id="merci-acces" hidden tabindex="-1" aria-labelledby="titre-merci">
+    <h2 id="titre-merci">Demande envoyée</h2>
+    <p id="texte-merci">Votre demande est bien enregistrée. Elle sera examinée personnellement ; vous recevrez un courriel pour vous indiquer la suite qui lui est donnée.</p>
+    <div class="actions"><a class="bouton bouton--discret" href="../index.html">Retour à l’accueil</a></div>
+  </section>
+</main>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+<script src="../assets/js/demande-acces.js"></script>
+</body>
+</html>

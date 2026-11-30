@@ -9,6 +9,11 @@
   // Vrai dans la copie de l'espace famille : outils/preparer_espace_famille.py l'y déclare.
   var ESPACE_FAMILLE = window.ESPACE_FAMILLE === true;
   var RECHERCHE_DISPONIBLE = ESPACE_FAMILLE || location.protocol === "file:";
+  // Demandes d'accès (page demander-un-acces/) : le bouton public n'apparaît que lorsque
+  // INSCRIPTIONS_OUVERTES vaut true. La page reste joignable par son adresse pour les essais.
+  var INSCRIPTIONS_OUVERTES = false;
+  // Clé de site Cloudflare Turnstile (anti-robot), facultative ; le secret va dans Cloudflare Pages.
+  var CLE_TURNSTILE = "";
 
   var RUBRIQUES = [
     { id: "accueil", titre: "Accueil", chemin: "index.html" },
@@ -82,6 +87,11 @@
     liste.appendChild(entreeMenu(r));
   });
 
+  // Bouton « Demander un accès » de l'accueil public
+  if (INSCRIPTIONS_OUVERTES && !ESPACE_FAMILLE) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-lien-inscription]"), function (n) { n.hidden = false; });
+  }
+
   if (ADRESSE_ESPACE_FAMILLE && !ESPACE_FAMILLE) {
     var liFamille = document.createElement("li");
     liFamille.className = "lien-espace";
@@ -111,6 +121,18 @@
   nav.textContent = "";
   nav.appendChild(bouton);
   nav.appendChild(liste);
+
+  // Journal des visites (dates et heures seulement, conservées douze mois) : au plus un signal
+  // toutes les deux minutes par onglet ; le serveur regroupe les pages d'une même visite.
+  if (ESPACE_FAMILLE && location.protocol === "https:" && navigator.sendBeacon) {
+    try {
+      var dernierSignal = Number(sessionStorage.getItem("memoires-visite") || 0);
+      if (Date.now() - dernierSignal > 120000) {
+        navigator.sendBeacon("/api/membres/visite", new Blob([""], { type: "text/plain" }));
+        sessionStorage.setItem("memoires-visite", String(Date.now()));
+      }
+    } catch (e) { /* stockage indisponible : pas de signal */ }
+  }
 
   if (ESPACE_FAMILLE && location.protocol === "https:" && window.fetch) {
     var entreeAdmin = entreeMenu({ id: "administration", titre: "Administration", chemin: "administration/" });
@@ -210,6 +232,11 @@
     },
     espaceFamille: ESPACE_FAMILLE,
     adresseEspaceFamille: ADRESSE_ESPACE_FAMILLE,
+    inscription: {
+      ouverte: INSCRIPTIONS_OUVERTES,
+      api: ADRESSE_ESPACE_FAMILLE + "api/inscription",
+      turnstile: CLE_TURNSTILE
+    },
     texteDonneesFamille: ESPACE_FAMILLE
       ? "Espace famille : ces photos, enregistrements et documents sont réservés aux proches invités. Merci de ne pas les diffuser en dehors de la famille."
       : "Vous consultez les données de la famille, chargées depuis le dossier « prive » de cet ordinateur. Elles ne sont pas publiées.",

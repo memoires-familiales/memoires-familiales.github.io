@@ -64,3 +64,54 @@
   .filtres-admin label:first-child { grid-column: 1 / -1; }
   .fiche-admin__photo { grid-template-columns: 1fr; }
 }
+
+/* ——— Gestion des membres ——— */
+.onglets-admin { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 1rem; font: 0.95rem var(--sans); }
+.onglets-admin a { padding: 0.4rem 0.85rem; border: 1px solid var(--filet); border-radius: 999px; color: var(--cafe-fonce); text-decoration: none; }
+.onglets-admin a[aria-current="page"] { background: var(--cafe-fonce); border-color: var(--cafe-fonce); color: var(--papier); }
+.page-administration section { margin-top: 2rem; }
+.page-administration section > h2 { margin-bottom: 0.75rem; }
+.indicateurs-admin button[aria-pressed="true"] { border-color: var(--cafe-fonce); box-shadow: inset 0 0 0 1px var(--cafe-fonce); }
+.indicateurs-admin button:disabled { cursor: default; opacity: 1; }
+.filtres-membres { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); max-width: 40rem; margin-bottom: 0.75rem; }
+.alerte-membres { margin: 0.75rem 0; padding: 0.75rem 1rem; border-left: 4px solid var(--cafe); background: var(--carton); font: 0.92rem/1.5 var(--sans); }
+.alerte-membres--grave { border-left-color: #a33a2a; }
+.avis--erreur { color: #8c2f22; }
+.etiquette-statut { display: inline-block; padding: 0.1rem 0.55rem; border: 1px solid var(--filet); border-radius: 999px; font: 0.8rem var(--sans); white-space: nowrap; }
+.etiquette-statut--en-attente { border-color: var(--stylo); color: var(--stylo); }
+.etiquette-statut--acceptée, .etiquette-statut--autorisé { border-color: var(--cafe); color: var(--cafe-fonce); }
+.etiquette-statut--refusée, .etiquette-statut--suspendu, .etiquette-statut--révoqué { border-style: dashed; color: var(--encre-douce); }
+.fiche-demande h3 { margin: 0; font-size: 1.15rem; }
+.fiche-demande p { margin: 0.4rem 0; }
+.message-demande { margin: 0.6rem 0; padding: 0.5rem 0.8rem; border-left: 3px solid var(--filet); white-space: pre-wrap; font-style: italic; }
+.actions-membre { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.actions-membre .bouton { padding: 0.35rem 0.75rem; font-size: 0.88rem; }
+.defilement-table { overflow-x: auto; }
+.table-membres { width: 100%; border-collapse: collapse; font: 0.92rem/1.4 var(--sans); }
+.table-membres th, .table-membres td { padding: 0.55rem 0.5rem; border-bottom: 1px solid var(--filet); text-align: left; vertical-align: top; }
+.table-membres th { font-weight: 600; color: var(--encre-douce); }
+.table-membres small { display: block; color: var(--encre-douce); overflow-wrap: anywhere; }
+.table-membres .actions-membre { margin-top: 0; }
+.membre-ferme td { color: var(--encre-douce); }
+.synchro-a-faire { color: #8c2f22; }
+.lien-membre { padding: 0; border: 0; background: none; color: var(--cafe-fonce); font: 600 0.95rem var(--sans); text-decoration: underline; cursor: pointer; text-align: left; }
+.fiche-membre {
+  width: min(44rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: clamp(0.9rem, 3vw, 1.6rem);
+  border: 1px solid var(--filet); border-radius: 5px; background: var(--carton); color: var(--encre);
+}
+.fiche-membre::backdrop { background: rgb(34 28 24 / 70%); }
+.fiche-membre__tete { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.fiche-membre h3 { margin: 1.1rem 0 0.4rem; font-size: 1.05rem; }
+.infos-membre { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr); gap: 0.25rem 0.9rem; font: 0.92rem/1.45 var(--sans); }
+.infos-membre dt { color: var(--encre-douce); }
+.infos-membre dd { margin: 0; overflow-wrap: anywhere; }
+.historique-membre, .journal-membres { max-height: 16rem; overflow-y: auto; margin: 0; padding-left: 1.3rem; font: 0.9rem/1.5 var(--sans); }
+.journal-membres { max-height: 22rem; }
+.journal-membres time { color: var(--encre-douce); }
+.decision-admin h2 { margin: 0 0 0.75rem; font-size: 1.2rem; }
+.decision-admin label { margin-bottom: 0.6rem; }
+@media (max-width: 40rem) {
+  .filtres-membres { grid-template-columns: 1fr; }
+  .infos-membre { grid-template-columns: 1fr; }
+  .infos-membre dd { margin-bottom: 0.4rem; }
+}

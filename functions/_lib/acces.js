@@ -43,32 +43,38 @@ async function cleSignature(domaine, id, secours) {
 }
 
 export async function courrielAccess(requete, env) {
+  return (await identiteAccess(requete, env)).email;
+}
+
+// Identité vérifiée : adresse et heure d’authentification (iat) de la session Access.
+export async function identiteAccess(requete, env) {
+  const vide = { email: "", iat: 0 };
   const domaine = String(env.ACCESS_TEAM_DOMAIN || "").trim().replace(/\/$/, "");
   const audience = String(env.ACCESS_AUDIENCE || "").trim();
   // Certaines requêtes navigateur ne transmettent que le cookie Access.
   // Il passe par les mêmes contrôles cryptographiques que l’en-tête.
   const cookie = /(?:^|;\s*)CF_Authorization=([^;]+)/.exec(requete.headers.get("Cookie") || "");
   const jeton = requete.headers.get("Cf-Access-Jwt-Assertion") || cookie?.[1] || "";
-  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(domaine) || !audience || jeton.length > 16000) return "";
+  if (!/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/.test(domaine) || !audience || jeton.length > 16000) return vide;
   const morceaux = jeton.split(".");
-  if (morceaux.length !== 3) return "";
+  if (morceaux.length !== 3) return vide;
   try {
     const [entete, charge, signature] = morceaux;
     const { alg, kid } = lireJSON(entete);
-    if (alg !== "RS256" || typeof kid !== "string" || !kid) return "";
+    if (alg !== "RS256" || typeof kid !== "string" || !kid) return vide;
     const d = lireJSON(charge);
     const maintenant = Date.now() / 1000;
     if (d.iss !== domaine || !Array.isArray(d.aud) || !d.aud.includes(audience) ||
         !Number.isFinite(d.exp) || d.exp <= maintenant ||
         (d.nbf != null && (!Number.isFinite(d.nbf) || d.nbf > maintenant)) ||
         (d.iat != null && (!Number.isFinite(d.iat) || d.iat > maintenant + 30)) ||
-        typeof d.sub !== "string" || !d.sub || typeof d.email !== "string") return "";
+        typeof d.sub !== "string" || !d.sub || typeof d.email !== "string") return vide;
     const cle = await cleSignature(domaine, kid, env.ACCESS_JWKS);
     const message = new TextEncoder().encode(entete + "." + charge);
     const valide = cle && await crypto.subtle.verify("RSASSA-PKCS1-v1_5", cle, decoder(signature), message);
-    return valide ? d.email.trim().toLowerCase() : "";
+    return valide ? { email: d.email.trim().toLowerCase(), iat: Number.isFinite(d.iat) ? d.iat : 0 } : vide;
   } catch {
-    return "";
+    return vide;
   }
 }
 

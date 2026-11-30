@@ -544,3 +544,13 @@
 .corr-arbre summary, .corr-arbre form button { cursor: pointer; width: fit-content; }
 .corr-arbre .proposition { margin-bottom: .8rem; }
 .corr-arbre .proposition__actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+
+/* Demande d'accès */
+.demande-acces .texte-demande { max-width: var(--mesure); margin-bottom: 1.5rem; }
+.demande-acces .texte-demande p { margin: 0 0 0.8rem; }
+.formulaire .case-engagement { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; font-family: var(--sans); font-size: 0.95rem; }
+.case-engagement input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--cafe-fonce); }
+.donnees-personnelles { margin: 1rem 0; font-family: var(--sans); font-size: 0.9rem; color: var(--encre-douce); }
+.donnees-personnelles summary { cursor: pointer; color: var(--cafe-fonce); }
+.donnees-personnelles p { margin: 0.5rem 0 0; }
+.demande-acces .merci h2 { margin-top: 0; }
