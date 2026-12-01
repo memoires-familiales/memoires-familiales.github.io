@@ -40,7 +40,8 @@
     recherche: '<circle cx="10.5" cy="10.5" r="5.5"/><path d="m14.5 14.5 4.5 4.5"/>',
     administration: '<path d="M12 3.5c-2 1.5-4.4 2.5-7 3v5c0 4.4 2.7 7.7 7 9.5 4.3-1.8 7-5.1 7-9.5v-5c-2.6-.5-5-1.5-7-3Z"/><path d="m9 12 2 2 4-4"/>',
     famille: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/>',
-    participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>'
+    participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>',
+    propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>'
   };
 
   function icone(id) {
@@ -53,6 +54,10 @@
 
   var racine = document.body.getAttribute("data-racine") || "";
   var page = document.body.getAttribute("data-page") || "";
+  // La page des corrections compte pour « Mes propositions » quand elle les affiche, sinon pour « Participer »
+  function pageActive() {
+    return page === "corrections" ? (location.hash === "#miennes" ? "propositions" : "participer") : page;
+  }
   var nav = document.querySelector("[data-nav]");
   if (!nav) return;
 
@@ -79,13 +84,25 @@
     a.href = racine + r.chemin;
     a.appendChild(icone(r.id));
     a.appendChild(document.createTextNode(r.titre));
-    if (r.id === page) a.setAttribute("aria-current", "page");
+    a.setAttribute("data-rubrique", r.id);
+    if (r.id === pageActive()) a.setAttribute("aria-current", "page");
     li.appendChild(a);
     return li;
   }
   RUBRIQUES.forEach(function (r) {
     liste.appendChild(entreeMenu(r));
+    // Dans l'espace famille : suivi de ses propositions de correction (participer/corrections.html#miennes)
+    if (r.id === "participer" && ESPACE_FAMILLE) {
+      liste.appendChild(entreeMenu({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" }));
+    }
   });
+  // Rubrique en cours après un changement d'affichage sans rechargement (page des corrections)
+  function marquerRubrique() {
+    Array.prototype.forEach.call(liste.querySelectorAll("a[data-rubrique]"), function (a) {
+      if (a.getAttribute("data-rubrique") === pageActive()) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    });
+  }
 
   // Bouton « Demander un accès » de l’accueil et des pages de rubrique publiques
   if (INSCRIPTIONS_OUVERTES && !ESPACE_FAMILLE) {
@@ -220,6 +237,7 @@
   // Outils partagés par les pages de rubrique
   window.SITE = {
     racine: racine,
+    marquerRubrique: marquerRubrique,
     ancre: function () {
       try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); }
       catch (e) { return null; }

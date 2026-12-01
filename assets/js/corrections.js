@@ -79,6 +79,7 @@
 
   function changer() {
     try { history.replaceState(null, "", filtre.value === "miennes" ? "#miennes" : location.pathname + location.search); } catch (e) { /* rien */ }
+    if (SITE.marquerRubrique) SITE.marquerRubrique();
     afficher();
   }
 
@@ -87,7 +88,8 @@
       donnees = j.corrections || [];
       document.getElementById("outils").hidden = false;
       document.getElementById("acces-administration").hidden = !j.responsable;
-      if (!donnees.length) message("Aucune correction proposée pour l’instant. Ouvrez une fiche de la photothèque, d’un film ou de l’arbre pour en proposer une.");
+      // En vue « Mes propositions », le bilan dit déjà qu'il n'y en a pas
+      if (!donnees.length && filtre.value !== "miennes") message("Aucune correction proposée pour l’instant. Ouvrez une fiche de la photothèque, d’un film ou de l’arbre pour en proposer une.");
       else avis.hidden = true;
       afficher();
     }).catch(function (e) {
@@ -98,5 +100,13 @@
 
   if (location.hash === "#miennes") filtre.value = "miennes";
   filtre.addEventListener("change", changer);
+  // Onglet « Mes propositions » du menu cliqué alors qu'on est déjà sur la page
+  window.addEventListener("hashchange", function () {
+    var voulu = location.hash === "#miennes" ? "miennes" : (filtre.value === "miennes" ? "toutes" : filtre.value);
+    if (voulu === filtre.value) return;
+    filtre.value = voulu;
+    if (SITE.marquerRubrique) SITE.marquerRubrique();
+    if (donnees.length || !avis.hidden) afficher();
+  });
   charger();
 })();
