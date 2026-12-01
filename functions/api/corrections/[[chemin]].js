@@ -4,6 +4,10 @@ import { courrielAccess, estAdministrateur } from "../../_lib/acces.js";
 const STATUTS = ["proposée", "confirmée", "à vérifier", "appliquée", "rejetée"];
 // Statuts dont la valeur retenue s'affiche sur le site (assets/js/corrections-validees.js)
 const ACCEPTEES = ["confirmée", "appliquée"];
+// Une proposition peut être retirée par son auteur tant que l'administrateur ne l'a pas tranchée.
+// Elle n'est pas effacée : statut « retirée », visible du seul administrateur.
+const RETIRABLES = ["proposée", "à vérifier"];
+const RETIREE = "retirée";
 const TAILLE_MAX = 20000;
 let tablesPretes;
 
@@ -84,7 +88,8 @@ async function lister(db, photo, personne, admin, film, email) {
     : photo ? " WHERE photo_numero = ?1 OR photo_id = ?1" : "";
   const valeur = personne || film || photo;
   const sql = "SELECT * FROM corrections" + condition + " ORDER BY id DESC";
-  const lignes = (await (condition ? db.prepare(sql).bind(valeur) : db.prepare(sql)).all()).results || [];
+  const lignes = ((await (condition ? db.prepare(sql).bind(valeur) : db.prepare(sql)).all()).results || [])
+    .filter(l => admin || l.statut !== RETIREE);
   if (!lignes.length) return [];
   const ids = new Set(lignes.map(l => l.id));
   const avis = new Map();
@@ -259,11 +264,28 @@ export async function onRequest(contexte) {
 
   const id = Number(chemin[0]);
   if (chemin.length !== 2 || !Number.isSafeInteger(id) || id < 1) return erreur(404, "introuvable", "Proposition introuvable.");
-  const existe = await db.prepare("SELECT id, actuel, propose FROM corrections WHERE id = ?1").bind(id).first();
-  if (!existe) return erreur(404, "introuvable", "Proposition introuvable.");
+  const existe = await db.prepare("SELECT id, actuel, propose, statut, auteur_email FROM corrections WHERE id = ?1").bind(id).first();
+  if (!existe || (existe.statut === RETIREE && !estResponsable)) return erreur(404, "introuvable", "Proposition introuvable.");
+
+  // ---- retrait par son auteur, tant que la proposition n'est pas tranchée. Il passe par
+  // l'historique des décisions (révision suivante) : une décision préparée sur l'ancienne
+  // révision est refusée, et un retrait après une décision ne change rien.
+  if (chemin[1] === "retirer" && requete.method === "POST") {
+    if (!email) return erreur(401, "connexion", "Connectez-vous à l'espace famille pour retirer une proposition.");
+    if (String(existe.auteur_email || "").toLowerCase() !== email.toLowerCase()) {
+      return erreur(403, "auteur", "Seule la personne qui a fait cette proposition peut la retirer.");
+    }
+    const r = await db.prepare(`INSERT INTO decisions_corrections (correction_id, revision, decide_le, statut, courriel, note)
+      SELECT id, COALESCE((SELECT MAX(revision) FROM decisions_corrections WHERE correction_id = c.id), 0) + 1, ?2, ?3, ?4, ?5
+      FROM corrections c WHERE id = ?1 AND lower(auteur_email) = lower(?4) AND statut IN (${RETIRABLES.map(s => `'${s}'`).join(", ")})`)
+      .bind(id, maintenant, RETIREE, email, "Retirée par son auteur").run();
+    if (!r.meta?.changes) return erreur(409, "decidee", "Samuel a déjà examiné cette proposition : elle ne peut plus être retirée.");
+    return reponse({ ok: true });
+  }
 
   // ---- avis d'un proche : une voix par personne et par proposition (la dernière compte)
   if (chemin[1] === "avis") {
+    if (existe.statut === RETIREE) return erreur(409, "retiree", "Cette proposition a été retirée par son auteur.");
     const avis = corps.avis === "confirme" ? "confirme" : corps.avis === "doute" ? "doute" : "";
     const nom = await nomMembre(db, email) || String(corps.nom || "").trim().slice(0, 120);
     if (!avis) return erreur(400, "avis", "Avis inconnu.");
@@ -287,7 +309,7 @@ export async function onRequest(contexte) {
     const r = await db.prepare(`INSERT INTO decisions_corrections (correction_id, revision, decide_le, statut, courriel, note, retenue)
       SELECT id, ?2 + 1, ?3, ?4, ?5, ?6, CASE WHEN ?4 = 'confirmée' THEN COALESCE(?7, (
         SELECT retenue FROM decisions_corrections WHERE correction_id = c.id AND retenue IS NOT NULL ORDER BY revision DESC LIMIT 1
-      ), c.propose) END FROM corrections c WHERE id = ?1 AND statut <> 'appliquée'
+      ), c.propose) END FROM corrections c WHERE id = ?1 AND statut <> 'appliquée' AND statut <> 'retirée'
         AND (?4 <> 'appliquée' OR statut = 'confirmée')
         AND COALESCE((SELECT MAX(revision) FROM decisions_corrections WHERE correction_id = c.id), 0) = ?2`)
       .bind(id, corps.revision, maintenant, corps.statut, email, texte(corps.note, 2000), retenue ? JSON.stringify(retenue) : null).run();

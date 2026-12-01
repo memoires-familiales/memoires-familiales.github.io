@@ -42,6 +42,7 @@
 .statut-admin[data-statut="à vérifier"] { background: #f3e4c2; }
 .statut-admin[data-statut="confirmée"], .statut-admin[data-statut="appliquée"] { background: #e1e9d9; color: #344631; }
 .statut-admin[data-statut="rejetée"] { background: #f2dfd9; color: #70392c; }
+.statut-admin[data-statut="retirée"] { background: transparent; border: 1px dashed var(--filet); color: var(--encre-douce); }
 .meta-admin { margin: 0.4rem 0; color: var(--encre-douce); font: 0.9rem/1.55 var(--sans); }
 .meta-admin:empty { display: none; }
 .comparaison-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.65rem; margin: 0.9rem 0; }

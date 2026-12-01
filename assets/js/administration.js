@@ -12,7 +12,7 @@
   var indicateurs = document.getElementById("indicateurs-admin");
   var infos = {
     "proposée": "En attente", "à vérifier": "À vérifier", "confirmée": "Acceptée",
-    "appliquée": "Intégrée", "rejetée": "Refusée"
+    "appliquée": "Intégrée", "rejetée": "Refusée", "retirée": "Retirée par l'auteur"
   };
   var champsPhoto = { date: "Date", lieu: "Lieu", evenement: "Événement" };
   var arbre = new Map(((window.ARBRE || {}).personnes || []).map(function (p) { return [p.id, p]; }));
@@ -318,7 +318,8 @@
       ligneSurLeSite(c),
       mention(joindre([(avis.confirme || 0) + " confirmation(s)", (avis.doute || 0) + " doute(s)"])),
       ...complements,
-      c.statut !== "appliquée" ? formulaire(c) : null
+      // Plus de décision possible sur une proposition intégrée ou retirée par son auteur
+      c.statut !== "appliquée" && c.statut !== "retirée" ? formulaire(c) : null
     ];
     return el("article", { classe: "fiche-admin" }, [
       el("div", { classe: "fiche-admin__tete" }, [

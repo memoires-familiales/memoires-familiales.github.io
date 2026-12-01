@@ -567,8 +567,35 @@
       });
     }
     var statut = c.statut && c.statut !== "proposée" ? el("span", { classe: "etiquette", "data-statut": c.statut, texte: libelleStatut(c.statut) }) : null;
-    // Les avis n'ont de sens que tant que la proposition n'est pas tranchée
+    // Les avis n'ont de sens que tant que la proposition n'est pas tranchée, et pas sur ses propres propositions
     var enCours = !c.statut || EN_COURS.indexOf(c.statut) >= 0;
+    var avisPossibles = enCours && !c.mien;
+    // Son auteur peut la retirer tant que Samuel ne l'a pas tranchée (le serveur le vérifie aussi)
+    var retrait = null;
+    if (enCours && c.mien) {
+      retrait = el("span", { classe: "proposition__retrait" });
+      var demander = el("button", { type: "button", classe: "lien-filtre", texte: "Retirer ma proposition" });
+      var confirmer = el("button", { type: "button", classe: "lien-filtre lien-filtre--fort", texte: "Oui, la retirer" });
+      var renoncer = el("button", { type: "button", classe: "lien-effacer", texte: "Annuler" });
+      var question = el("span", { classe: "proposition__question", hidden: "" }, [el("span", { classe: "petit", texte: "Retirer cette proposition ? " }), confirmer, renoncer]);
+      demander.addEventListener("click", function () { demander.hidden = true; question.hidden = false; confirmer.focus(); });
+      renoncer.addEventListener("click", function () { question.hidden = true; demander.hidden = false; demander.focus(); });
+      confirmer.addEventListener("click", function () {
+        confirmer.disabled = true;
+        message.textContent = "Retrait…";
+        api("/" + c.id + "/retirer", { method: "POST", body: {} }).then(function () {
+          cache = null;
+          message.textContent = "Proposition retirée.";
+          if (apres) apres("retiree");
+        }).catch(function (e) {
+          confirmer.disabled = false;
+          question.hidden = true; demander.hidden = false;
+          message.textContent = e.message || "La proposition n'a pas pu être retirée.";
+        });
+      });
+      retrait.appendChild(demander);
+      retrait.appendChild(question);
+    }
     return el("li", { classe: "proposition" + (douteuse ? " proposition--douteuse" : "") }, [
       el("p", { classe: "proposition__tete petit" }, [
         document.createTextNode((c.auteur && c.auteur.nom ? c.auteur.nom : "Un proche") + (date ? ", le " + date : "")),
@@ -577,9 +604,9 @@
       ]),
       el("ul", { classe: "proposition__lignes" }, resume(c).map(function (l) { return el("li", { texte: l }); })),
       el("div", { classe: "proposition__actions" }, [
-        enCours ? el("button", { type: "button", classe: "lien-filtre", texte: "Je confirme", onclick: function () { donnerAvis("confirme"); } }) : null,
-        enCours ? el("button", { type: "button", classe: "lien-filtre", texte: "Je ne pense pas", onclick: function () { donnerAvis("doute"); } }) : null,
-        compte, message
+        avisPossibles ? el("button", { type: "button", classe: "lien-filtre", texte: "Je confirme", onclick: function () { donnerAvis("confirme"); } }) : null,
+        avisPossibles ? el("button", { type: "button", classe: "lien-filtre", texte: "Je ne pense pas", onclick: function () { donnerAvis("doute"); } }) : null,
+        retrait, compte, message
       ])
     ]);
   }

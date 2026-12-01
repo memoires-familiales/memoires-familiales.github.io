@@ -560,3 +560,17 @@
 .proposition__suivi[data-statut="à vérifier"] { border-left-color: var(--stylo); }
 .proposition__suivi[data-statut="rejetée"] { border-left-style: dashed; }
 .mes-propositions { max-width: var(--mesure); margin: 0 0 1rem; font-family: var(--sans); font-size: 0.95rem; }
+
+/* Page des corrections : vignette de la photo ou affiche du film à côté de chaque proposition */
+.proposition--vignette { display: flex; gap: 0.9rem; align-items: flex-start; }
+.proposition__vignette { flex: none; display: block; width: 5.5rem; border-radius: 3px; overflow: hidden; background: var(--carton); box-shadow: 0 1px 3px rgba(69, 55, 42, 0.18); }
+.proposition__vignette img { display: block; width: 100%; height: 5.5rem; object-fit: cover; }
+.proposition__corps { flex: 1; min-width: 0; }
+@media (max-width: 36rem) {
+  .proposition__vignette { width: 4.2rem; }
+  .proposition__vignette img { height: 4.2rem; }
+}
+/* Retrait de sa proposition, avec confirmation sur place */
+.proposition__retrait, .proposition__question { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; }
+.proposition__question[hidden] { display: none; }
+.lien-filtre--fort { border-color: var(--cafe); color: var(--cafe-fonce); }

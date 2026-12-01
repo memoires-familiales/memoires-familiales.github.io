@@ -7,6 +7,7 @@
   var liste = document.getElementById("liste"), avis = document.getElementById("avis-corrections");
   var filtre = document.getElementById("filtre"), bilan = document.getElementById("mes-propositions");
   var donnees = [];
+  var films = null; // affiches des films (prive/films.js), chargées seulement s'il y a des propositions de films
 
   function message(texte) { avis.textContent = texte; avis.hidden = false; }
   function dateCourte(iso) { return iso ? new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" }) : ""; }
@@ -19,7 +20,7 @@
     var lignes = [el("strong", { texte: etat + quand })];
     if (c.statut === "proposée") lignes.push(document.createTextNode(" — Samuel ne l'a pas encore examinée."));
     if (c.statut === "à vérifier") lignes.push(document.createTextNode(" — Samuel cherche à confirmer l'information."));
-    if (c.statut === "confirmée" || c.statut === "appliquée") lignes.push(document.createTextNode(" — elle apparaît désormais sur le site."));
+    if (c.statut === "confirmée" || c.statut === "appliquée") lignes.push(document.createTextNode(" — Samuel l'a validée, merci !"));
     var bloc = el("div", { classe: "proposition__suivi", "data-statut": c.statut || "proposée" }, [el("p", null, lignes)]);
     if (c.retenue && JSON.stringify(c.retenue) !== JSON.stringify(c.propose)) {
       var retenu = C.resume({ propose: c.retenue, actuel: {}, film: c.film, personne: c.personne });
@@ -29,6 +30,39 @@
       }
     }
     return bloc;
+  }
+
+  // Vignette de la photo ou affiche du film concerné, pour reconnaître d'un coup d'œil sa proposition
+  function chargerFilms() {
+    if (films) return films;
+    films = window.FILMS ? Promise.resolve() : new Promise(function (fini) {
+      var script = document.createElement("script");
+      script.src = (SITE.racine || "") + "prive/films.js";
+      script.onload = script.onerror = function () { fini(); };
+      document.body.appendChild(script);
+    });
+    return films;
+  }
+  function imageDe(c) {
+    if (c.personne) return null;
+    if (c.film) {
+      var f = ((window.FILMS || {}).films || []).find(function (x) { return x.id === c.film.id; });
+      return f && f.affiche ? (SITE.racine || "") + f.affiche : null;
+    }
+    // Les miniatures de la photothèque portent l'identifiant de la photo
+    return c.photo && c.photo.id ? (SITE.racine || "") + "prive/images/miniatures/" + encodeURIComponent(c.photo.id) + ".jpg" : null;
+  }
+  function ajouterVignette(carte, c, lien) {
+    var src = imageDe(c);
+    if (!src) return;
+    var img = el("img", { src: src, alt: "", loading: "lazy" });
+    var vignette = el("a", { href: lien.getAttribute("href"), classe: "proposition__vignette", "aria-hidden": "true", tabindex: "-1" }, [img]);
+    img.addEventListener("error", function () { vignette.remove(); carte.classList.remove("proposition--vignette"); });
+    var corps = el("div", { classe: "proposition__corps" });
+    while (carte.firstChild) corps.appendChild(carte.firstChild);
+    carte.appendChild(vignette);
+    carte.appendChild(corps);
+    carte.classList.add("proposition--vignette");
   }
 
   function afficherBilan() {
@@ -70,6 +104,7 @@
         : el("a", { href: "../phototheque/index.html#" + encodeURIComponent(c.photo.numero || c.photo.id), texte: "Photo " + (c.photo.numero || c.photo.id) });
       carte.insertBefore(el("p", { classe: "proposition__photo" }, [lien]), carte.firstChild);
       if (c.mien) carte.insertBefore(suivi(c), carte.querySelector(".proposition__actions"));
+      ajouterVignette(carte, c, lien);
       liste.appendChild(carte);
     });
     document.getElementById("compte").textContent = pluriel(choisies.length, "proposition", "propositions") +
@@ -83,15 +118,18 @@
     afficher();
   }
 
-  function charger() {
+  function charger(apres) {
     C.api("").then(function (j) {
       donnees = j.corrections || [];
+      return donnees.some(function (c) { return c.film; }) ? chargerFilms().then(function () { return j; }) : j;
+    }).then(function (j) {
       document.getElementById("outils").hidden = false;
       document.getElementById("acces-administration").hidden = !j.responsable;
       // En vue « Mes propositions », le bilan dit déjà qu'il n'y en a pas
       if (!donnees.length && filtre.value !== "miennes") message("Aucune correction proposée pour l’instant. Ouvrez une fiche de la photothèque, d’un film ou de l’arbre pour en proposer une.");
       else avis.hidden = true;
       afficher();
+      if (apres === "retiree") document.getElementById("compte").textContent = "Votre proposition a été retirée. " + document.getElementById("compte").textContent;
     }).catch(function (e) {
       message(/reliée/.test(e.message || "") ? e.message + " Les corrections arrivent pour l'instant par e-mail."
         : "Cette page fonctionne dans l'espace famille, une fois connecté.");
