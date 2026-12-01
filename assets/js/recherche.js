@@ -117,7 +117,7 @@
 
   (catalogue(window.FILMS).films || []).forEach(function (f) {
     ajouter("films", f.id, f.titre, [date(f.date), f.lieu, noms(f.personnes), chapitre(f.chapitre), f.support],
-      [f.description, (f.sequences || []).map(function (s) { return joindre([s.debut, s.titre], " "); })]);
+      [f.evenement, f.description, (f.sequences || []).map(function (s) { return joindre([s.debut, s.titre], " "); })]);
   });
 
   if (!enDemo) (window.RECETTES?.recettes || []).forEach(function (r) {

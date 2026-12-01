@@ -1,4 +1,4 @@
-// Base D1 commune aux corrections sur les photos et les fiches de l’arbre.
+// Base D1 commune aux corrections sur les photos, les films et les fiches de l’arbre.
 import { courrielAccess, estAdministrateur } from "../../_lib/acces.js";
 
 const STATUTS = ["proposée", "confirmée", "à vérifier", "appliquée", "rejetée"];
@@ -42,6 +42,16 @@ async function preparer(db) {
   await tablesPretes;
 }
 
+// Prénom et nom de la personne connectée, d'après sa fiche de membre (table « membres »,
+// gérée depuis /administration/membres). Vide si l'adresse n'y figure pas ou sans nom.
+async function nomMembre(db, email) {
+  if (!db || !email) return "";
+  try {
+    const m = await db.prepare("SELECT prenom, nom FROM membres WHERE lower(email) = lower(?1)").bind(email).first();
+    return m ? [m.prenom, m.nom].map(v => String(v || "").trim()).filter(Boolean).join(" ").slice(0, 120) : "";
+  } catch (e) { return ""; } // table des membres pas encore créée
+}
+
 function lireJSON(texte, defaut) { try { return JSON.parse(texte); } catch (e) { return defaut; } }
 function listeValeurs(v) { return Array.isArray(v) ? v.filter(Boolean) : []; }
 function texte(v, max) { return typeof v === "string" ? v.trim().slice(0, max) : ""; }
@@ -66,15 +76,18 @@ function propositionRetenue(p, personne) {
   return Object.values(retenue).some(v => v.length) ? retenue : null;
 }
 
-async function lister(db, photo, personne, admin) {
-  const condition = personne ? " WHERE json_extract(actuel, '$.personne.id') = ?1" : photo ? " WHERE photo_numero = ?1 OR photo_id = ?1" : "";
+async function lister(db, photo, personne, admin, film) {
+  const condition = personne ? " WHERE json_extract(actuel, '$.personne.id') = ?1"
+    : film ? " WHERE json_extract(actuel, '$.film.id') = ?1"
+    : photo ? " WHERE photo_numero = ?1 OR photo_id = ?1" : "";
+  const valeur = personne || film || photo;
   const sql = "SELECT * FROM corrections" + condition + " ORDER BY id DESC";
-  const lignes = (await (condition ? db.prepare(sql).bind(personne || photo) : db.prepare(sql)).all()).results || [];
+  const lignes = (await (condition ? db.prepare(sql).bind(valeur) : db.prepare(sql)).all()).results || [];
   if (!lignes.length) return [];
   const ids = new Set(lignes.map(l => l.id));
   const avis = new Map();
   const votes = condition
-    ? db.prepare("SELECT correction_id, avis, nom, email, cree_le FROM avis WHERE correction_id IN (SELECT id FROM corrections" + condition + ") ORDER BY id").bind(personne || photo)
+    ? db.prepare("SELECT correction_id, avis, nom, email, cree_le FROM avis WHERE correction_id IN (SELECT id FROM corrections" + condition + ") ORDER BY id").bind(valeur)
     : db.prepare("SELECT correction_id, avis, nom, email, cree_le FROM avis ORDER BY id");
   for (const a of (await votes.all()).results || []) {
     if (!avis.has(a.correction_id)) avis.set(a.correction_id, []);
@@ -95,6 +108,7 @@ async function lister(db, photo, personne, admin) {
     const actuel = lireJSON(l.actuel, {}) || {};
     const correction = {
       personne: actuel.personne || null,
+      film: actuel.film || null,
       id: l.id, cree_le: l.cree_le, photo: { numero: l.photo_numero || "", id: l.photo_id || "" },
       actuel, propose: lireJSON(l.propose, {}), certitude: l.certitude || "",
       auteur: { nom: l.auteur_nom || "", email: admin ? l.auteur_email || "" : (l.auteur_email ? "connecté(e)" : "") },
@@ -130,14 +144,14 @@ function enCSV(corrections) {
   const tete = ["id", "cree_le", "photo", "photo_id", "date_actuelle", "date_proposee", "lieu_actuel", "lieu_propose",
     "evenement_actuel", "evenement_propose", "personnes_a_remplacer", "personnes_a_retirer", "personnes_a_ajouter",
     "remarque", "certitude", "auteur", "auteur_email", "statut", "confirmations", "doutes", "propose_json", "personne_id", "personne_nom",
-    "note_decision", "date_decision", "proposition_initiale_json", "champ_fiche", "source_fiche"];
+    "note_decision", "date_decision", "proposition_initiale_json", "champ_fiche", "source_fiche", "film_id", "film_titre"];
   const lignes = corrections.map(c => {
     const p = c.retenue || c.propose || {}, a = c.actuel || {};
     return [c.id, c.cree_le, c.photo.numero, c.photo.id, a.date, p.date, a.lieu, p.lieu, a.evenement, p.evenement,
       listeValeurs(p.remplacer).map(r => r.avant + " → " + r.apres).join(" ; "), listeValeurs(p.retirer).join(" ; "),
       listeValeurs(p.ajouter).map(x => x.nom + (x.position ? " (" + x.position + ")" : "")).join(" ; "),
       p.remarque, c.certitude, c.auteur.nom, c.auteur.email, c.statut, c.avis.confirme, c.avis.doute, JSON.stringify(p), c.personne?.id || "", c.personne?.nom || "",
-      c.note, c.statut_le, JSON.stringify(c.propose), p.champ, p.source
+      c.note, c.statut_le, JSON.stringify(c.propose), p.champ, p.source, c.film?.id || "", c.film?.titre || ""
     ].map(champ).join(";");
   });
   return "﻿" + tete.join(";") + "\n" + lignes.join("\n") + "\n";
@@ -158,14 +172,15 @@ export async function onRequest(contexte) {
   }
 
   if (chemin.length === 1 && chemin[0] === "etat" && requete.method === "GET") {
-    return reponse({ base: !!db, email, responsable: estResponsable });
+    return reponse({ base: !!db, email, responsable: estResponsable, nom: await nomMembre(db, email) });
   }
   if (!db) return erreur(503, "base-absente", "La base des corrections n'est pas encore reliée à l'espace famille.");
   await preparer(db);
 
   // ---- liste et export
   if (!chemin.length && requete.method === "GET") {
-    let corrections = await lister(db, url.searchParams.get("photo") || "", url.searchParams.get("personne") || "", !!listeAdmin);
+    let corrections = await lister(db, url.searchParams.get("photo") || "", url.searchParams.get("personne") || "", !!listeAdmin,
+      url.searchParams.get("film") || "");
     const lot = !!listeAdmin && url.searchParams.get("lot") === "1";
     if (lot) corrections = corrections.filter(c => c.statut === "confirmée");
     const date = new Date().toISOString().slice(0, 10);
@@ -201,20 +216,28 @@ export async function onRequest(contexte) {
   // ---- nouvelle proposition
   if (!chemin.length) {
     const photo = corps.photo || {};
-    const nom = String((corps.auteur && corps.auteur.nom) || "").trim().slice(0, 120);
+    // Une personne connectée et inscrite parmi les membres signe de son nom de membre.
+    const nom = await nomMembre(db, email) || String((corps.auteur && corps.auteur.nom) || "").trim().slice(0, 120);
     const personne = corps.personne;
+    const film = corps.film;
     const propose = propositionRetenue(corps.propose, personne);
+    if (film && (personne || typeof film.id !== "string" || !film.id.trim() || film.id.length > 200 ||
+      (film.titre != null && (typeof film.titre !== "string" || film.titre.length > 300)))) {
+      return erreur(400, "film", "Film non précisé.");
+    }
     if (personne && (typeof personne.id !== "string" || !personne.id.trim() || personne.id.length > 200 ||
       typeof personne.nom !== "string" || !personne.nom.trim() || personne.nom.length > 300 ||
       !propose)) {
       return erreur(400, "personne", "La personne et la correction doivent être précisées.");
     }
-    if (!personne && !photo.numero && !photo.id) return erreur(400, "photo", "Photo non précisée.");
+    if (!personne && !film && !photo.numero && !photo.id) return erreur(400, "photo", "Photo non précisée.");
     if (!nom && !email) return erreur(400, "nom", "Indiquez votre nom.");
     if (!propose) return erreur(400, "vide", "Aucune correction proposée.");
     const r = await db.prepare(`INSERT INTO corrections (cree_le, photo_numero, photo_id, actuel, propose, certitude, auteur_nom, auteur_email)
       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)`).bind(maintenant, String(photo.numero || "").slice(0, 40),
-      String(photo.id || "").slice(0, 80), JSON.stringify(personne ? { personne: { id: personne.id, nom: personne.nom } } : corps.actuel || {}), JSON.stringify(propose),
+      String(photo.id || "").slice(0, 80), JSON.stringify(personne ? { personne: { id: personne.id, nom: personne.nom } }
+        : film ? Object.assign({}, corps.actuel || {}, { film: { id: film.id.trim(), titre: String(film.titre || "").trim() } })
+        : corps.actuel || {}), JSON.stringify(propose),
       String(corps.certitude || "").slice(0, 60), nom, email).run();
     return reponse({ ok: true, id: r.meta && r.meta.last_row_id }, 201);
   }
@@ -227,7 +250,7 @@ export async function onRequest(contexte) {
   // ---- avis d'un proche : une voix par personne et par proposition (la dernière compte)
   if (chemin[1] === "avis") {
     const avis = corps.avis === "confirme" ? "confirme" : corps.avis === "doute" ? "doute" : "";
-    const nom = String(corps.nom || "").trim().slice(0, 120);
+    const nom = await nomMembre(db, email) || String(corps.nom || "").trim().slice(0, 120);
     if (!avis) return erreur(400, "avis", "Avis inconnu.");
     if (!nom && !email) return erreur(400, "nom", "Indiquez votre nom.");
     const personne = email || "nom:" + nom.toLowerCase();

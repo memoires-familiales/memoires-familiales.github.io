@@ -56,7 +56,7 @@ export async function onRequest({ request, env }) {
   <section id="outils-admin" class="outils-admin" aria-label="Filtrer et exporter" hidden>
     <div class="filtres-admin">
       <label>Recherche<input id="q-admin" type="search" placeholder="Nom, photo, remarque…" autocomplete="off"></label>
-      <label>Rubrique<select id="type-admin"><option value="">Toutes</option><option value="photo">Photothèque</option><option value="personne">Arbre</option></select></label>
+      <label>Rubrique<select id="type-admin"><option value="">Toutes</option><option value="photo">Photothèque</option><option value="film">Films</option><option value="personne">Arbre</option></select></label>
       <label>État<select id="etat-admin"><option value="ouvert">À examiner</option><option value="">Tous les états</option></select></label>
     </div>
     <div class="exports-admin">

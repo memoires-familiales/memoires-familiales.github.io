@@ -567,3 +567,15 @@
 .document .synthese-document { margin: 0.5rem 0 0.4rem; line-height: 1.6; }
 .document .liens-document { margin: 0.3rem 0; font-size: 0.95rem; }
 .document .transcription-document { margin: 0.4rem 0; }
+
+/* Fiche d'un film, sur le modèle de celle d'une photo */
+.film__fiche { margin: 1rem 0 0; }
+.film__fiche dt { margin-top: 0.9rem; font-family: var(--sans); font-size: 0.8rem; color: var(--encre-douce); }
+.film__fiche dd { margin: 0.2rem 0 0; line-height: 1.55; }
+.film__fiche dd.a-completer { font-style: italic; color: var(--encre-douce); }
+.film__fiche .personnes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
+.film__fiche a.lien-filtre { text-decoration: none; display: inline-block; }
+.film__fiche .inconnus { display: block; margin-top: 0.35rem; color: var(--encre-douce); font-size: 0.95rem; }
+.film__intertitre { margin: 1.3rem 0 0; font-family: var(--sans); font-size: 0.8rem; font-weight: normal; color: var(--encre-douce); }
+.film__intertitre + .sequences { margin-top: 0.3rem; }
+.film__corrections { margin-top: 1.2rem; }

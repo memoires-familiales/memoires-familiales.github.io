@@ -302,3 +302,6 @@ html:has(.bandeau--recherche) { scroll-padding-top: 7rem; }
 @media (max-width: 23rem) {
   .bandeau .mention-espace { display: block; width: fit-content; margin: 0.1rem 0 0; }
 }
+
+/* Nom repris de la fiche de membre dans les formulaires de correction : lisible, non modifiable */
+body input.champ-verrouille, body .correction input[type="text"].champ-verrouille { background: transparent; border-style: dashed; cursor: default; }

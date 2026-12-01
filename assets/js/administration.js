@@ -253,10 +253,11 @@
 
   function carte(c) {
     var photo = c.photo || {};
-    var photoCatalogue = c.personne ? null : photosParId.get(clePhoto(photo.id)) || photosParNumero.get(clePhoto(photo.numero));
+    var photoCatalogue = c.personne || c.film ? null : photosParId.get(clePhoto(photo.id)) || photosParNumero.get(clePhoto(photo.numero));
     if (photoCatalogue?.retiree) photoCatalogue = null;
-    var titre = c.personne ? c.personne.nom : "Photo " + (photo.numero || photo.id || "");
+    var titre = c.personne ? c.personne.nom : c.film ? "Film « " + (c.film.titre || c.film.id) + " »" : "Photo " + (photo.numero || photo.id || "");
     var lien = c.personne ? "/arbre/index.html#" + encodeURIComponent(c.personne.id)
+      : c.film ? "/films/index.html#" + encodeURIComponent(c.film.id)
       : "/phototheque/index.html#" + encodeURIComponent(photoCatalogue?.id || photoCatalogue?.numero || photo.numero || photo.id || "");
     var avis = c.avis || {};
     var changements = valeurs(c.historique);
@@ -294,7 +295,7 @@
         el("span", { classe: "statut-admin", "data-statut": c.statut, texte: infos[c.statut] || c.statut })
       ]),
       mention(joindre(["Proposition " + c.id, date(c.cree_le), c.auteur?.nom || c.auteur?.email, c.certitude])),
-    ].concat(c.personne ? contenu : [el("div", { classe: "fiche-admin__photo" }, [
+    ].concat(c.personne || c.film ? contenu : [el("div", { classe: "fiche-admin__photo" }, [
       vignettePhoto(photoCatalogue, titre, lien), el("div", null, contenu)
     ])]));
   }
@@ -303,9 +304,9 @@
     var mots = window.SITE.normaliser(recherche.value).trim().split(/\s+/).filter(Boolean);
     var etat = filtreEtat.value;
     var visibles = corrections.filter(function (c) {
-      if (filtreType.value && filtreType.value !== (c.personne ? "personne" : "photo")) return false;
+      if (filtreType.value && filtreType.value !== (c.personne ? "personne" : c.film ? "film" : "photo")) return false;
       if (etat === "ouvert" ? !["proposée", "à vérifier"].includes(c.statut) : etat && etat !== c.statut) return false;
-      var contenu = window.SITE.normaliser(JSON.stringify([c.id, c.photo, c.personne, c.actuel, c.propose, c.retenue, c.auteur?.nom]));
+      var contenu = window.SITE.normaliser(JSON.stringify([c.id, c.photo, c.personne, c.film, c.actuel, c.propose, c.retenue, c.auteur?.nom]));
       return mots.every(function (m) { return contenu.includes(m); });
     });
     liste.replaceChildren(...visibles.map(carte));

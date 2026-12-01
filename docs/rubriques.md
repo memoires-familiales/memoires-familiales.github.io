@@ -180,6 +180,7 @@ incertaines dans `note_transcription`, garder la mention « Source gallica.bnf.f
   "films": [
     {
       "id": "…", "titre": "…", "date": { "libelle": "été 1956", "annee": 1956 }, "lieu": "…",
+      "evenement": "Mariage de …", "inconnus": 2,
       "support": "Super 8", "duree": "3 min 40", "statut": "à numériser | numérisé",
       "description": "…",
       "sequences": [{ "debut": "0:00", "titre": "…" }],
@@ -192,6 +193,18 @@ incertaines dans `note_transcription`, garder la mention « Source gallica.bnf.f
 
 Format de consultation conseillé : MP4 (H.264/AAC). Quand `fichier` est présent, cliquer sur une séquence place la lecture à son début.
 `affiche` (facultatif) : image montrée avant la lecture (sans elle, l'écran reste noir sur iPhone).
+
+**Fiche d'un film** (depuis le 1/12/2026), sur le modèle de celle d'une photo : Date, Lieu, Événement,
+« Dans le film » (personnes, écrites comme dans la photothèque et affichées sous leur nom retenu par
+`assets/js/identites.js`, chaque nom ouvrant ses photos ; `inconnus` = nombre de personnes à identifier),
+Dans le livre, Support et durée. Date, lieu, événement et personnes restent affichés quand ils manquent
+(« Non renseigné », « Personnes à identifier ») pour inviter à compléter. Puis les séquences et
+**« Proposer une correction »** : la même fenêtre que pour les photos (`assets/js/correction-photo.js`,
+`ouvrir(film, photosEtFilms, { type: "film" })`), qui charge `prive/photos.js` à la première ouverture
+pour suggérer noms, lieux et événements ; la proposition est enregistrée avec `film` {id, titre}
+(`GET /api/corrections?film=<id>`), s'affiche sous le film, sur `participer/corrections.html` et dans
+l'administration (rubrique « Films »). Les corrections retenues se reportent à la main dans
+`prive/films.js`.
 
 Préparer une vidéo : Cloudflare Pages refuse les fichiers de plus de 25 Mio, soit environ 1 min 15 de vidéo
 de caméscope à la qualité ci-dessous. Une vidéo plus longue demandera un autre hébergement (R2) ou un

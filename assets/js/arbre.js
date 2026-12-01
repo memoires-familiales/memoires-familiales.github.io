@@ -98,6 +98,13 @@
     var form = section.querySelector("form"), champs = form.elements;
     var message = section.querySelector("[role=status]"), avis = section.querySelector(".avis-famille");
     champs.auteur.value = C.nomMemorise();
+    // Dans l'espace famille : nom de la fiche de membre (imposé), sinon celui donné par Google.
+    if (C.auteur) C.auteur().then(function (a) {
+      if (a.nom && (a.verrouille || !champs.auteur.value)) champs.auteur.value = a.nom;
+      champs.auteur.readOnly = !!a.verrouille;
+      champs.auteur.classList.toggle("champ-verrouille", !!a.verrouille);
+      if (a.verrouille) champs.auteur.title = "Nom repris de votre accès à l'espace famille (" + a.email + ")";
+    });
     var version = 0;
     function charger() {
       var appel = ++version;

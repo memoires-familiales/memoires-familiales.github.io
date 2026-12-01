@@ -1,8 +1,11 @@
-/* Proposer une correction sur une photo, sans quitter la photothèque.
+/* Proposer une correction sur une photo ou un film, sans quitter la page.
    Une fenêtre s'ouvre par-dessus la fiche : date, lieu, événement et personnes (remplacer,
-   retirer, ajouter, avec les noms écrits comme dans la photothèque). L'envoi part par e-mail
-   à Samuel (FormSubmit), avec un résumé lisible et les mêmes données en JSON pour les reporter.
-   Utilisé par assets/js/phototheque.js : window.CorrectionPhoto.ouvrir(photo, toutesLesPhotos). */
+   retirer, ajouter, avec les noms écrits comme dans la photothèque). La proposition est
+   enregistrée dans la base de l'espace famille (/api/corrections) ; si elle ne répond pas,
+   elle part par e-mail à Samuel (FormSubmit), avec un résumé lisible et les données en JSON.
+   Dans l'espace famille, le nom de la personne connectée est repris de sa fiche de membre.
+   Utilisé par assets/js/phototheque.js : window.CorrectionPhoto.ouvrir(photo, toutesLesPhotos)
+   et par assets/js/films.js : window.CorrectionPhoto.ouvrir(film, photosEtFilms, { type: "film" }). */
 (function () {
   "use strict";
 
@@ -32,6 +35,7 @@
   }
 
   function texteLieu(p) {
+    if (typeof p.lieu === "string") return p.lieu.trim();
     var l = p.lieu || {};
     return [l.precis, l.ville, l.pays].filter(Boolean).join(", ");
   }
@@ -139,21 +143,56 @@
 
   // ---------------------------------------------------------------- la fenêtre
 
-  var fenetre = null, photo = null, etat = null, identite = null;
-
-  function chercherIdentite() {
-    // Dans l'espace famille, Cloudflare Access connaît l'adresse de la personne connectée
-    // (pas pour un accès autorisé par adresse IP : on demande alors seulement le nom).
-    if (identite !== null || !SITE.espaceFamille || !window.fetch) return;
-    identite = false;
-    fetch("/cdn-cgi/access/get-identity", { credentials: "same-origin" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (j) { if (j && j.email) { identite = j.email; afficherIdentite(); } })
-      .catch(function () { /* pas d'identité : le nom suffit */ });
+  // « photo » désigne l'élément corrigé : une photo, ou un film quand type vaut "film".
+  var fenetre = null, photo = null, etat = null, identite = null, type = "photo";
+  var MOTS = {
+    photo: { la: "la photo", sous: "sous la photo", aucun: "Personne n'est encore nommé sur cette photo.",
+      maj: "Samuel mettra la photothèque à jour", retour: "Revenir à la photo", dans: "Sur la photo : ",
+      position: "Où sur la photo ? (facultatif) — ex. : 2e rang, à gauche" },
+    film: { la: "le film", sous: "sous le film", aucun: "Personne n'est encore nommé dans ce film.",
+      maj: "Samuel mettra la fiche du film à jour", retour: "Revenir au film", dans: "Dans le film : ",
+      position: "À quel moment ? (facultatif) — ex. : vers 0:20, à gauche" }
+  };
+  function mots() { return MOTS[type] || MOTS.photo; }
+  function nomCible() {
+    return type === "film" ? "le film « " + (photo.titre || photo.id) + " »" : "la photo " + (photo.numero || "");
   }
-  function afficherIdentite() {
-    var n = fenetre && fenetre.querySelector(".identite");
-    if (n && identite) { n.textContent = "Connecté(e) avec " + identite; n.hidden = false; }
+
+  // ---------------------------------------------------------------- la personne connectée
+
+  // Dans l'espace famille, Cloudflare Access sait qui est connecté. /api/corrections/etat renvoie
+  // son adresse et, si elle figure parmi les membres, le prénom et le nom de sa fiche : c'est ce nom
+  // qui signe ses propositions et ses avis (le serveur l'impose). À défaut, le nom transmis par
+  // Google à la connexion, puis le dernier nom saisi sur cet appareil.
+  var session = null;
+  function auteurConnecte() {
+    if (session) return session;
+    if (!SITE.espaceFamille || !window.fetch) return (session = Promise.resolve({ email: "", nom: "", verrouille: false }));
+    session = api("/etat").catch(function () { return {}; }).then(function (j) {
+      var a = { email: j.email || "", nom: j.nom || "", verrouille: !!j.nom };
+      if (a.nom) return a;
+      return fetch("/cdn-cgi/access/get-identity", { credentials: "same-origin" })
+        .then(function (r) { return r.ok ? r.json() : {}; })
+        .then(function (g) {
+          a.email = a.email || g.email || "";
+          a.nom = typeof g.name === "string" ? g.name.trim().slice(0, 120) : "";
+          return a;
+        })
+        .catch(function () { return a; });
+    });
+    return session;
+  }
+  function appliquerAuteur(a, saisieInitiale) {
+    if (!etat || !etat.auteur || !fenetre) return;
+    identite = a.email || null;
+    var champ = etat.auteur, note = fenetre.querySelector(".identite");
+    if (a.nom && (a.verrouille || champ.value === saisieInitiale)) champ.value = a.nom;
+    champ.readOnly = !!a.verrouille;
+    champ.classList.toggle("champ-verrouille", !!a.verrouille);
+    if (note && a.email) {
+      note.textContent = a.verrouille ? "Nom repris de votre accès à l'espace famille (" + a.email + ")." : "Connecté(e) avec " + a.email;
+      note.hidden = false;
+    }
   }
 
   function ligneCorrection(titre, actuel, champ, cle) {
@@ -181,7 +220,7 @@
     var bloc = el("div", { classe: "correction__ligne" });
     bloc.appendChild(el("div", { classe: "correction__tete" }, [
       el("div", null, [el("span", { classe: "correction__titre", texte: "Personnes" }),
-        el("span", { classe: "correction__actuel", texte: (photo.personnes || []).length ? "Touchez un nom mal reconnu pour le corriger." : "Personne n'est encore nommé sur cette photo." })])
+        el("span", { classe: "correction__actuel", texte: (photo.personnes || []).length ? "Touchez un nom mal reconnu pour le corriger." : mots().aucun })])
     ]));
 
     var puces = el("div", { classe: "correction__personnes" });
@@ -214,7 +253,7 @@
     var boutonAjout = el("button", { type: "button", classe: "bouton bouton--discret", texte: "+ Ajouter une personne" });
     boutonAjout.addEventListener("click", function () {
       var saisie = champSuggestions({ liste: function () { return listes.personnes; }, exemple: "Tapez le début du nom…", unite: ["photo", "photos"], libre: "nouveau nom", auChoix: majEnvoi });
-      var position = el("input", { type: "text", placeholder: "Où sur la photo ? (facultatif) — ex. : 2e rang, à gauche" });
+      var position = el("input", { type: "text", placeholder: mots().position });
       var retirer = el("button", { type: "button", classe: "lien-retirer", "aria-label": "Retirer cette ligne", texte: "Retirer" });
       var ligne = el("div", { classe: "ajout-personne" }, [saisie, position, retirer]);
       var entree = { saisie: saisie, position: position, ligne: ligne };
@@ -235,7 +274,7 @@
   function construire() {
     etat = { actifs: {}, remplacements: [], ajouts: [] };
     var p = photo, date = p.date || {};
-    var vignette = p.images && (p.images.miniature || p.images.web);
+    var vignette = type === "film" ? p.affiche : p.images && (p.images.miniature || p.images.web);
     if (vignette && !/^(https?:|\/)/.test(vignette)) vignette = (SITE.racine || document.body.getAttribute("data-racine") || "") + vignette;
 
     var champDate = el("div", null, [
@@ -288,12 +327,13 @@
     fenetre.appendChild(el("div", { classe: "correction__corps" }, [
       el("div", { classe: "correction__photo" }, [
         vignette ? el("img", { src: vignette, alt: "" }) : null,
-        el("p", null, [el("strong", { texte: p.numero || "Photo" }), el("br"), document.createTextNode([date.libelle, texteLieu(p)].filter(Boolean).join(" · "))])
+        el("p", null, [el("strong", { texte: type === "film" ? p.titre || "Film" : p.numero || "Photo" }), el("br"), document.createTextNode([date.libelle, texteLieu(p)].filter(Boolean).join(" · "))])
       ]),
-      el("p", { classe: "petit", texte: "Choisissez ce qui est à corriger ou à compléter. Votre proposition sera visible sous la photo, et Samuel mettra la photothèque à jour." }),
+      el("p", { classe: "petit", texte: "Choisissez ce qui est à corriger ou à compléter. Votre proposition sera visible " + mots().sous + ", et " + mots().maj + "." }),
       formulaire
     ]));
-    afficherIdentite();
+    var saisieInitiale = auteur.value;
+    auteurConnecte().then(function (a) { appliquerAuteur(a, saisieInitiale); });
   }
 
   // ---------------------------------------------------------------- ce qui est proposé
@@ -325,16 +365,17 @@
   }
 
   function lienPhoto() {
-    var base = SITE.espaceFamille ? location.origin + location.pathname : (SITE.adresseEspaceFamille || "") + "phototheque/index.html";
-    return base + "#" + encodeURIComponent(photo.numero || photo.id);
+    var page = type === "film" ? "films/index.html" : "phototheque/index.html";
+    var base = SITE.espaceFamille ? location.origin + location.pathname : (SITE.adresseEspaceFamille || "") + page;
+    return base + "#" + encodeURIComponent(type === "film" ? photo.id : photo.numero || photo.id);
   }
 
   function contenu(c, nom) {
     var p = photo, date = p.date || {};
-    var champs = {
-      "Photo": (p.numero || p.id) + (p.titre && p.titre !== p.numero ? " — " + p.titre : ""),
-      "Lien": lienPhoto()
-    };
+    var champs = {};
+    if (type === "film") champs["Film"] = (p.titre || p.id) + " (" + p.id + ")";
+    else champs["Photo"] = (p.numero || p.id) + (p.titre && p.titre !== p.numero ? " — " + p.titre : "");
+    champs["Lien"] = lienPhoto();
     if (c.date) champs["Date"] = (date.libelle || "inconnue") + " → " + c.date;
     if (c.lieu) champs["Lieu"] = (texteLieu(p) || "non renseigné") + " → " + c.lieu;
     if (c.evenement) champs["Événement"] = (p.evenement || "non renseigné") + " → " + c.evenement;
@@ -345,7 +386,8 @@
     champs["Certitude"] = etat.certitude.value;
     champs["De la part de"] = nom + (identite ? " (connecté(e) avec " + identite + ")" : "");
     champs["Données pour la mise à jour"] = JSON.stringify({
-      version: 1, photo: { numero: p.numero || "", id: p.id },
+      version: 1, photo: type === "film" ? undefined : { numero: p.numero || "", id: p.id },
+      film: type === "film" ? { id: p.id, titre: p.titre || "" } : undefined,
       actuel: { date: date.libelle || "", lieu: texteLieu(p), evenement: p.evenement || "", personnes: p.personnes || [] },
       propose: { date: c.date, lieu: c.lieu, evenement: c.evenement, remplacer: c.remplacer, retirer: c.retirer, ajouter: c.ajouter, remarque: c.remarque },
       certitude: etat.certitude.value, auteur: { nom: nom, email: identite || "" }, envoye_le: new Date().toISOString()
@@ -372,11 +414,11 @@
     if (!nom) { erreur("Indiquez votre prénom et votre nom, pour que Samuel sache qui propose la correction.", etat.auteur); return; }
     if (etat.pot.value) return; // robot
     erreur("");
-    try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (err) { /* pas de mémoire locale */ }
+    if (!etat.auteur.readOnly) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (err) { /* pas de mémoire locale */ }
 
     var champs = contenu(c, nom);
     var corps = Object.assign({
-      _subject: "Correction photo " + (photo.numero || "") + " (" + nom + ")",
+      _subject: (type === "film" ? "Correction film « " + (photo.titre || photo.id) + " »" : "Correction photo " + (photo.numero || "")) + " (" + nom + ")",
       _template: "table",
       _captcha: "false"
     }, champs);
@@ -386,8 +428,9 @@
     var donnees = JSON.parse(champs["Données pour la mise à jour"]);
     var photoEnvoyee = photo;
     // 1. La base des corrections de l'espace famille (même site : pas de service extérieur)
-    api("", { method: "POST", body: { photo: donnees.photo, actuel: donnees.actuel, propose: donnees.propose,
-      certitude: donnees.certitude, auteur: { nom: nom } } })
+    var cible = type === "film" ? { film: donnees.film } : { photo: donnees.photo };
+    api("", { method: "POST", body: Object.assign(cible, { actuel: donnees.actuel, propose: donnees.propose,
+      certitude: donnees.certitude, auteur: { nom: nom } }) })
       .then(function () {
         console.info("[correction] enregistrée dans la base de l'espace famille");
         cache = null;
@@ -482,7 +525,7 @@
     if (p.evenement) lignes.push("Événement : " + p.evenement);
     (p.remplacer || []).forEach(function (r) { lignes.push("Ce n'est pas " + r.avant + ", c'est " + r.apres); });
     (p.retirer || []).forEach(function (n) { lignes.push("Ce n'est pas " + n); });
-    (p.ajouter || []).forEach(function (x) { lignes.push("Sur la photo : " + x.nom + (x.position ? " (" + x.position + ")" : "")); });
+    (p.ajouter || []).forEach(function (x) { lignes.push((c.film ? "Dans le film : " : "Sur la photo : ") + x.nom + (x.position ? " (" + x.position + ")" : "")); });
     if (p.remarque) lignes.push("« " + p.remarque + " »");
     return lignes;
   }
@@ -503,15 +546,17 @@
     majCompte();
     var message = el("span", { classe: "petit", role: "status" });
     function donnerAvis(avis) {
-      var nom = nomMemorise() || (window.prompt("Votre prénom et votre nom :") || "").trim();
-      if (!nom) return;
-      try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (e) { /* rien */ }
-      message.textContent = "Envoi…";
-      api("/" + c.id + "/avis", { method: "POST", body: { avis: avis, nom: nom } }).then(function () {
-        cache = null;
-        message.textContent = avis === "confirme" ? "Merci, c'est noté." : "Noté : vous n'êtes pas d'accord.";
-        if (apres) apres();
-      }).catch(function () { message.textContent = "L'avis n'a pas pu être enregistré."; });
+      auteurConnecte().then(function (a) {
+        var nom = a.nom || nomMemorise() || (window.prompt("Votre prénom et votre nom :") || "").trim();
+        if (!nom) return;
+        if (!a.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (e) { /* rien */ }
+        message.textContent = "Envoi…";
+        api("/" + c.id + "/avis", { method: "POST", body: { avis: avis, nom: nom } }).then(function () {
+          cache = null;
+          message.textContent = avis === "confirme" ? "Merci, c'est noté." : "Noté : vous n'êtes pas d'accord.";
+          if (apres) apres();
+        }).catch(function () { message.textContent = "L'avis n'a pas pu être enregistré."; });
+      });
     }
     var statut = c.statut && c.statut !== "proposée" ? el("span", { classe: "etiquette", texte: c.statut }) : null;
     return el("li", { classe: "proposition" + (douteuse ? " proposition--douteuse" : "") }, [
@@ -529,20 +574,23 @@
     ]);
   }
 
-  // Propositions déjà faites pour cette photo, sous la fiche (seulement si la base répond).
-  function afficherPropositions(p, dl) {
-    var marque = p.id || p.numero;
+  // Propositions déjà faites pour cette photo (ou ce film), sous la fiche (seulement si la base répond).
+  function afficherPropositions(p, dl, sorte) {
+    var film = sorte === "film";
+    var marque = (film ? "film:" : "") + (p.id || p.numero);
     dl.setAttribute("data-photo-propositions", marque);
     toutes().then(function (liste) {
       if (dl.getAttribute("data-photo-propositions") !== marque) return; // on a changé de photo entre-temps
       var anciennes = dl.querySelectorAll(".bloc-propositions");
       Array.prototype.forEach.call(anciennes, function (n) { n.remove(); });
       var siennes = liste.filter(function (c) {
+        if (film) return c.film && c.film.id === p.id;
+        if (c.film || c.personne) return false;
         return (p.numero && c.photo.numero === p.numero) || (p.id && c.photo.id === p.id);
       });
       if (!siennes.length) return;
       var ul = el("ul", { classe: "propositions" }, siennes.map(function (c) {
-        return carteProposition(c, function () { afficherPropositions(p, dl); });
+        return carteProposition(c, function () { afficherPropositions(p, dl, sorte); });
       }));
       dl.appendChild(el("dt", { classe: "bloc-propositions", texte: "Propositions de la famille" }));
       dl.appendChild(el("dd", { classe: "bloc-propositions" }, [ul,
@@ -576,12 +624,13 @@
   function merci(envoye, dansLaBase) {
     var corps = fenetre.querySelector(".correction__corps");
     corps.textContent = "";
-    var retour = el("button", { type: "button", classe: "bouton", texte: "Revenir à la photo", onclick: fermer });
+    var m = mots();
+    var retour = el("button", { type: "button", classe: "bouton", texte: m.retour, onclick: fermer });
     corps.appendChild(el("div", { classe: "correction__merci", role: "status" }, [
       el("p", { classe: "grand", texte: "Merci !" }),
       el("p", { texte: dansLaBase
-        ? "Votre proposition pour la photo " + (photo.numero || "") + " est enregistrée. Elle apparaît sous la photo : les autres membres de la famille peuvent la confirmer, et Samuel mettra la photothèque à jour."
-        : "Votre proposition pour la photo " + (photo.numero || "") + " est partie : Samuel la reçoit par e-mail et mettra la photothèque à jour." }),
+        ? "Votre proposition pour " + nomCible() + " est enregistrée. Elle apparaît " + m.sous + " : les autres membres de la famille peuvent la confirmer, et " + m.maj + "."
+        : "Votre proposition pour " + nomCible() + " est partie : Samuel la reçoit par e-mail et " + m.maj.replace("Samuel ", "") + "." }),
       retour
     ]));
     retour.focus();
@@ -596,17 +645,19 @@
     carteProposition: carteProposition,
     resume: resume,
     nomMemorise: nomMemorise,
+    // { email, nom, verrouille } de la personne connectée (verrouille : nom de sa fiche de membre)
+    auteur: auteurConnecte,
     api: api,
-    ouvrir: function (p, photos) {
+    ouvrir: function (p, collection, options) {
       photo = p;
-      if (!listes) construireListes(photos || []);
+      type = options && options.type === "film" ? "film" : "photo";
+      if (!listes) construireListes(collection || []);
       if (!fenetre) {
         fenetre = el("dialog", { classe: "correction", "aria-labelledby": "corr-titre" });
         fenetre.addEventListener("click", function (e) { if (e.target === fenetre) fermer(); });
         document.body.appendChild(fenetre);
       }
       construire();
-      chercherIdentite();
       fenetre.showModal();
       var premier = fenetre.querySelector(".correction__formulaire button");
       if (premier) premier.focus();

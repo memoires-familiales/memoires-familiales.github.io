@@ -18,7 +18,9 @@
     liste.textContent = "";
     choisies.forEach(function (c) {
       var carte = C.carteProposition(c, charger);
-      var lien = c.personne ? el("a", { href: "../arbre/index.html#" + encodeURIComponent(c.personne.id), texte: "Arbre · " + c.personne.nom }) : el("a", { href: "../phototheque/index.html#" + encodeURIComponent(c.photo.numero || c.photo.id), texte: "Photo " + (c.photo.numero || c.photo.id) });
+      var lien = c.personne ? el("a", { href: "../arbre/index.html#" + encodeURIComponent(c.personne.id), texte: "Arbre · " + c.personne.nom })
+        : c.film ? el("a", { href: "../films/index.html#" + encodeURIComponent(c.film.id), texte: "Film · " + (c.film.titre || c.film.id) })
+        : el("a", { href: "../phototheque/index.html#" + encodeURIComponent(c.photo.numero || c.photo.id), texte: "Photo " + (c.photo.numero || c.photo.id) });
       carte.insertBefore(el("p", { classe: "proposition__photo" }, [lien]), carte.firstChild);
       liste.appendChild(carte);
     });
@@ -31,7 +33,7 @@
       donnees = j.corrections || [];
       document.getElementById("outils").hidden = false;
       document.getElementById("acces-administration").hidden = !j.responsable;
-      if (!donnees.length) message("Aucune correction proposée pour l’instant. Ouvrez une fiche de la photothèque ou de l’arbre pour en proposer une.");
+      if (!donnees.length) message("Aucune correction proposée pour l’instant. Ouvrez une fiche de la photothèque, d’un film ou de l’arbre pour en proposer une.");
       else avis.hidden = true;
       afficher();
     }).catch(function (e) {

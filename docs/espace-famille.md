@@ -59,7 +59,9 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 
 ## La base des corrections (Cloudflare D1)
 
-Les corrections proposées depuis les photos et les fiches de l’arbre sont enregistrées dans l’espace famille via Pages Functions et la base Cloudflare D1. Les proches continuent de proposer des corrections et de donner leur avis. L’adresse de connexion est enregistrée lorsqu’une assertion Access valide l’identifie.
+Les corrections proposées depuis les photos, les films et les fiches de l’arbre sont enregistrées dans l’espace famille via Pages Functions et la base Cloudflare D1. Les proches continuent de proposer des corrections et de donner leur avis. L’adresse de connexion est enregistrée lorsqu’une assertion Access valide l’identifie.
+
+**Nom de la personne connectée** (depuis le 1/12/2026) : `GET /api/corrections/etat` renvoie aussi `nom`, le prénom et le nom de la fiche de membre de l’adresse connectée (table `membres`). Quand il existe, il est affiché non modifiable dans les formulaires de correction (photos, films, arbre) et le serveur l’impose comme signature des propositions et des avis, quel que soit le nom envoyé. Sinon, le formulaire reprend le nom transmis par Google (`/cdn-cgi/access/get-identity`, connexion Google seulement), modifiable, puis le dernier nom saisi sur l’appareil. Un membre « repéré à sa connexion » n’a pas de nom tant qu’il n’est pas renseigné dans sa fiche.
 
 Mise en place (une fois, dans le tableau de bord Cloudflare) :
 1. **Storage & Databases → D1 → Create** : nom `corrections-famille` (emplacement : Europe de l'Ouest).
@@ -75,7 +77,7 @@ La page, la liste de modération, les exports et les décisions vérifient côt�
 
 Si la fonction n’atteint pas le service de clés Access, `ACCESS_JWKS` peut contenir une copie de secours des clés **publiques** du domaine d’équipe, sous la forme `{"keys":[…],"expire":…}`. `expire` est la date limite en millisecondes Unix. Actualiser cette copie après une rotation des clés si le service reste inaccessible.
 
-Les appels utilisés par les proches sont `GET /api/corrections` (filtrable avec `?photo=…` ou `?personne=…`), `GET /api/corrections/etat`, `POST /api/corrections` et `POST /api/corrections/<id>/avis`. Leur liste exclut les coordonnées, notes et valeurs retenues pour la modération. Les exports réservés au compte d’administration sont disponibles en CSV ou JSON. `lot=1` sélectionne les corrections acceptées restant à intégrer.
+Les appels utilisés par les proches sont `GET /api/corrections` (filtrable avec `?photo=…`, `?film=…` ou `?personne=…`), `GET /api/corrections/etat`, `POST /api/corrections` et `POST /api/corrections/<id>/avis`. Leur liste exclut les coordonnées, notes et valeurs retenues pour la modération. Les exports réservés au compte d’administration sont disponibles en CSV ou JSON. `lot=1` sélectionne les corrections acceptées restant à intégrer.
 
 
 ## Gestion des membres et demandes d’accès (cadrage N01 du 30/11/2026)
