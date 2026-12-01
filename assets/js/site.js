@@ -87,7 +87,7 @@
     liste.appendChild(entreeMenu(r));
   });
 
-  // Bouton « Demander un accès » de l'accueil public
+  // Bouton « Demander un accès » de l’accueil et des pages de rubrique publiques
   if (INSCRIPTIONS_OUVERTES && !ESPACE_FAMILLE) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-lien-inscription]"), function (n) { n.hidden = false; });
   }
