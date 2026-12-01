@@ -12,7 +12,7 @@
 
   var zone = document.getElementById("films");
   (films.films || []).forEach(function (f) {
-    var video = f.fichier ? el("video", { controls: "", preload: "metadata", src: S.racine + f.fichier }) : null;
+    var video = f.fichier ? el("video", { controls: "", preload: "metadata", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null }) : null;
     var ecran = el("div", { classe: "ecran" }, video ? [video] : [
       el("span", { classe: "ecran__lecture", "aria-hidden": "true" }),
       el("span", { classe: "ecran__statut", texte: f.statut === "à numériser" ? "Bobine à numériser" : "Film à venir" })

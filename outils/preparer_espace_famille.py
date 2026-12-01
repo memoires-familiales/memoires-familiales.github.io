@@ -95,6 +95,10 @@ ENTETES = """/*
 /prive/recettes/*
   ! Cache-Control
   Cache-Control: private, max-age=604800
+
+/prive/films/*
+  ! Cache-Control
+  Cache-Control: private, max-age=604800
 """
 
 LISEZ_MOI = """# Espace famille — Mémoires de Mamili

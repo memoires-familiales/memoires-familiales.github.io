@@ -184,13 +184,31 @@ incertaines dans `note_transcription`, garder la mention « Source gallica.bnf.f
       "description": "…",
       "sequences": [{ "debut": "0:00", "titre": "…" }],
       "personnes": ["…"], "chapitre": { "numero": 7, "titre": "…" },
-      "fichier": "prive/films/….mp4"
+      "fichier": "prive/films/….mp4", "affiche": "prive/films/….jpg"
     }
   ]
 }
 ```
 
 Format de consultation conseillé : MP4 (H.264/AAC). Quand `fichier` est présent, cliquer sur une séquence place la lecture à son début.
+`affiche` (facultatif) : image montrée avant la lecture (sans elle, l'écran reste noir sur iPhone).
+
+Préparer une vidéo : Cloudflare Pages refuse les fichiers de plus de 25 Mio, soit environ 1 min 15 de vidéo
+de caméscope à la qualité ci-dessous. Une vidéo plus longue demandera un autre hébergement (R2) ou un
+découpage. Réglages employés pour « 1997-08-23 - Toulouse.mov » (MPEG-2 352×576 entrelacé, VHS) :
+désentrelacement, bords et bas de l'image recadrés, léger débruitage, H.264 704×532 à 25 images/s en deux
+passes à 2,6 Mbit/s, AAC 128 kbit/s, `+faststart` (lecture avant la fin du téléchargement).
+
+```sh
+VF="crop=344:568:4:0,bwdif=mode=send_frame:parity=tff,hqdn3d=3:2:4:3,scale=704:532:flags=lanczos,setsar=1"
+X="-c:v libx264 -preset slow -b:v 2600k -maxrate 4000k -bufsize 6000k -profile:v high -pix_fmt yuv420p -g 50"
+ffmpeg -i source.mov -map 0:v:0 -vf "$VF" $X -pass 1 -an -f null /dev/null
+ffmpeg -i source.mov -map 0:v:0 -map 0:a:0 -vf "$VF" $X -pass 2 -c:a aac -b:a 128k -movflags +faststart prive/films/AAAA-MM-JJ-lieu.mp4
+ffmpeg -ss 9 -i prive/films/AAAA-MM-JJ-lieu.mp4 -frames:v 1 -q:v 4 prive/films/AAAA-MM-JJ-lieu.jpg
+```
+
+Vérifier d'abord l'entrelacement (`-vf idet`) et les bords à recadrer (`cropdetect`). Les films sont mis en
+cache sept jours par le navigateur, comme les photos et les enregistrements.
 
 ## Participer
 
