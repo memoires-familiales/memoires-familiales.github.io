@@ -223,6 +223,33 @@ ffmpeg -ss 9 -i prive/films/AAAA-MM-JJ-lieu.mp4 -frames:v 1 -q:v 4 prive/films/A
 Vérifier d'abord l'entrelacement (`-vf idet`) et les bords à recadrer (`cropdetect`). Les films sont mis en
 cache sept jours par le navigateur, comme les photos et les enregistrements.
 
+## Au fil des souvenirs — page `au-fil/`
+
+Fil sans fin, tiré au hasard dans tout l'espace famille (onglet « Au fil », entre Films et Participer, et première rubrique de l'accueil ; absent du site public, qui n'a qu'une page de présentation). Ajouté le 1/12/2026, en même temps que le lien « Site public » quittait le menu de l'espace famille.
+
+- **Contenus** : photos (avec image), films, recettes, extraits de la voix de Mamili, passages du livre, documents des archives. L'arbre n'y figure pas (choix de Samuel).
+- **Mélange** : chaque genre a sa file mélangée ; le genre de la carte suivante est tiré selon un poids (photos 4, recettes 2, voix 2, livre 2, films 1, archives 1), jamais deux fois le même de suite tant qu'il reste d'autres genres. Les photos favorites (×3) et celles qui ont une légende, des notes ou des personnes passent plus souvent devant ; celles sans date un peu moins. Chaque élément n'apparaît qu'une fois par fil ; à la fin, « Vous avez tout parcouru » et « Recommencer au hasard ».
+- **Défilement** : 6 cartes, puis 6 autres à l'approche du bas (IntersectionObserver ; bouton « Voir la suite » sinon). Images en `loading="lazy"`, voix et films en `preload="none"`, une seule lecture à la fois.
+- **Boutons** : Tout, ou un seul genre (avec leur nombre) ; `?genre=photos|films|recettes|voix|livre|archives` ouvre directement un genre. « Mélanger » tire un nouveau fil.
+- **Retour** : l'ordre dépend d'une graine gardée pour l'onglet (`sessionStorage`, clé `memoires-au-fil`) ; au retour d'une fiche (Précédent), le même fil est reconstruit à la même hauteur. Une nouvelle visite donne un nouveau fil.
+- **Cartes** : photo (date, lieu, événement, personnes en nom court — « Mamili », « Marie-Jo » — avec le nom complet au survol et le lien vers leurs photos, légende, « Au dos », lien vers la fiche et vers le chapitre) ; film (lecteur avec affiche) ; recette (photo du plat ou fiche manuscrite, de qui, tradition, six premiers ingrédients, note) ; voix (résumé, lecteur, transcription, chapitre) ; livre ; archives (collection, synthèse, transcription). Les corrections acceptées par la modération sont appliquées aux photos et aux films (`corrections-validees.js`).
+- **Livre** : tant que `prive/livre-extraits.js` est vide, une carte par chapitre (partie, titre, années, page, une photo du chapitre, liens vers ses photos et ses extraits de voix). Avec des passages, une carte par passage (citation, chapitre, renvois).
+
+### Passages du livre — `window.LIVRE_EXTRAITS` (`prive/livre-extraits.js`, privé)
+
+```js
+window.LIVRE_EXTRAITS = {
+  "modele": 1, "mode": "prive", "source": "Livre final - VERSION FINALE.docx", "genere_le": "2026-12-01T16:00:00",
+  "extraits": [
+    { "id": "livre-ch007-1", "chapitre": { "numero": 7, "titre": "Mes parents, je les ai beaucoup aimés" }, "texte": "…", "page": 38 }
+  ]
+};
+```
+
+- Générés depuis le fichier Word du livre : `python3 outils/extraits_livre.py "Livre final - VERSION FINALE.docx"` (options `--par-chapitre 3`, `--sommaire`, `--sortie`). L'outil repère le titre de chaque chapitre d'après `prive/livre.json` (le sommaire du début du Word est ignoré), écarte titres, légendes et paragraphes trop courts, s'arrête aux annexes ou remerciements, puis retient dans chaque chapitre deux passages de 280 à 750 caractères (paragraphes entiers ou phrases entières), répartis du début à la fin, en préférant les passages à la première personne. Il signale les chapitres introuvables ou sans passage. Le Word n'est pas modifié.
+- `page` est facultatif (le Word ne la donne pas) ; `texte` peut contenir des sauts de ligne entre paragraphes.
+- Le fichier est copié dans l'espace famille par `preparer_espace_famille.py` (comme `livre.js`, il reste en ligne si l'ordinateur n'en a pas) ; sans fichier, un jeu vide est publié. Relire les passages avant de publier : on peut supprimer ceux qu'on ne veut pas voir dans le fil.
+
 ## Participer
 
 Le formulaire envoie la contribution **par e-mail à Samuel**, avec ses pièces jointes, grâce à FormSubmit (service gratuit, sans compte, qui relaie le formulaire vers une adresse e-mail et ne conserve pas les fichiers).

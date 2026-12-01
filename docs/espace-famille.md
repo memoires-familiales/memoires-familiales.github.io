@@ -47,7 +47,7 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 - Les fichiers propres au dépôt privé sont conservés : `LISEZ-MOI.md`, `404.html`, `.github/`. `_headers` et `_routes.json` sont réécrits à chaque passage.
 - **Mise en cache** (`_headers`, réglé le 30/11 avec Samuel) : tout est `private` (navigateur seulement, jamais de cache partagé). Pages, code et données : `no-cache`, gardés mais revérifiés à chaque visite (réponse 304 si rien n’a changé ; une session Access expirée renvoie donc à la connexion). Photos, miniatures, enregistrements, images des recettes et films : gardés 7 jours (`max-age=604800`). Contrepartie acceptée : sur un appareil partagé, les images déjà vues restent dans le cache du navigateur. L’API et l’administration (Pages Functions) gardent `no-store`.
 - Le script refuse d'écrire dans le dépôt public. Le dépôt `espace-famille` ne doit jamais devenir public.
-- Dans la copie, `window.ESPACE_FAMILLE = true` (ajouté en tête de `assets/js/site.js`) remplace l'avis « dossier prive de cet ordinateur » par un avis « réservé aux proches », ajoute « Site public » et « Se déconnecter » au menu, affiche la recherche et masque le bouton de connexion sur l’accueil, et le nom du site porte la mention « Espace famille ».
+- Dans la copie, `window.ESPACE_FAMILLE = true` (ajouté en tête de `assets/js/site.js`) remplace l'avis « dossier prive de cet ordinateur » par un avis « réservé aux proches », ajoute « Au fil » (fil au hasard, voir docs/rubriques.md) et « Se déconnecter » au menu (le lien « Site public » a été retiré le 1/12/2026), affiche la recherche et masque le bouton de connexion sur l’accueil, et le nom du site porte la mention « Espace famille ».
 
 ## État au 24 novembre 2026
 

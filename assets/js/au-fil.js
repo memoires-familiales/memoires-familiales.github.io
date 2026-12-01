@@ -1,0 +1,428 @@
+/* Au fil des souvenirs : un fil sans fin, tiré au hasard dans tout l'espace famille.
+   Photos, films, recettes, extraits de la voix de Mamili, passages du livre et archives
+   se suivent en alternant les genres ; de nouvelles cartes arrivent quand on approche du bas.
+   L'ordre dépend d'une graine gardée pour l'onglet : au retour d'une fiche (bouton Précédent),
+   le même fil est reconstruit et la page revient où on l'avait laissée. */
+(function () {
+  "use strict";
+
+  var S = window.SITE, el = S.el;
+  var zone = document.getElementById("fil");
+  if (!zone) return;
+  var V = window.CorrectionsValidees;
+
+  var PAR_LOT = 6;
+  var CLE = "memoires-au-fil";
+  var GENRES = [
+    { id: "photos", titre: "Photos", libelle: "Photo", icone: "phototheque", poids: 4 },
+    { id: "films", titre: "Films", libelle: "Film", icone: "films", poids: 1 },
+    { id: "recettes", titre: "Recettes", libelle: "Recette", icone: "recettes", poids: 2 },
+    { id: "voix", titre: "La voix de Mamili", libelle: "La voix de Mamili", icone: "voix", poids: 2 },
+    { id: "livre", titre: "Le livre", libelle: "Le livre", icone: "livre", poids: 2 },
+    { id: "archives", titre: "Archives", libelle: "Archives", icone: "archives", poids: 1 }
+  ];
+  var PAR_ID = {};
+  GENRES.forEach(function (g) { PAR_ID[g.id] = g; });
+
+  (V ? Promise.all([V.pret(window.PHOTOTHEQUE, "photo"), V.pret(window.FILMS, "film")]) : Promise.resolve()).then(demarrer);
+
+  function demarrer() {
+  var photos = window.PHOTOTHEQUE || { photos: [] };
+  var I = photos.mode === "demo" ? null : window.IDENTITES;
+  S.avis(photos.photos.length ? photos : window.VOIX, "Exemples fictifs : les vraies photos, recettes et enregistrements sont dans l'espace famille.");
+
+  /* ---------- Hasard reproductible ---------- */
+
+  function generateur(graine) {
+    var a = graine >>> 0;
+    return function () {
+      a = (a + 0x6D2B79F5) >>> 0;
+      var t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // Mélange pondéré : un élément de poids 3 a trois fois plus de chances de passer devant
+  function melanger(liste, hasard, poids) {
+    return liste.map(function (x) {
+      return { x: x, cle: Math.pow(hasard(), 1 / Math.max(0.05, poids ? poids(x) : 1)) };
+    }).sort(function (a, b) { return b.cle - a.cle; }).map(function (o) { return o.x; });
+  }
+
+  /* ---------- Outils d'affichage ---------- */
+
+  function couper(texte, n) {
+    texte = String(texte || "").replace(/\s+/g, " ").trim();
+    if (texte.length <= n) return texte;
+    var t = texte.slice(0, n);
+    var fin = Math.max(t.lastIndexOf(". "), t.lastIndexOf(" ; "), t.lastIndexOf(", "));
+    t = fin > n * 0.6 ? t.slice(0, fin) : t.slice(0, t.lastIndexOf(" "));
+    return t.replace(/[\s,;:.]+$/, "") + "…";
+  }
+  function lieuTexte(l) {
+    if (!l) return "";
+    return typeof l === "string" ? l : [l.precis, l.ville, l.pays].filter(Boolean).join(", ");
+  }
+  // « Rosalie LLERENA LUQUE (Mamili) » → « Mamili » ; le nom complet reste au survol
+  function nomCourt(nom) {
+    var m = /\(([^)]+)\)\s*$/.exec(nom);
+    return m ? m[1].split(/\s*;\s*/)[0] : nom;
+  }
+  function personnes(noms, inconnus) {
+    noms = noms || [];
+    inconnus = inconnus || 0;
+    if (!noms.length && !inconnus) return null;
+    if (!noms.length) return el("p", { classe: "fil-carte__personnes", texte: S.pluriel(inconnus, "personne à identifier", "personnes à identifier") });
+    var montres = noms.slice(0, 4);
+    var autres = noms.length - montres.length + inconnus;
+    var morceaux = ["Avec "];
+    montres.forEach(function (n, i) {
+      if (i) morceaux.push(i === montres.length - 1 && !autres ? " et " : ", ");
+      morceaux.push(el("a", { href: S.lienPhotos({ p: n }), title: "Voir les photos : " + n, texte: nomCourt(n) }));
+    });
+    if (autres) morceaux.push(" et " + S.pluriel(autres, "autre personne", "autres personnes"));
+    return el("p", { classe: "fil-carte__personnes" }, morceaux);
+  }
+  function infos(morceaux) {
+    morceaux = morceaux.filter(Boolean);
+    return morceaux.length ? el("p", { classe: "fil-carte__infos", texte: morceaux.join(" · ") }) : null;
+  }
+  function lien(href, texte) {
+    return el("a", { href: href, texte: texte });
+  }
+  function liens(liste) {
+    liste = liste.filter(Boolean);
+    return liste.length ? el("p", { classe: "fil-carte__liens" }, liste) : null;
+  }
+  function image(src, alt, href) {
+    if (!src) return null;
+    var img = el("img", { src: src, alt: alt || "", loading: "lazy", decoding: "async" });
+    var cadre = href ? el("a", { classe: "fil-carte__visuel", href: href, tabindex: "-1", "aria-hidden": alt ? null : "true" }, [img])
+      : el("div", { classe: "fil-carte__visuel" }, [img]);
+    // Une image absente (fichier pas encore transféré) ne laisse pas de cadre vide
+    img.addEventListener("error", function () { cadre.remove(); });
+    return cadre;
+  }
+  function carte(genre, contenu, suite) {
+    var g = PAR_ID[genre];
+    var tete = el("p", { classe: "fil-carte__genre" }, [S.icone ? S.icone(g.icone) : null, suite ? g.libelle + " · " + suite : g.libelle]);
+    return el("article", { classe: "fil-carte fil-carte--" + genre }, [tete].concat(contenu));
+  }
+
+  /* ---------- Les sources ---------- */
+
+  var chapitres = {}; // numéro → { numero, titre, annees, page, partie, photos }
+  var livre = window.LIVRE || {};
+  (livre.liminaires || []).forEach(function (l) {
+    if (/prologue/i.test(l.titre)) chapitres[0] = { numero: 0, titre: l.titre, page: l.page, photos: [] };
+  });
+  (livre.parties || []).forEach(function (p) {
+    (p.chapitres || []).forEach(function (c) {
+      chapitres[c.numero] = { numero: c.numero, titre: c.titre, annees: c.annees, page: c.page, partie: p, photos: c.photos || [] };
+    });
+  });
+  function nomChapitre(c) {
+    return c.numero === 0 ? c.titre : "Chapitre " + c.numero + ". " + c.titre;
+  }
+  function numeroChapitre(ch) {
+    if (ch == null) return null;
+    if (typeof ch === "object") return ch.numero;
+    var m = /chapitre\s+(\d+)/i.exec(String(ch));
+    return m ? +m[1] : (/prologue/i.test(ch) ? 0 : null);
+  }
+
+  var parNumero = {};
+  var photosParChapitre = {};
+  var voixParChapitre = {};
+  var listePhotos = (photos.photos || []).filter(function (p) {
+    if (p.numero) parNumero[p.numero] = p;
+    var n = numeroChapitre(p.chapitre);
+    if (n != null) (photosParChapitre[n] = photosParChapitre[n] || []).push(p);
+    return p.images && (p.images.web || p.images.miniature);
+  });
+  var voix = (window.VOIX && window.VOIX.extraits) || [];
+  voix.forEach(function (v) {
+    var n = numeroChapitre(v.chapitre);
+    if (n != null) voixParChapitre[n] = (voixParChapitre[n] || 0) + 1;
+  });
+  function imagePhoto(p) { return p && p.images ? S.racine + (p.images.web || p.images.miniature) : null; }
+  function nomsPhoto(p) { return I ? I.noms(p.personnes || []) : (p.personnes || []); }
+
+  var extraitsLivre = ((window.LIVRE_EXTRAITS || {}).extraits || []).filter(function (x) { return x.texte; });
+  var sources = {
+    photos: listePhotos,
+    films: ((window.FILMS || {}).films || []).filter(function (f) { return f.fichier || f.affiche; }),
+    recettes: ((window.RECETTES || {}).recettes || []),
+    voix: voix.filter(function (v) { return v.audio || v.resume; }),
+    // Des passages du livre quand ils sont publiés (prive/livre-extraits.js), sinon ses chapitres
+    livre: extraitsLivre.length ? extraitsLivre : Object.keys(chapitres).map(function (k) { return chapitres[k]; }),
+    archives: ((window.ARCHIVES || {}).documents || [])
+  };
+  // Les photos favorites et bien renseignées passent plus souvent devant
+  function poidsPhoto(p) {
+    var w = p.favori ? 3 : 1;
+    if (p.legende || p.notes) w += 0.5;
+    if ((p.personnes || []).length) w += 0.5;
+    if (!p.date || !p.date.annee) w -= 0.4;
+    return w;
+  }
+
+  /* ---------- Les cartes ---------- */
+
+  var FABRIQUES = {
+    photos: function (p) {
+      var fiche = S.racine + "phototheque/index.html#" + encodeURIComponent(p.numero || p.id);
+      var noms = nomsPhoto(p);
+      var date = p.date && p.date.annee ? p.date.libelle : "";
+      return carte("photos", [
+        image(imagePhoto(p), "Photo " + (p.numero || "") + (noms.length ? " avec " + noms.join(", ") : ""), fiche),
+        el("div", { classe: "fil-carte__corps" }, [
+          el("h2", { classe: "fil-carte__titre", texte: date || p.evenement || "Date inconnue" }),
+          infos([lieuTexte(p.lieu), date ? p.evenement : ""]),
+          personnes(noms, p.inconnus),
+          p.legende ? el("p", { classe: "fil-carte__texte", texte: couper(p.legende, 280) }) : null,
+          p.notes && p.notes !== p.legende ? el("p", { classe: "fil-carte__au-dos", texte: "Au dos : « " + couper(p.notes, 200) + " »" }) : null,
+          liens([lien(fiche, "Voir la fiche"), numeroChapitre(p.chapitre) != null && chapitres[numeroChapitre(p.chapitre)] ? lien(S.racine + "livre/index.html#chapitre-" + numeroChapitre(p.chapitre), "Dans le livre") : null])
+        ])
+      ], p.numero);
+    },
+    films: function (f) {
+      var fiche = S.racine + "films/index.html#" + encodeURIComponent(f.id);
+      var video = f.fichier
+        ? el("div", { classe: "fil-carte__visuel fil-carte__visuel--film" }, [el("video", { controls: "", preload: "none", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null })])
+        : image(S.racine + f.affiche, "", fiche);
+      var noms = I ? I.noms(f.personnes || []) : (f.personnes || []);
+      return carte("films", [
+        video,
+        el("div", { classe: "fil-carte__corps" }, [
+          el("h2", { classe: "fil-carte__titre", texte: f.titre }),
+          infos([f.date && f.date.libelle, lieuTexte(f.lieu), f.duree]),
+          personnes(noms, f.inconnus),
+          f.description ? el("p", { classe: "fil-carte__texte", texte: couper(f.description, 260) }) : null,
+          liens([lien(fiche, "Voir la fiche du film")])
+        ])
+      ]);
+    },
+    recettes: function (r) {
+      var fiche = S.racine + "recettes/index.html#" + encodeURIComponent(r.id);
+      var media = [r.photo, r.scan].filter(function (c) { return typeof c === "string" && /^prive\/recettes\/[a-z0-9-]+\.(jpg|webp)$/.test(c); })[0];
+      var noms = I ? I.noms(r.personnes || (r.personne ? [r.personne] : [])) : [r.personne].filter(Boolean);
+      var ingredients = r.ingredients || [];
+      return carte("recettes", [
+        media ? image(S.racine + media, r.photo ? "Le plat : " + r.titre : "Fiche manuscrite : " + r.titre, fiche) : null,
+        el("div", { classe: "fil-carte__corps" }, [
+          el("h2", { classe: "fil-carte__titre" }, [lien(fiche, r.titre)]),
+          infos([noms.length ? "De " + noms.map(nomCourt).join(", ") : "", r.origine && r.origine !== "À confirmer" ? r.origine : "", r.portions]),
+          ingredients.length ? el("p", { classe: "fil-carte__texte" }, [el("span", { classe: "fil-carte__mention", texte: "Ingrédients : " }), couper(ingredients.slice(0, 6).join(", ") + (ingredients.length > 6 ? "…" : ""), 220)]) : null,
+          r.note ? el("p", { classe: "fil-carte__texte fil-carte__texte--discret", texte: couper(r.note, 200) }) : null,
+          liens([lien(fiche, "Voir la recette")])
+        ])
+      ], r.categorie);
+    },
+    voix: function (v) {
+      var n = numeroChapitre(v.chapitre);
+      var c = n != null ? chapitres[n] || (typeof v.chapitre === "object" ? v.chapitre : null) : null;
+      var fiche = S.racine + "voix/index.html#" + encodeURIComponent(v.id);
+      return carte("voix", [
+        el("div", { classe: "fil-carte__corps" }, [
+          el("h2", { classe: "fil-carte__titre", texte: v.titre }),
+          infos([c ? nomChapitre(c) : "Témoignage hors livre", v.duree]),
+          v.resume ? el("p", { classe: "fil-carte__texte", texte: couper(v.resume, 320) }) : null,
+          v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio }) : null,
+          liens([lien(fiche, "Lire la transcription"), c && n != null ? lien(S.racine + "livre/index.html#chapitre-" + n, "Dans le livre") : null])
+        ])
+      ]);
+    },
+    livre: function (x) {
+      var n = x.chapitre != null ? numeroChapitre(x.chapitre) : x.numero;
+      var c = chapitres[n] || (typeof x.chapitre === "object" ? x.chapitre : { numero: n, titre: "" });
+      var sommaire = S.racine + "livre/index.html#chapitre-" + n;
+      var nbPhotos = (photosParChapitre[n] || []).length;
+      var renvois = [
+        lien(sommaire, "Voir le chapitre dans le sommaire"),
+        nbPhotos ? lien(S.lienPhotos({ chap: photosParChapitre[n][0].chapitre }), S.pluriel(nbPhotos, "photo", "photos")) : null,
+        voixParChapitre[n] ? lien(S.racine + "voix/index.html#chapitre-" + n, S.pluriel(voixParChapitre[n], "extrait de sa voix", "extraits de sa voix")) : null
+      ];
+      // Un passage n'a de page que si l'outil l'a relevée ; un chapitre a celle du sommaire
+      var page = x.texte ? x.page : c.page;
+      if (x.texte) {
+        return carte("livre", [
+          el("div", { classe: "fil-carte__corps" }, [
+            el("blockquote", { classe: "fil-carte__citation" }, String(x.texte).split(/\n+/).map(function (para) { return el("p", { texte: para }); })),
+            infos([nomChapitre(c), page ? "p. " + page : ""]),
+            liens(renvois)
+          ])
+        ]);
+      }
+      // Sans passage publié : le chapitre, avec une de ses photos
+      var illustration = (c.photos || []).map(function (num) { return parNumero[num]; }).filter(Boolean)[0] || (photosParChapitre[n] || [])[0];
+      return carte("livre", [
+        illustration ? image(imagePhoto(illustration), "", S.racine + "phototheque/index.html#" + encodeURIComponent(illustration.numero || illustration.id)) : null,
+        el("div", { classe: "fil-carte__corps" }, [
+          c.partie ? el("p", { classe: "fil-carte__surtitre", texte: "Partie " + c.partie.numero + " · " + c.partie.titre }) : null,
+          el("h2", { classe: "fil-carte__titre" }, [lien(sommaire, nomChapitre(c))]),
+          infos([c.annees, page ? "p. " + page : ""]),
+          liens(renvois)
+        ])
+      ]);
+    },
+    archives: function (d) {
+      var archives = window.ARCHIVES || {};
+      var collection = d.collection && archives.collections ? archives.collections[d.collection] : null;
+      var fiche = S.racine + "archives/index.html" + (d.collection ? "?collection=" + encodeURIComponent(d.collection) : "") + "#" + encodeURIComponent(d.id);
+      var type = archives.types && archives.types[d.type];
+      return carte("archives", [
+        d.apercu ? image(S.racine + d.apercu, "", fiche) : null,
+        el("div", { classe: "fil-carte__corps" }, [
+          el("h2", { classe: "fil-carte__titre" }, [lien(fiche, d.titre)]),
+          infos([d.date && d.date.libelle, lieuTexte(d.lieu)]),
+          personnes(I ? I.noms(d.personnes || []) : d.personnes, 0),
+          d.synthese || d.description ? el("p", { classe: "fil-carte__texte", texte: couper(d.synthese || d.description, 360) }) : null,
+          liens([lien(fiche, d.transcription ? "Lire la transcription" : "Voir le document")])
+        ])
+      ], collection ? collection.titre : type);
+    }
+  };
+
+  /* ---------- Le fil ---------- */
+
+  var choixGenre = document.getElementById("fil-genres");
+  var boutonMelanger = document.getElementById("fil-melanger");
+  var sentinelle = document.getElementById("fil-suite");
+  var fin = document.getElementById("fil-fin");
+  var parametre = "";
+  try { parametre = new URLSearchParams(location.search).get("genre") || ""; } catch (e) { /* adresse sans paramètre */ }
+  var genreChoisi = PAR_ID[parametre] && sources[parametre].length ? parametre : "";
+  var etat; // { graine, files, precedent, montrees }
+
+  function memoire() {
+    try { return JSON.parse(sessionStorage.getItem(CLE) || "null"); } catch (e) { return null; }
+  }
+  function retenir(extra) {
+    try {
+      sessionStorage.setItem(CLE, JSON.stringify(Object.assign({ graine: etat.graine, genre: genreChoisi, montrees: etat.montrees, defilement: window.scrollY }, extra || {})));
+    } catch (e) { /* stockage indisponible : le fil sera nouveau au retour */ }
+  }
+
+  function preparer(graine) {
+    var hasard = generateur(graine);
+    var files = {};
+    GENRES.forEach(function (g) {
+      if (genreChoisi && g.id !== genreChoisi) return;
+      if (!sources[g.id].length) return;
+      files[g.id] = melanger(sources[g.id], hasard, g.id === "photos" ? poidsPhoto : null);
+    });
+    etat = { graine: graine, hasard: hasard, files: files, precedent: "", montrees: 0 };
+  }
+
+  // Genre suivant : tiré selon les poids, jamais deux fois le même de suite s'il y a le choix
+  function prochain() {
+    var possibles = Object.keys(etat.files).filter(function (k) { return etat.files[k].length; });
+    if (!possibles.length) return null;
+    if (possibles.length > 1) possibles = possibles.filter(function (k) { return k !== etat.precedent; });
+    var total = possibles.reduce(function (s, k) { return s + PAR_ID[k].poids; }, 0);
+    var tirage = etat.hasard() * total, genre = possibles[possibles.length - 1];
+    for (var i = 0; i < possibles.length; i++) {
+      tirage -= PAR_ID[possibles[i]].poids;
+      if (tirage < 0) { genre = possibles[i]; break; }
+    }
+    etat.precedent = genre;
+    return { genre: genre, element: etat.files[genre].shift() };
+  }
+
+  function ajouter(nombre) {
+    for (var i = 0; i < nombre; i++) {
+      var suivant = prochain();
+      if (!suivant) break;
+      var noeud;
+      try { noeud = FABRIQUES[suivant.genre](suivant.element); }
+      catch (e) { noeud = null; } // une fiche mal formée ne bloque pas le fil
+      if (noeud) zone.appendChild(noeud);
+      etat.montrees++;
+    }
+    var epuise = !Object.keys(etat.files).some(function (k) { return etat.files[k].length; });
+    fin.hidden = !epuise || !etat.montrees;
+    sentinelle.hidden = epuise;
+  }
+
+  function recommencer(graine, nombre) {
+    zone.textContent = "";
+    preparer(graine);
+    ajouter(Math.max(PAR_LOT, nombre || 0));
+    if (!etat.montrees) zone.appendChild(el("p", { classe: "vide-rubrique", texte: "Rien à montrer pour l'instant." }));
+  }
+
+  function nouvelleGraine() { return Math.floor(Math.random() * 4294967296); }
+
+  // Boutons de genre
+  var boutons = [];
+  function boutonGenre(id, titre, nombre) {
+    var b = el("button", { type: "button", classe: "fil-genre", "aria-pressed": String(id === genreChoisi) }, [titre, nombre != null ? " " : null, nombre != null ? el("span", { classe: "fil-genre__nombre", texte: nombre.toLocaleString("fr-FR") }) : null]);
+    b.addEventListener("click", function () {
+      if (id === genreChoisi) return;
+      genreChoisi = id;
+      boutons.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      try { history.replaceState(null, "", location.pathname + (id ? "?genre=" + id : "")); } catch (e) { /* adresse inchangée */ }
+      recommencer(nouvelleGraine());
+      retenir();
+      remonter();
+    });
+    boutons.push(b);
+    choixGenre.appendChild(b);
+  }
+  boutonGenre("", "Tout", null);
+  GENRES.forEach(function (g) { if (sources[g.id].length) boutonGenre(g.id, g.titre, sources[g.id].length); });
+
+  function remonter() {
+    var y = Math.max(0, zone.getBoundingClientRect().top + window.scrollY - 160);
+    if (window.scrollY > y) window.scrollTo({ top: y, behavior: "smooth" });
+  }
+  boutonMelanger.addEventListener("click", function () {
+    recommencer(nouvelleGraine());
+    retenir();
+    remonter();
+  });
+  document.getElementById("fil-recommencer").addEventListener("click", function () {
+    recommencer(nouvelleGraine());
+    retenir();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  // Une seule lecture à la fois (voix et films)
+  zone.addEventListener("play", function (e) {
+    Array.prototype.forEach.call(zone.querySelectorAll("audio, video"), function (m) { if (m !== e.target) m.pause(); });
+  }, true);
+
+  // Au retour d'une fiche, le même fil et la même position ; sinon un fil nouveau à chaque visite
+  var navigation = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
+  var avant = memoire();
+  if (navigation.type === "back_forward" && avant && avant.genre === genreChoisi) {
+    try { history.scrollRestoration = "manual"; } catch (e) { /* navigateur ancien */ }
+    recommencer(avant.graine, avant.montrees);
+    window.scrollTo(0, avant.defilement || 0);
+    // Les images se chargent au fil de l'eau : on recale une fois la page stabilisée
+    setTimeout(function () { window.scrollTo(0, avant.defilement || 0); }, 400);
+  } else {
+    recommencer(nouvelleGraine());
+  }
+  window.addEventListener("pagehide", function () { retenir(); });
+  zone.addEventListener("click", function (e) { if (e.target.closest("a")) retenir(); });
+
+  // La suite arrive en approchant du bas
+  if ("IntersectionObserver" in window) {
+    var observateur = new IntersectionObserver(function (entrees) {
+      if (!entrees.some(function (x) { return x.isIntersecting; })) return;
+      ajouter(PAR_LOT);
+      // Toujours en vue après l'ajout (grand écran) : on redemande une mesure
+      observateur.unobserve(sentinelle);
+      observateur.observe(sentinelle);
+    }, { rootMargin: "900px 0px" });
+    observateur.observe(sentinelle);
+  } else {
+    var plus = el("button", { type: "button", classe: "bouton bouton--discret", texte: "Voir la suite" });
+    plus.addEventListener("click", function () { ajouter(PAR_LOT); });
+    sentinelle.appendChild(plus);
+  }
+  }
+})();

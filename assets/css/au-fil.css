@@ -1,0 +1,131 @@
+/* Au fil des souvenirs : fil au hasard (photos, films, recettes, voix, livre, archives) */
+
+.fil .tete { max-width: 40rem; margin: 0 auto; }
+.fil .avis { max-width: 40rem; margin-left: auto; margin-right: auto; }
+
+.fil-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  max-width: 40rem;
+  margin: 0 auto 1.5rem;
+}
+
+.fil-genres { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+
+.fil-genre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--filet);
+  border-radius: 999px;
+  background: var(--carton);
+  color: var(--encre-douce);
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.fil-genre:hover { border-color: var(--cafe); color: var(--encre); }
+.fil-genre[aria-pressed="true"] { background: var(--cafe-fonce); border-color: var(--cafe-fonce); color: var(--carton); }
+.fil-genre__nombre { font-size: 0.75rem; opacity: 0.75; }
+.fil-melanger { padding: 0.35rem 0.9rem; font-size: 0.85rem; }
+
+.fil-cartes {
+  display: grid;
+  gap: 1.75rem;
+  max-width: 40rem;
+  margin: 0 auto;
+}
+
+.fil-carte {
+  overflow: hidden;
+  border: 1px solid var(--filet);
+  border-radius: 4px;
+  background: var(--carton);
+  box-shadow: 0 1px 3px rgba(69, 55, 42, 0.06);
+}
+
+.fil-carte__genre {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-bottom: 1px solid var(--filet);
+  color: var(--cafe-fonce);
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  letter-spacing: 0.02em;
+}
+.fil-carte__genre .icone { display: inline-flex; color: var(--cafe); }
+.fil-carte__genre .icone svg { width: 1.1rem; height: 1.1rem; }
+
+.fil-carte__visuel {
+  display: flex;
+  justify-content: center;
+  background: #ece3d2;
+}
+.fil-carte__visuel img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 75vh;
+  object-fit: contain;
+}
+.fil-carte__visuel--film { background: #1d1813; }
+.fil-carte__visuel--film video { display: block; width: 100%; max-height: 75vh; background: #1d1813; }
+
+.fil-carte__corps { padding: 0.9rem 1rem 1rem; }
+.fil-carte__corps > * { margin: 0; }
+.fil-carte__corps > * + * { margin-top: 0.5rem; }
+
+.fil-carte__surtitre { color: var(--encre-douce); font-family: var(--sans); font-size: 0.8rem; }
+.fil-carte__titre { font-size: 1.3rem; font-weight: normal; line-height: 1.25; }
+.fil-carte__titre a { color: var(--encre); text-decoration: none; }
+.fil-carte__titre a:hover { text-decoration: underline; }
+.fil-carte__infos { color: var(--encre-douce); font-family: var(--sans); font-size: 0.85rem; }
+.fil-carte__personnes { font-size: 0.98rem; }
+.fil-carte__texte { line-height: 1.55; }
+.fil-carte__texte--discret { color: var(--encre-douce); font-size: 0.95rem; }
+.fil-carte__mention { color: var(--encre-douce); font-family: var(--sans); font-size: 0.85rem; }
+.fil-carte__au-dos { color: var(--stylo); font-style: italic; }
+.fil-carte audio { display: block; width: 100%; }
+
+.fil-carte__citation {
+  margin: 0.2rem 0 0;
+  padding: 0.1rem 0 0.1rem 1rem;
+  border-left: 3px solid var(--cafe);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+.fil-carte__citation p { margin: 0; }
+.fil-carte__citation p + p { margin-top: 0.6rem; }
+
+.fil-carte__liens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+  padding-top: 0.2rem;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+
+.fil-suite { height: 1px; }
+.fil-fin {
+  max-width: 40rem;
+  margin: 2rem auto 0;
+  padding: 1.5rem 0;
+  border-top: 1px solid var(--filet);
+  color: var(--encre-douce);
+  text-align: center;
+}
+.fil-fin p { margin: 0 0 0.8rem; font-style: italic; }
+
+@media (max-width: 40rem) {
+  .fil-cartes { gap: 1.25rem; }
+  .fil-carte { border-radius: 0; border-left: 0; border-right: 0; margin: 0 -1.25rem; }
+  .fil-outils { align-items: flex-start; }
+}

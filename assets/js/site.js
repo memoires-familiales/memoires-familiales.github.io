@@ -9,6 +9,8 @@
   // Vrai dans la copie de l'espace famille : outils/preparer_espace_famille.py l'y déclare.
   var ESPACE_FAMILLE = window.ESPACE_FAMILLE === true;
   var RECHERCHE_DISPONIBLE = ESPACE_FAMILLE || location.protocol === "file:";
+  // « Au fil » (fil au hasard dans tout le site) : seulement là où les données sont lisibles
+  var FIL_DISPONIBLE = RECHERCHE_DISPONIBLE;
   // Demandes d'accès (page demander-un-acces/) : le bouton public n'apparaît que lorsque
   // INSCRIPTIONS_OUVERTES vaut true. La page reste joignable par son adresse pour les essais.
   var INSCRIPTIONS_OUVERTES = true;
@@ -41,7 +43,8 @@
     administration: '<path d="M12 3.5c-2 1.5-4.4 2.5-7 3v5c0 4.4 2.7 7.7 7 9.5 4.3-1.8 7-5.1 7-9.5v-5c-2.6-.5-5-1.5-7-3Z"/><path d="m9 12 2 2 4-4"/>',
     famille: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/>',
     participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>',
-    propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>'
+    propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>',
+    "au-fil": '<path d="M3.5 7.5h3c4.5 0 6.5 9 11 9h3"/><path d="M3.5 16.5h3c1.7 0 3-1.3 4-3M13.5 10.5c1-1.7 2.3-3 4-3h3"/><path d="m18 5 2.5 2.5L18 10M18 14l2.5 2.5L18 19"/>'
   };
 
   function icone(id) {
@@ -64,6 +67,8 @@
   if (page === "accueil") {
     var lienRecherche = document.querySelector("[data-lien-recherche]");
     if (lienRecherche && RECHERCHE_DISPONIBLE) lienRecherche.hidden = false;
+    var lienFil = document.querySelector("[data-lien-au-fil]");
+    if (lienFil && FIL_DISPONIBLE) lienFil.hidden = false;
     document.querySelectorAll(".accueil [data-icone]").forEach(function (lien) {
       lien.prepend(icone(lien.getAttribute("data-icone")));
     });
@@ -91,6 +96,10 @@
   }
   RUBRIQUES.forEach(function (r) {
     liste.appendChild(entreeMenu(r));
+    // Dans l'espace famille : le fil au hasard, après les rubriques (le menu tient ainsi sur deux lignes)
+    if (r.id === "films" && FIL_DISPONIBLE) {
+      liste.appendChild(entreeMenu({ id: "au-fil", titre: "Au fil", chemin: "au-fil/index.html" }));
+    }
     // Dans l'espace famille : suivi de ses propositions de correction (participer/corrections.html#miennes)
     if (r.id === "participer" && ESPACE_FAMILLE) {
       liste.appendChild(entreeMenu({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" }));
@@ -120,10 +129,11 @@
     liste.appendChild(liFamille);
   }
 
-  // Dans l'espace famille : retour au site public et déconnexion de Cloudflare Access
+  // Dans l'espace famille : déconnexion de Cloudflare Access (le lien « Site public » a été
+  // retiré le 1/12/2026 pour faire de la place à « Au fil »)
   if (ESPACE_FAMILLE) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-lien-public]"), function (n) { n.remove(); });
-    [["https://memoires-familiales.github.io/", "Site public", "accueil"], ["/cdn-cgi/access/logout", "Se déconnecter", "famille"]].forEach(function (l) {
+    [["/cdn-cgi/access/logout", "Se déconnecter", "famille"]].forEach(function (l) {
       var li = document.createElement("li");
       li.className = "lien-espace";
       var a = document.createElement("a");
@@ -238,6 +248,7 @@
   window.SITE = {
     racine: racine,
     marquerRubrique: marquerRubrique,
+    icone: icone,
     ancre: function () {
       try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); }
       catch (e) { return null; }

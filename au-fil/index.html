@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Au fil des souvenirs — Mémoires familiales</title>
+<meta name="description" content="Une photo, une recette, un extrait de la voix de Mamili ou du livre, pris au hasard dans tout le site.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+<link rel="stylesheet" href="../assets/css/au-fil.css">
+</head>
+<body data-racine="../" data-page="au-fil">
+
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page fil">
+  <div class="tete">
+    <h1>Au fil des souvenirs</h1>
+    <p class="resume">Dans l’espace famille, cette page mélange au hasard tout ce que le site rassemble : une photo, une recette, un extrait de la voix de Mamili, un passage du livre, un film, un article retrouvé. Il suffit de faire défiler.</p>
+  </div>
+  <p><a class="bouton" href="https://espace-famille.pages.dev/au-fil/">Se connecter à l’espace famille</a></p>
+  <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+</main>
+
+<template data-rubrique-famille>
+<main class="page fil">
+  <div class="tete">
+    <h1>Au fil des souvenirs</h1>
+    <p class="resume">Une photo, une recette, un extrait de sa voix, un passage du livre… pris au hasard dans tout le site. Faites défiler : d’autres arrivent toujours.</p>
+  </div>
+
+  <p class="avis" id="avis" hidden></p>
+
+  <div class="fil-outils" id="fil-outils">
+    <div class="fil-genres" id="fil-genres" role="group" aria-label="Que montrer ?"></div>
+    <button type="button" class="bouton bouton--discret fil-melanger" id="fil-melanger">Mélanger</button>
+  </div>
+
+  <div class="fil-cartes" id="fil" aria-live="polite"></div>
+  <div class="fil-suite" id="fil-suite" aria-hidden="true"></div>
+  <div class="fil-fin" id="fil-fin" hidden>
+    <p>Vous avez tout parcouru.</p>
+    <button type="button" class="bouton" id="fil-recommencer">Recommencer au hasard</button>
+  </div>
+</main>
+<script data-src="../data/demo/photos.js"></script>
+<script data-src="../prive/photos.js"></script>
+<script data-src="../data/demo/films.js"></script>
+<script data-src="../prive/films.js"></script>
+<script data-src="../prive/recettes.js"></script>
+<script data-src="../data/demo/voix.js"></script>
+<script data-src="../prive/voix.js"></script>
+<script data-src="../data/demo/livre.js"></script>
+<script data-src="../prive/livre.js"></script>
+<script data-src="../prive/livre-extraits.js"></script>
+<script data-src="../data/demo/archives.js"></script>
+<script data-src="../prive/archives.js"></script>
+<script data-src="../prive/arbre.js"></script>
+<script data-src="../prive/identites.js"></script>
+<script data-src="../assets/js/identites.js"></script>
+<script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/au-fil.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+</body>
+</html>
