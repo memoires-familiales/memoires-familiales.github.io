@@ -19,17 +19,20 @@
 <main class="page page-corrections">
   <div class="tete">
     <h1>Corrections proposées</h1>
-    <p class="resume">Les propositions de la famille pour les photos et les fiches de l’arbre généalogique. Chacun peut confirmer une proposition ou dire qu'il n'est pas d'accord, surtout quand son auteur n'était pas sûr. Samuel reporte ensuite les corrections dans la photothèque ou dans l’arbre.</p>
+    <p class="resume">Les propositions de la famille pour les photos, les films et les fiches de l’arbre généalogique. Chacun peut confirmer une proposition ou dire qu'il n'est pas d'accord, surtout quand son auteur n'était pas sûr. Une fois acceptées par Samuel, les corrections des photos et des films apparaissent directement sur le site. « Mes propositions » permet de suivre les siennes.</p>
   </div>
   <p class="avis" id="avis-corrections" hidden></p>
+  <p class="mes-propositions" id="mes-propositions" role="status" hidden></p>
   <div class="outils-corrections" id="outils" hidden>
     <label class="champ"><span>Afficher</span>
       <select id="filtre">
         <option value="toutes">Toutes les propositions</option>
+        <option value="miennes">Mes propositions</option>
         <option value="a-valider">À confirmer (auteur pas sûr, sans confirmation)</option>
-        <option value="proposée">Pas encore traitées</option>
+        <option value="proposée">En attente</option>
+        <option value="à vérifier">En cours de vérification</option>
         <option value="confirmée">Acceptées</option>
-        <option value="appliquée">Intégrées</option>
+        <option value="rejetée">Non retenues</option>
       </select>
     </label>
     <p class="petit" id="acces-administration" hidden><a href="../administration/">Administrer les corrections</a></p>

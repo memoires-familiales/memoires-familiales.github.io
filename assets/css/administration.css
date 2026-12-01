@@ -115,3 +115,5 @@
   .infos-membre { grid-template-columns: 1fr; }
   .infos-membre dd { margin-bottom: 0.4rem; }
 }
+.sur-le-site[data-etat="applique"], .sur-le-site[data-etat="deja"] { color: #344631; }
+.sur-le-site[data-etat="partiel"], .sur-le-site[data-etat="conflit"], .sur-le-site[data-etat="introuvable"] { color: #70392c; }

@@ -549,3 +549,14 @@
 .proposition__photo { margin: 0 0 0.25rem; font-family: var(--sans); font-size: 0.88rem; }
 .page-corrections .propositions { max-width: var(--mesure); }
 .proposition__actions select { padding: 0.2rem 0.4rem; border: 1px solid var(--filet); border-radius: 3px; background: var(--papier); font-family: var(--sans); font-size: 0.84rem; }
+
+/* Statut d'une proposition, et suivi de ses propres propositions (participer/corrections.html#miennes) */
+.proposition .etiquette[data-statut="confirmée"], .proposition .etiquette[data-statut="appliquée"] { border-color: var(--cafe); color: var(--cafe-fonce); }
+.proposition .etiquette[data-statut="rejetée"] { border-style: dashed; color: var(--encre-douce); }
+.proposition__suivi { margin: 0.5rem 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--filet); background: var(--papier); font-family: var(--sans); font-size: 0.9rem; }
+.proposition__suivi p { margin: 0; }
+.proposition__suivi p + p, .proposition__suivi ul { margin-top: 0.35rem; }
+.proposition__suivi[data-statut="confirmée"], .proposition__suivi[data-statut="appliquée"] { border-left-color: var(--cafe); }
+.proposition__suivi[data-statut="à vérifier"] { border-left-color: var(--stylo); }
+.proposition__suivi[data-statut="rejetée"] { border-left-style: dashed; }
+.mes-propositions { max-width: var(--mesure); margin: 0 0 1rem; font-family: var(--sans); font-size: 0.95rem; }

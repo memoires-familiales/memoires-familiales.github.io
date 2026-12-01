@@ -2,6 +2,9 @@
    La fiche donne la date, le lieu, l'événement et les personnes ; chacun peut proposer une
    correction (assets/js/correction-photo.js, partagé avec la photothèque). */
 (function () {
+  // Corrections acceptées par la modération appliquées aux données avant tout (corrections-validees.js)
+  var V = window.CorrectionsValidees;
+  (V ? V.pret(window.FILMS, "film") : Promise.resolve()).then(function () {
   "use strict";
   var S = window.SITE, el = S.el;
   var I = window.IDENTITES;
@@ -121,4 +124,5 @@
   if (!zone.children.length) zone.appendChild(el("p", { classe: "vide-rubrique", texte: "Aucun film n'est encore numérisé." }));
   var cible = S.ancre();
   if (cible && cible.parentElement === zone) cible.scrollIntoView();
+  });
 })();

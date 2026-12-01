@@ -2,6 +2,8 @@
 import { courrielAccess, estAdministrateur } from "../../_lib/acces.js";
 
 const STATUTS = ["proposée", "confirmée", "à vérifier", "appliquée", "rejetée"];
+// Statuts dont la valeur retenue s'affiche sur le site (assets/js/corrections-validees.js)
+const ACCEPTEES = ["confirmée", "appliquée"];
 const TAILLE_MAX = 20000;
 let tablesPretes;
 
@@ -76,7 +78,7 @@ function propositionRetenue(p, personne) {
   return Object.values(retenue).some(v => v.length) ? retenue : null;
 }
 
-async function lister(db, photo, personne, admin, film) {
+async function lister(db, photo, personne, admin, film, email) {
   const condition = personne ? " WHERE json_extract(actuel, '$.personne.id') = ?1"
     : film ? " WHERE json_extract(actuel, '$.film.id') = ?1"
     : photo ? " WHERE photo_numero = ?1 OR photo_id = ?1" : "";
@@ -93,19 +95,23 @@ async function lister(db, photo, personne, admin, film) {
     if (!avis.has(a.correction_id)) avis.set(a.correction_id, []);
     avis.get(a.correction_id).push(a);
   }
+  // Historique des décisions : complet pour l'administrateur ; pour les autres, seulement
+  // la date de décision et la valeur retenue (affichée sur le site), jamais les notes.
   const decisions = new Map();
-  if (admin) {
-    const historique = await db.prepare("SELECT * FROM decisions_corrections ORDER BY correction_id, revision DESC").all();
-    for (const d of historique.results || []) {
-      if (!ids.has(d.correction_id)) continue;
-      if (!decisions.has(d.correction_id)) decisions.set(d.correction_id, []);
-      decisions.get(d.correction_id).push({ revision: d.revision, date: d.decide_le,
-        statut: d.statut, courriel: d.courriel, note: d.note, retenue: lireJSON(d.retenue, null) });
-    }
+  const historique = await db.prepare("SELECT * FROM decisions_corrections ORDER BY correction_id, revision DESC").all();
+  for (const d of historique.results || []) {
+    if (!ids.has(d.correction_id)) continue;
+    if (!decisions.has(d.correction_id)) decisions.set(d.correction_id, []);
+    decisions.get(d.correction_id).push({ revision: d.revision, date: d.decide_le,
+      statut: d.statut, courriel: d.courriel, note: d.note, retenue: lireJSON(d.retenue, null) });
   }
+  const moi = String(email || "").toLowerCase();
   return lignes.map(l => {
     const siens = avis.get(l.id) || [];
     const actuel = lireJSON(l.actuel, {}) || {};
+    const historique = decisions.get(l.id) || [];
+    const retenue = historique.find(d => d.retenue)?.retenue || null;
+    const mien = !!moi && String(l.auteur_email || "").toLowerCase() === moi;
     const correction = {
       personne: actuel.personne || null,
       film: actuel.film || null,
@@ -113,16 +119,23 @@ async function lister(db, photo, personne, admin, film) {
       actuel, propose: lireJSON(l.propose, {}), certitude: l.certitude || "",
       auteur: { nom: l.auteur_nom || "", email: admin ? l.auteur_email || "" : (l.auteur_email ? "connecté(e)" : "") },
       statut: l.statut,
+      mien,
       avis: {
         confirme: siens.filter(a => a.avis === "confirme").length,
         doute: siens.filter(a => a.avis === "doute").length,
         liste: siens.map(a => ({ avis: a.avis, nom: a.nom || (admin ? a.email || "" : ""), cree_le: a.cree_le }))
       }
     };
+    // Ce qui s'affiche sur le site : la valeur retenue par la modération, sinon la proposition
+    if (ACCEPTEES.includes(l.statut)) correction.valeur = retenue || correction.propose;
+    // L'auteur suit ses propositions : date de la décision et version retenue si elle a été modifiée
+    if (mien && !admin) {
+      correction.statut_le = historique[0]?.date || l.statut_le || "";
+      correction.retenue = retenue;
+    }
     if (admin) {
-      const historique = decisions.get(l.id) || [];
       correction.revision = historique[0]?.revision || 0;
-      correction.retenue = historique.find(d => d.retenue)?.retenue || null;
+      correction.retenue = retenue;
       correction.historique = historique;
       correction.statut_par = historique[0]?.courriel || l.statut_par || "";
       correction.statut_le = historique[0]?.date || l.statut_le || "";
@@ -180,7 +193,9 @@ export async function onRequest(contexte) {
   // ---- liste et export
   if (!chemin.length && requete.method === "GET") {
     let corrections = await lister(db, url.searchParams.get("photo") || "", url.searchParams.get("personne") || "", !!listeAdmin,
-      url.searchParams.get("film") || "");
+      url.searchParams.get("film") || "", email);
+    if (url.searchParams.get("acceptees") === "1") corrections = corrections.filter(c => ACCEPTEES.includes(c.statut));
+    if (url.searchParams.get("miennes") === "1") corrections = corrections.filter(c => c.mien);
     const lot = !!listeAdmin && url.searchParams.get("lot") === "1";
     if (lot) corrections = corrections.filter(c => c.statut === "confirmée");
     const date = new Date().toISOString().slice(0, 10);

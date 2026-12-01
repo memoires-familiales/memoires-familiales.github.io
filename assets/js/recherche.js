@@ -1,5 +1,8 @@
 /* Recherche dans les catalogues déjà autorisés pour l’espace famille. */
 (function () {
+  // Corrections acceptées par la modération appliquées aux données avant tout (corrections-validees.js)
+  var V = window.CorrectionsValidees;
+  (V ? Promise.all([V.pret(window.PHOTOTHEQUE, "photo"), V.pret(window.FILMS, "film")]) : Promise.resolve()).then(function () {
   "use strict";
 
   var S = window.SITE, el = S.el, I = window.IDENTITES;
@@ -329,4 +332,5 @@
   filtre.addEventListener("change", afficher);
   window.addEventListener("hashchange", lireAdresse);
   lireAdresse();
+  });
 })();

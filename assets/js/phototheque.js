@@ -1,6 +1,9 @@
 /* Photothèque — recherche, filtres, galerie et fiche de chaque photo.
    Les données arrivent dans window.PHOTOTHEQUE (data/demo/photos.js ou prive/photos.js). */
 (function () {
+  // Corrections acceptées par la modération appliquées aux données avant tout (corrections-validees.js)
+  var V = window.CorrectionsValidees;
+  (V ? V.pret(window.PHOTOTHEQUE, "photo") : Promise.resolve()).then(function () {
   "use strict";
 
   var PAR_PAGE = 48;
@@ -566,4 +569,5 @@
     }
     if (i >= 0) ouvrirFiche(i);
   }
+  });
 })();

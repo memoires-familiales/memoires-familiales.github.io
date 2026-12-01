@@ -1,5 +1,8 @@
 /* L'arbre généalogique : une personne au centre, ses parents, son conjoint, ses enfants. */
 (function () {
+  // Corrections acceptées par la modération appliquées aux données avant tout (corrections-validees.js)
+  var V = window.CorrectionsValidees;
+  (V ? V.pret(window.PHOTOTHEQUE, "photo") : Promise.resolve()).then(function () {
   "use strict";
   var S = window.SITE, el = S.el;
   var arbre = window.ARBRE || { personnes: [] };
@@ -111,10 +114,11 @@
       C.api("?personne=" + encodeURIComponent(p.id)).then(function (r) {
         if (appel !== version) return;
         avis.textContent = "";
-        if (!r.corrections.length) return;
+        var visibles = r.corrections.filter(C.visible || Boolean);
+        if (!visibles.length) return;
         avis.appendChild(el("h3", { texte: "Propositions de la famille" }));
         var liste = el("ul", { classe: "propositions" });
-        r.corrections.forEach(function (c) { liste.appendChild(C.carteProposition(c, charger)); });
+        visibles.forEach(function (c) { liste.appendChild(C.carteProposition(c, charger)); });
         avis.appendChild(liste);
       }).catch(function () { if (appel === version) avis.textContent = "Les propositions ne peuvent pas être affichées pour le moment."; });
     }
@@ -227,5 +231,6 @@
   afficher(location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : arbre.racine, false);
   window.addEventListener("hashchange", function () {
     if (location.hash.length > 1) afficher(decodeURIComponent(location.hash.slice(1)), true);
+  });
   });
 })();

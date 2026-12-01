@@ -41,6 +41,36 @@
     if (!visionneuse.open) grandePhoto.replaceChildren();
   });
   var corrections = [];
+  // État sur le site de chaque correction acceptée (assets/js/corrections-validees.js) : calculé sur des
+  // copies des photos et des films publiés, pour comparer avec la source sans la modifier.
+  var surLeSite = new Map();
+  function calculerSurLeSite() {
+    surLeSite = new Map();
+    var V = window.CorrectionsValidees;
+    if (!V) return;
+    var copie = function (liste) { return JSON.parse(JSON.stringify(liste || [])); };
+    [[photos, "photo"], [(window.FILMS || {}).films, "film"]].forEach(function ([liste, sorte]) {
+      V.appliquer(copie(liste), corrections, sorte).forEach(function (r, id) { surLeSite.set(id, r); });
+    });
+  }
+  function ligneSurLeSite(c) {
+    if (!["confirmée", "appliquée"].includes(c.statut)) return null;
+    if (c.personne) return mention("Sur le site : visible sous la fiche de l'arbre (texte à reporter à la main).");
+    var r = surLeSite.get(c.id);
+    if (!r) return null;
+    var conflits = r.details.filter(function (d) { return d.etat === "conflit"; }).map(function (d) {
+      return d.champ + (d.courant ? " (actuellement « " + d.courant + " »)" : "");
+    });
+    var textes = {
+      applique: "Sur le site : correction appliquée.",
+      deja: "Sur le site : la source contient déjà cette correction" + (c.statut === "confirmée" ? " — elle peut être marquée « intégrée »." : "."),
+      partiel: "Sur le site : appliquée en partie ; la source a changé depuis la proposition pour : " + conflits.join(", ") + ".",
+      conflit: "Sur le site : non appliquée, la source a changé depuis la proposition : " + conflits.join(", ") + ".",
+      introuvable: "Sur le site : non appliquée, la photo ou le film n'est plus dans le catalogue.",
+      rien: ""
+    };
+    return el("p", { classe: "meta-admin sur-le-site", "data-etat": r.bilan, texte: textes[r.bilan] || "" });
+  }
   var actualisation = 0;
 
   function clePhoto(v) { return String(v || "").trim().toUpperCase(); }
@@ -285,6 +315,7 @@
     }
     var contenu = [
       el("dl", { classe: "comparaison-admin" }, comparer),
+      ligneSurLeSite(c),
       mention(joindre([(avis.confirme || 0) + " confirmation(s)", (avis.doute || 0) + " doute(s)"])),
       ...complements,
       c.statut !== "appliquée" ? formulaire(c) : null
@@ -330,6 +361,7 @@
       var donnees = await api("?moderation=1");
       if (version !== actualisation) return;
       corrections = donnees.corrections || [];
+      calculerSurLeSite();
       outils.hidden = false;
       rendreIndicateurs();
       rendre(texte);

@@ -530,6 +530,14 @@
     return lignes;
   }
 
+  // Libellés des statuts pour la famille (les statuts techniques restent ceux de la base)
+  var LIBELLES = { "proposée": "En attente", "à vérifier": "En cours de vérification", "confirmée": "Acceptée",
+    "appliquée": "Acceptée", "rejetée": "Non retenue" };
+  function libelleStatut(s) { return LIBELLES[s] || s || ""; }
+  // Sous les fiches : les propositions non retenues ne restent visibles que pour leur auteur
+  function visible(c) { return c.statut !== "rejetée" || !!c.mien; }
+  var EN_COURS = ["proposée", "à vérifier"];
+
   function nomMemorise() {
     try { return (JSON.parse(localStorage.getItem(MEMOIRE) || "{}").nom || ""); } catch (e) { return ""; }
   }
@@ -558,7 +566,9 @@
         }).catch(function () { message.textContent = "L'avis n'a pas pu être enregistré."; });
       });
     }
-    var statut = c.statut && c.statut !== "proposée" ? el("span", { classe: "etiquette", texte: c.statut }) : null;
+    var statut = c.statut && c.statut !== "proposée" ? el("span", { classe: "etiquette", "data-statut": c.statut, texte: libelleStatut(c.statut) }) : null;
+    // Les avis n'ont de sens que tant que la proposition n'est pas tranchée
+    var enCours = !c.statut || EN_COURS.indexOf(c.statut) >= 0;
     return el("li", { classe: "proposition" + (douteuse ? " proposition--douteuse" : "") }, [
       el("p", { classe: "proposition__tete petit" }, [
         document.createTextNode((c.auteur && c.auteur.nom ? c.auteur.nom : "Un proche") + (date ? ", le " + date : "")),
@@ -567,8 +577,8 @@
       ]),
       el("ul", { classe: "proposition__lignes" }, resume(c).map(function (l) { return el("li", { texte: l }); })),
       el("div", { classe: "proposition__actions" }, [
-        el("button", { type: "button", classe: "lien-filtre", texte: "Je confirme", onclick: function () { donnerAvis("confirme"); } }),
-        el("button", { type: "button", classe: "lien-filtre", texte: "Je ne pense pas", onclick: function () { donnerAvis("doute"); } }),
+        enCours ? el("button", { type: "button", classe: "lien-filtre", texte: "Je confirme", onclick: function () { donnerAvis("confirme"); } }) : null,
+        enCours ? el("button", { type: "button", classe: "lien-filtre", texte: "Je ne pense pas", onclick: function () { donnerAvis("doute"); } }) : null,
         compte, message
       ])
     ]);
@@ -584,6 +594,7 @@
       var anciennes = dl.querySelectorAll(".bloc-propositions");
       Array.prototype.forEach.call(anciennes, function (n) { n.remove(); });
       var siennes = liste.filter(function (c) {
+        if (!visible(c)) return false;
         if (film) return c.film && c.film.id === p.id;
         if (c.film || c.personne) return false;
         return (p.numero && c.photo.numero === p.numero) || (p.id && c.photo.id === p.id);
@@ -631,6 +642,7 @@
       el("p", { texte: dansLaBase
         ? "Votre proposition pour " + nomCible() + " est enregistrée. Elle apparaît " + m.sous + " : les autres membres de la famille peuvent la confirmer, et " + m.maj + "."
         : "Votre proposition pour " + nomCible() + " est partie : Samuel la reçoit par e-mail et " + m.maj.replace("Samuel ", "") + "." }),
+      dansLaBase ? el("p", { classe: "petit" }, [el("a", { href: (SITE.racine || "") + "participer/corrections.html#miennes", texte: "Suivre mes propositions" })]) : null,
       retour
     ]));
     retour.focus();
@@ -644,6 +656,8 @@
     propositions: afficherPropositions,
     carteProposition: carteProposition,
     resume: resume,
+    libelleStatut: libelleStatut,
+    visible: visible,
     nomMemorise: nomMemorise,
     // { email, nom, verrouille } de la personne connectée (verrouille : nom de sa fiche de membre)
     auteur: auteurConnecte,

@@ -72,6 +72,10 @@ export async function onRequest({ request, env }) {
 <script src="/assets/js/site.js"></script>
 <script src="/prive/arbre.js"></script>
 <script src="/prive/photos.js"></script>
+<script src="/prive/films.js"></script>
+<script src="/prive/identites.js"></script>
+<script src="/assets/js/identites.js"></script>
+<script src="/assets/js/corrections-validees.js"></script>
 <script src="/assets/js/administration.js"></script>`;
   return new Response(request.method === "HEAD" ? null : page("Administration des corrections", contenu, scripts), { headers: ENTETES });
 }
