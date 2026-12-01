@@ -58,8 +58,9 @@
     var corps = "Bonjour " + (m.prenom || "") + ",\n\n" +
       "Ta demande d’accès à l’espace famille de Mémoires familiales est acceptée.\n\n" +
       "Pour y entrer : " + ADRESSE_ESPACE + "\n" +
-      "Indique ton adresse (" + m.email + ") : tu recevras par courriel un code à usage unique, à recopier sur la page. " +
-      "La connexion reste ensuite active pendant plusieurs semaines sur cet appareil.\n\n" +
+      "Si " + m.email + " est une adresse Gmail (ou liée à un compte Google), choisis « Google » : un clic suffit. " +
+      "Sinon, indique ton adresse : tu recevras par courriel un code à usage unique, à recopier sur la page. " +
+      "La connexion reste ensuite active un mois sur cet appareil.\n\n" +
       "Les photos, enregistrements et documents de l’espace famille sont réservés à la famille : merci de ne pas les diffuser. " +
       "Pour la sécurité du site, les dates de connexion sont conservées douze mois.\n\nÀ bientôt,\nSamuel";
     return "mailto:" + encodeURIComponent(m.email) + "?subject=" +
