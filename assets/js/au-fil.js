@@ -182,7 +182,7 @@
           infos([lieuTexte(p.lieu), date ? p.evenement : ""]),
           personnes(noms, p.inconnus),
           p.legende ? el("p", { classe: "fil-carte__texte", texte: couper(p.legende, 280) }) : null,
-          p.notes && p.notes !== p.legende ? el("p", { classe: "fil-carte__au-dos", texte: "Au dos : « " + couper(p.notes, 200) + " »" }) : null,
+          p.notes && p.notes !== p.legende ? el("p", { classe: "fil-carte__au-dos", texte: "Au dos : " + (/^[«"“]/.test(p.notes.trim()) ? couper(p.notes, 200) : "« " + couper(p.notes, 200) + " »") }) : null,
           liens([lien(fiche, "Voir la fiche"), numeroChapitre(p.chapitre) != null && chapitres[numeroChapitre(p.chapitre)] ? lien(S.racine + "livre/index.html#chapitre-" + numeroChapitre(p.chapitre), "Dans le livre") : null])
         ])
       ], p.numero);
