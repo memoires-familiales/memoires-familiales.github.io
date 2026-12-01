@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="origin"><!-- FormSubmit doit connaître le site d'envoi ; l'espace famille ne transmet rien par défaut -->
 <title>Participer — Mémoires familiales</title>
-<meta name="description" content="Aider à identifier les personnes, corriger une date, raconter un souvenir, envoyer des photos.">
+<meta name="description" content="Raconter un souvenir, envoyer des photos ou des documents de famille, proposer une recette.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../assets/css/site.css">
@@ -21,7 +21,7 @@
 <main class="page participer">
   <div class="tete">
     <h1>Participer</h1>
-    <p class="resume">Vous reconnaissez quelqu'un sur une photo, une date vous semble fausse, un souvenir vous revient, ou vous avez des photos de famille ? Ce formulaire envoie directement votre message à Samuel, avec vos photos si vous en ajoutez.</p>
+    <p class="resume">Un souvenir vous revient, vous avez des photos ou des documents de famille, ou une recette à transmettre ? Ce formulaire envoie directement votre message à Samuel, avec vos photos si vous en ajoutez. Pour corriger une photo, un film ou une fiche de l’arbre, utilisez « Proposer une correction » sur sa fiche.</p>
   </div>
 
   <p class="avis" id="avis" hidden></p>
@@ -37,12 +37,71 @@
     <fieldset>
       <legend>Que voulez-vous proposer ?</legend>
       <div class="types-contribution">
-        <label><input type="radio" name="choix-type" value="identifier" checked><span><strong>Mettre un nom sur un visage</strong><small>Vous reconnaissez une personne sur une photo.</small></span></label>
-        <label><input type="radio" name="choix-type" value="corriger"><span><strong>Corriger une date ou un lieu</strong><small>Une information vous semble fausse ou incomplète.</small></span></label>
-        <label><input type="radio" name="choix-type" value="souvenir"><span><strong>Raconter un souvenir</strong><small>Une anecdote liée à une photo, une personne, un lieu.</small></span></label>
+        <label><input type="radio" name="choix-type" value="souvenir" checked><span><strong>Raconter un souvenir</strong><small>Une anecdote liée à une photo, une personne, un lieu.</small></span></label>
         <label><input type="radio" name="choix-type" value="photos"><span><strong>Envoyer des photos</strong><small>Une ou plusieurs photos de famille à ajouter à la photothèque.</small></span></label>
         <label><input type="radio" name="choix-type" value="document"><span><strong>Envoyer un document</strong><small>Une lettre, un acte, un article, un film à signaler.</small></span></label>
+        <label><input type="radio" name="choix-type" value="recette"><span><strong>Proposer une recette</strong><small>Une recette de famille à ajouter au carnet : ingrédients, préparation, souvenirs.</small></span></label>
       </div>
+    </fieldset>
+
+    <!-- Les champs d'une recette, comme dans le carnet du site (prive/recettes.js) -->
+    <fieldset class="bloc-recette" id="bloc-recette" hidden>
+      <legend>La recette</legend>
+      <label><span>Nom de la recette</span>
+        <input type="text" id="recette-titre" name="Recette : nom" maxlength="150" placeholder="Par exemple : la mouna de Pâques"></label>
+      <label><span>Autres noms (facultatif)</span>
+        <input type="text" id="recette-alias" name="Recette : autres noms" maxlength="200" placeholder="En espagnol, en catalan, ou comme on l’appelait à la maison"></label>
+      <div class="deux-colonnes">
+        <label><span>Catégorie</span>
+          <select id="recette-categorie" name="Recette : catégorie">
+            <option value="">Je ne sais pas</option>
+            <option>Apéritifs, condiments &amp; bases</option>
+            <option>Entrées, feuilletés &amp; cakes salés</option>
+            <option>Soupes &amp; plats de bouillon</option>
+            <option>Grandes tablées &amp; plats de partage</option>
+            <option>Plats mijotés, viandes &amp; gibiers</option>
+            <option>Poissons, fruits de mer &amp; terre-mer</option>
+            <option>Couscous, tajines &amp; plats du Maghreb</option>
+            <option>Charcuteries &amp; conserves</option>
+            <option>Desserts, brioches &amp; douceurs</option>
+            <option>Goûters, gestes simples &amp; souvenirs</option>
+            <option>Boissons, infusions &amp; apéritifs familiaux</option>
+          </select></label>
+        <label><span>Tradition</span>
+          <select id="recette-origine" name="Recette : tradition">
+            <option value="">Je ne sais pas</option>
+            <option>Pied-noir</option>
+            <option>Espagnole</option>
+            <option>Catalane</option>
+            <option>Maghrébine</option>
+            <option>Française familiale</option>
+            <option>Méditerranéenne</option>
+            <option>Italienne</option>
+            <option>Autre</option>
+          </select></label>
+      </div>
+      <div class="deux-colonnes">
+        <label><span>De qui vient-elle ? (facultatif)</span>
+          <input type="text" id="recette-personne" name="Recette : transmise par" maxlength="150" placeholder="Par exemple : Mémé, tata Pépa…"></label>
+        <label><span>Pour combien de personnes ? (facultatif)</span>
+          <input type="text" id="recette-portions" name="Recette : portions" maxlength="80" placeholder="Par exemple : 6 personnes, une grande plaque"></label>
+      </div>
+      <label><span>Ingrédients</span>
+        <textarea id="recette-ingredients" name="Recette : ingrédients" rows="6" placeholder="Un ingrédient par ligne, avec les quantités si vous les connaissez"></textarea></label>
+      <label><span>Préparation</span>
+        <textarea id="recette-preparation" name="Recette : préparation" rows="7" placeholder="Une étape par ligne, dans l’ordre"></textarea></label>
+      <div class="deux-colonnes">
+        <label><span>D’où vient-elle ?</span>
+          <select id="recette-source" name="Recette : d’où elle vient">
+            <option>Transmise à l’oral</option>
+            <option>Écrite dans un carnet ou sur une fiche</option>
+            <option>Recopiée d’un livre ou d’un magazine</option>
+            <option>Autre</option>
+          </select></label>
+        <label><span>Précision (facultatif)</span>
+          <input type="text" id="recette-detail" name="Recette : précision sur la source" maxlength="200" placeholder="Par exemple : carnet de Mamili, page 12"></label>
+      </div>
+      <input type="hidden" id="recette-donnees" name="Recette : données pour le site" value="">
     </fieldset>
 
     <label id="bloc-reference"><span>La photo ou le document concerné (facultatif)</span>

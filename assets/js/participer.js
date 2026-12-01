@@ -15,13 +15,16 @@
     coteMax: 3000                                 // …à 3 000 pixels de côté au plus
   };
 
+  // Les corrections (nom sur un visage, date, lieu) se proposent depuis la fiche de chaque photo,
+  // film ou personne de l'arbre (« Proposer une correction ») : elles ne passent plus par ici.
   var TYPES = {
-    identifier: { titre: "Mettre un nom sur un visage", message: "Votre proposition", exemple: "Par exemple : à gauche, au premier rang, c'est tante Marie." },
-    corriger: { titre: "Corriger une date ou un lieu", message: "Votre correction", exemple: "Par exemple : cette photo date plutôt de l'été 1958, à Casablanca." },
     souvenir: { titre: "Raconter un souvenir", message: "Votre souvenir", exemple: "Racontez avec vos mots : qui, où, quand, ce qui s'est passé." },
     photos: { titre: "Envoyer des photos", message: "Ce que montrent ces photos (facultatif)", exemple: "Qui est dessus, où et quand elles ont été prises, d'où elles viennent." },
-    document: { titre: "Envoyer un document", message: "Le document en quelques mots", exemple: "De quoi s'agit-il, à qui il appartient, ce qu'il raconte." }
+    document: { titre: "Envoyer un document", message: "Le document en quelques mots", exemple: "De quoi s'agit-il, à qui il appartient, ce qu'il raconte." },
+    recette: { titre: "Proposer une recette", message: "Un souvenir, une astuce, l'occasion où on la faisait (facultatif)", exemple: "Par exemple : Mémé la préparait pour Pâques ; le secret, c'est l'anis vert." }
   };
+  // Champs de la recette, dans l'ordre du carnet (prive/recettes.js)
+  var CHAMPS_RECETTE = ["titre", "alias", "categorie", "origine", "personne", "portions", "ingredients", "preparation", "source", "detail"];
 
   // ---------------------------------------------------------------- éléments
   function $(id) { return document.getElementById(id); }
@@ -30,14 +33,35 @@
   var transfertPossible = (function () { try { return !!new DataTransfer(); } catch (e) { return false; } })();
 
   function typeChoisi() { return form.querySelector('input[name="choix-type"]:checked').value; }
+  function champRecette(nom) { return $("recette-" + nom); }
+  function lignes(texte) { return String(texte || "").split(/\n+/).map(function (l) { return l.replace(/^\s*(?:[-•*]\s*|\d+[.)]\s+)/, "").trim(); }).filter(Boolean); }
+
+  // Les données de la recette, prêtes à reporter dans prive/recettes.js
+  function donneesRecette() {
+    var v = function (nom) { return champRecette(nom).value.trim(); };
+    var r = {
+      titre: v("titre"), alias: v("alias") ? v("alias").split(/\s*[;,]\s*/).filter(Boolean) : undefined,
+      categorie: v("categorie") || "Recettes à identifier", origine: v("origine") || "À confirmer",
+      personne: v("personne") || undefined, portions: v("portions") || undefined,
+      ingredients: lignes(v("ingredients")), preparation: lignes(v("preparation")),
+      note: $("proposition").value.trim() || undefined,
+      source: v("source"), detailSource: v("detail") || undefined,
+      proposee_par: $("auteur").value.trim()
+    };
+    if (!r.ingredients.length) delete r.ingredients;
+    if (!r.preparation.length) delete r.preparation;
+    return r;
+  }
 
   function adapterAuType() {
-    var t = typeChoisi(), info = TYPES[t];
+    var t = typeChoisi(), info = TYPES[t], recette = t === "recette";
     $("libelle-message").textContent = info.message;
     $("proposition").placeholder = info.exemple;
-    $("bloc-certitude").hidden = t === "photos" || t === "document";
-    $("bouton-fichiers").textContent = t === "photos" ? "Choisir les photos" : "Ajouter des photos ou des fichiers";
-    $("titre-pieces").textContent = t === "photos" ? "Vos photos" : "Pièces jointes (facultatif)";
+    $("bloc-recette").hidden = !recette;
+    $("bloc-reference").hidden = recette;
+    $("bloc-certitude").hidden = t === "photos" || t === "document" || recette;
+    $("bouton-fichiers").textContent = t === "photos" ? "Choisir les photos" : recette ? "Ajouter une photo de la recette ou du plat" : "Ajouter des photos ou des fichiers";
+    $("titre-pieces").textContent = t === "photos" ? "Vos photos" : recette ? "Photo de la fiche manuscrite ou du plat (facultatif)" : "Pièces jointes (facultatif)";
   }
 
   // Pré-remplissage : lien depuis une photo, coordonnées déjà saisies sur cet appareil
@@ -168,7 +192,13 @@
   function verifier(pourEnvoi) {
     var t = typeChoisi();
     var message = $("proposition").value.trim();
-    if (!message && !(pourEnvoi && (t === "photos" || t === "document") && fichiers.length)) {
+    if (t === "recette") {
+      if (!champRecette("titre").value.trim()) { montrerErreur("Indiquez le nom de la recette.", champRecette("titre")); return false; }
+      if (!champRecette("ingredients").value.trim() && !champRecette("preparation").value.trim() && !(pourEnvoi && fichiers.length)) {
+        montrerErreur("Indiquez les ingrédients ou la préparation, ou ajoutez une photo de la recette.", champRecette("ingredients"));
+        return false;
+      }
+    } else if (!message && !(pourEnvoi && (t === "photos" || t === "document") && fichiers.length)) {
       montrerErreur(t === "photos" ? "Ajoutez au moins une photo, ou écrivez un message." : "Écrivez votre message avant d'envoyer.", $("proposition"));
       return false;
     }
@@ -202,11 +232,18 @@
     memoriser();
     var t = typeChoisi();
     $("champ-type").value = TYPES[t].titre;
-    $("champ-sujet").value = "Mémoires de Mamili : " + TYPES[t].titre.toLowerCase() + " (" + $("auteur").value.trim() + ")";
+    $("champ-sujet").value = "Mémoires de Mamili : " + (t === "recette" ? "recette « " + champRecette("titre").value.trim() + " »" : TYPES[t].titre.toLowerCase()) +
+      " (" + $("auteur").value.trim() + ")";
+    // Seuls les champs du type choisi partent dans l'e-mail
+    CHAMPS_RECETTE.concat(["donnees"]).forEach(function (nom) { champRecette(nom).disabled = t !== "recette"; });
+    if (t === "recette") {
+      champRecette("donnees").value = JSON.stringify(donneesRecette());
+      $("reference").disabled = true;
+    }
     $("champ-suite").value = /github\.io$/.test(location.hostname)
       ? location.origin + location.pathname.replace(/[^/]*$/, "") + "merci.html"
       : ENVOI.merci;
-    if (t === "photos" || t === "document") $("certitude").disabled = true;
+    if (t === "photos" || t === "document" || t === "recette") $("certitude").disabled = true;
     // Le choix du type est déjà transmis en clair dans « Type de contribution »
     form.querySelectorAll('input[name="choix-type"]').forEach(function (r) { r.disabled = true; });
 
@@ -237,6 +274,8 @@
     $("envoyer").disabled = false;
     $("envoyer").textContent = "Envoyer à Samuel";
     $("certitude").disabled = false;
+    $("reference").disabled = false;
+    CHAMPS_RECETTE.concat(["donnees"]).forEach(function (nom) { champRecette(nom).disabled = false; });
     form.querySelectorAll('input[name="choix-type"]').forEach(function (r) { r.disabled = false; });
   });
 
@@ -245,20 +284,38 @@
     if (!verifier(false)) return;
     memoriser();
     var t = typeChoisi();
-    var reference = $("reference").value.trim();
-    var lignes = [
+    var reference = t === "recette" ? "" : $("reference").value.trim();
+    var recette = [];
+    if (t === "recette") {
+      var r = donneesRecette();
+      recette = [
+        "Recette : " + r.titre + (r.alias ? " (aussi : " + r.alias.join(", ") + ")" : ""),
+        "Catégorie : " + r.categorie + " · Tradition : " + r.origine,
+        r.personne ? "Transmise par : " + r.personne : "",
+        r.portions ? "Pour : " + r.portions : "",
+        "",
+        r.ingredients ? "Ingrédients :\n" + r.ingredients.map(function (x) { return "- " + x; }).join("\n") : "",
+        "",
+        r.preparation ? "Préparation :\n" + r.preparation.map(function (x, i) { return (i + 1) + ". " + x; }).join("\n") : "",
+        "",
+        "D'où elle vient : " + r.source + (r.detailSource ? " (" + r.detailSource + ")" : ""),
+        ""
+      ];
+    }
+    var contenu = [
       "Bonjour Samuel,",
       "",
       "Pour les Mémoires de Mamili : " + TYPES[t].titre.toLowerCase() + ".",
       reference ? "Photo ou document : " + reference : "",
-      "",
+      ""
+    ].concat(recette, [
       $("proposition").value.trim(),
       "",
       $("bloc-certitude").hidden ? "" : "Comment je le sais : " + $("certitude").value.toLowerCase() + ".",
       "",
       $("auteur").value.trim()
-    ].filter(function (l, i, tab) { return !(l === "" && tab[i - 1] === ""); });
-    $("message").textContent = lignes.join("\n").trim();
+    ]).filter(function (l, i, tab) { return !(l === "" && tab[i - 1] === ""); });
+    $("message").textContent = contenu.join("\n").trim();
     var bloc = $("message-pret");
     bloc.hidden = false;
     $("copie-ok").textContent = "";

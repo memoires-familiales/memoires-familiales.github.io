@@ -579,3 +579,10 @@
 .film__intertitre { margin: 1.3rem 0 0; font-family: var(--sans); font-size: 0.8rem; font-weight: normal; color: var(--encre-douce); }
 .film__intertitre + .sequences { margin-top: 0.3rem; }
 .film__corrections { margin-top: 1.2rem; }
+
+/* Participer : champs d'une recette */
+.bloc-recette { display: grid; gap: 0.9rem; }
+.bloc-recette[hidden] { display: none; }
+.bloc-recette legend { margin-bottom: 0.2rem; }
+.bloc-recette textarea { min-height: 7rem; }
+.recettes__proposer { margin: 0.8rem 0 0; }
