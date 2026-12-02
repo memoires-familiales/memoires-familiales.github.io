@@ -7,6 +7,9 @@
 # outils/preparer_espace_famille.py --code-seulement. Jamais les données : les photos et les
 # enregistrements ne sont même pas téléchargés, et le script vérifie que prive/ n'a pas changé.
 # S'il y a une différence, un commit est poussé et Cloudflare Pages redéploie l'espace famille.
+#
+# Depuis le 2/12/2026, seule la branche « teste » du site public est recopiée : l'automatisation
+# « Tests » du dépôt public ne l'avance que si tous les contrôles (tests/lancer.py) sont passés.
 name: Code du site public
 
 on:
@@ -26,10 +29,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Code du site public
+      - name: Code du site public, version validée par les contrôles (branche « teste »)
         uses: actions/checkout@v4
         with:
           repository: memoires-familiales/memoires-familiales.github.io
+          ref: teste
           path: public
           persist-credentials: false
 

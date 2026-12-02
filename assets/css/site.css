@@ -299,6 +299,68 @@ html:has(.bandeau--recherche) { scroll-padding-top: 7rem; }
   .recherche-bandeau { flex-basis: 100%; }
 }
 
+/* ---------- Confort de lecture : A− / A+ (assets/js/site.js) ---------- */
+
+/* Ordinateur : le nom du site, et les boutons en dessous */
+.bandeau__identite {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+}
+
+.lecture {
+  display: inline-flex;
+  flex: none;
+  gap: 0.3rem;
+  font-family: var(--sans);
+}
+
+.lecture button {
+  min-width: 2.2rem;
+  min-height: 1.8rem;
+  padding: 0.15rem 0.4rem;
+  border: 1px solid var(--filet);
+  border-radius: 3px;
+  background: var(--carton);
+  color: var(--encre);
+  font: 600 0.78rem/1 var(--sans);
+  cursor: pointer;
+}
+
+.lecture button + button { font-size: 1rem; }
+
+/* Tablette et téléphone : nom et boutons sur la même ligne que « Menu », plus grands au toucher */
+@media (max-width: 72rem) {
+  .bandeau { flex-wrap: wrap; }
+  .bandeau__identite { display: contents; }
+  .lecture { margin-right: auto; }
+  .lecture button { min-width: 2.5rem; min-height: 2.25rem; font-size: 0.85rem; }
+  .lecture button + button { font-size: 1.1rem; }
+}
+.lecture button:hover:not(:disabled) { border-color: var(--cafe-fonce); background: var(--papier); }
+.lecture button:disabled { opacity: 0.4; cursor: default; }
+
+/* Texte agrandi : encre et filets plus foncés */
+html.lecture-contraste {
+  --encre: #2b2017;
+  --encre-douce: #45372a;
+  --cafe: #8c6845;
+  --cafe-fonce: #5c3f24;
+  --filet: #bca88b;
+  --stylo: #24394f;
+}
+
+@media (max-width: 36rem) {
+  .bandeau__nom { flex: 0 1 auto; min-width: 0; }
+  /* Sur téléphone, la recherche et les boutons A− / A+ partagent la deuxième ligne */
+  .bandeau--recherche .bandeau__nom { order: 1; }
+  .bandeau--recherche nav { order: 2; }
+  .bandeau--recherche .recherche-bandeau { order: 3; flex: 1 1 12rem; }
+  .bandeau--recherche .lecture { order: 4; margin-right: 0; }
+}
+
 @media (max-width: 23rem) {
   .bandeau .mention-espace { display: block; width: fit-content; margin: 0.1rem 0 0; }
 }

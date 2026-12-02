@@ -85,7 +85,7 @@
 
 .filtres {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12.5rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12.5rem, 100%), 1fr));
   gap: 0.9rem 1.1rem;
   align-items: end;
 }
@@ -141,7 +141,7 @@
 
 .grille {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(10.5rem, 100%), 1fr));
   gap: 1.6rem 1.2rem;
   margin: 0;
   padding: 0;

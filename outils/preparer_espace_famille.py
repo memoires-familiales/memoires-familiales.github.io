@@ -46,7 +46,9 @@ from catalogue_voix import separer_provenance
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT_PUBLIC = "memoires-familiales.github.io"
-EXCLUS_SITE = ("outils/", "docs/", "README.md", "AGENTS.md", ".gitignore", ".nojekyll", "data/")
+# tests/ et .github/ (contrôles automatiques du dépôt public) ne vont jamais dans l'espace famille :
+# l'automatisation du dépôt privé refuse toute modification de son propre dossier .github/.
+EXCLUS_SITE = ("outils/", "docs/", "tests/", ".github/", "README.md", "AGENTS.md", ".gitignore", ".nojekyll", "data/")
 CONSERVES = ("_headers", ".gitignore", "LISEZ-MOI.md", "404.html", "_routes.json")
 # Jamais touchés par la remise à l'image : l'historique Git et l'automatisation du dépôt privé.
 PROTEGES = (".git", ".github")

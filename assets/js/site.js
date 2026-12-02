@@ -17,6 +17,25 @@
   // Clé de site Cloudflare Turnstile (anti-robot), facultative ; le secret va dans Cloudflare Pages.
   var CLE_TURNSTILE = "";
 
+  // Confort de lecture : les boutons A− / A+ du bandeau règlent la taille de base de la page.
+  // Tout le site est mesuré en rem : textes, boutons et marges suivent. Au-dessus de la taille
+  // normale, les couleurs sont un peu plus foncées (contraste renforcé). Le réglage est gardé
+  // sur l'appareil (localStorage) et appliqué dès le chargement de chaque page.
+  var TAILLES = [90, 100, 112.5, 125, 140, 160];
+  var TAILLE_NORMALE = 1;
+  var CLE_LECTURE = "memoires-taille-texte";
+  var tailleTexte = TAILLE_NORMALE;
+  try {
+    var tailleGardee = TAILLES.indexOf(Number(localStorage.getItem(CLE_LECTURE)));
+    if (tailleGardee >= 0) tailleTexte = tailleGardee;
+  } catch (e) { /* stockage indisponible : taille normale */ }
+  function appliquerTaille() {
+    var racineHTML = document.documentElement;
+    racineHTML.style.fontSize = tailleTexte === TAILLE_NORMALE ? "" : TAILLES[tailleTexte] + "%";
+    racineHTML.classList.toggle("lecture-contraste", tailleTexte > TAILLE_NORMALE);
+  }
+  appliquerTaille();
+
   var RUBRIQUES = [
     { id: "accueil", titre: "Accueil", chemin: "index.html" },
     { id: "phototheque", titre: "Photothèque", chemin: "phototheque/index.html" },
@@ -224,6 +243,46 @@
     mention.className = "mention-espace";
     mention.textContent = "Espace famille";
     nomSite.appendChild(mention);
+  }
+
+  // Boutons A− / A+ : sous le nom du site sur ordinateur, à côté sur tablette, à côté de la
+  // recherche sur téléphone (assets/css/site.css, « Confort de lecture »)
+  if (bandeau && nomSite && !bandeau.querySelector(".lecture")) {
+    var groupeLecture = document.createElement("div");
+    groupeLecture.className = "lecture";
+    groupeLecture.setAttribute("role", "group");
+    groupeLecture.setAttribute("aria-label", "Taille du texte");
+    var boutonsLecture = [["A−", "Réduire la taille du texte", -1], ["A+", "Agrandir la taille du texte", 1]].map(function (b) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.textContent = b[0];
+      btn.title = b[1];
+      btn.setAttribute("aria-label", b[1]);
+      btn.setAttribute("data-taille", String(b[2]));
+      btn.addEventListener("click", function () {
+        tailleTexte = Math.min(TAILLES.length - 1, Math.max(0, tailleTexte + b[2]));
+        appliquerTaille();
+        etatBoutonsLecture();
+        try {
+          if (tailleTexte === TAILLE_NORMALE) localStorage.removeItem(CLE_LECTURE);
+          else localStorage.setItem(CLE_LECTURE, String(TAILLES[tailleTexte]));
+        } catch (e) { /* réglage valable pour cette page seulement */ }
+      });
+      groupeLecture.appendChild(btn);
+      return btn;
+    });
+    var etatBoutonsLecture = function () {
+      boutonsLecture[0].disabled = tailleTexte === 0;
+      boutonsLecture[1].disabled = tailleTexte === TAILLES.length - 1;
+      groupeLecture.setAttribute("data-taille", String(TAILLES[tailleTexte]));
+    };
+    etatBoutonsLecture();
+    // Sur ordinateur, les boutons se rangent sous le nom du site, pour laisser toute la place au menu
+    var identite = document.createElement("div");
+    identite.className = "bandeau__identite";
+    nomSite.parentNode.insertBefore(identite, nomSite);
+    identite.appendChild(nomSite);
+    identite.appendChild(groupeLecture);
   }
 
   function fermer() {

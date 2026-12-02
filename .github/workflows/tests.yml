@@ -1,0 +1,57 @@
+# Contrôles automatiques du site, à chaque envoi sur main (et à la demande : Actions → Tests → Run workflow).
+#
+# python3 tests/lancer.py : confidentialité du dépôt, syntaxe, fonctions Cloudflare (Node) et pages dans
+# Chromium. Si TOUT passe, la branche « teste » est avancée jusqu'à ce commit. L'espace famille ne recopie
+# que cette branche (automatisation « Code du site public » du dépôt privé, toutes les heures) : un code
+# qui échoue aux contrôles n'y arrive jamais, la famille garde la dernière version qui les passait.
+# Le site public (GitHub Pages) est publié depuis main, comme avant.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tests-main
+  cancel-in-progress: false
+
+jobs:
+  controles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Outils (Playwright, Pillow, openpyxl)
+        run: |
+          python -m pip install --quiet playwright pillow openpyxl
+          python -m playwright install --with-deps chromium
+
+      - name: Contrôles
+        run: python tests/lancer.py
+
+      - name: Valider ce code pour l'espace famille (branche « teste »)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git fetch --quiet origin teste || true
+          # Un commit plus récent est peut-être déjà validé : ne jamais revenir en arrière.
+          if git rev-parse --quiet --verify origin/teste >/dev/null && git merge-base --is-ancestor HEAD origin/teste; then
+            echo "La branche teste contient déjà ce commit."
+            exit 0
+          fi
+          git push --force origin HEAD:refs/heads/teste
+          echo "Branche teste avancée à $(git rev-parse --short HEAD) : l'espace famille le recopiera dans l'heure."

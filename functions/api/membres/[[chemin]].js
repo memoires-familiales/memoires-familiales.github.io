@@ -12,7 +12,18 @@ import {
 } from "../../_lib/membres.js";
 
 const INACTIF_JOURS = 60;
+const SAUVEGARDE_ALERTE_JOURS = 9;   // sauvegarde hebdomadaire (dépôt privé sauvegardes-famille) : alerte au-delà
 const il_y_a = jours => new Date(Date.now() - jours * 86400_000).toISOString();
+
+// Dernière sauvegarde notée dans la table « sauvegardes » par l'automatisation du dépôt
+// memoires-familiales/sauvegardes-famille. null si la table n'existe pas encore.
+async function derniereSauvegarde(db) {
+  try {
+    return await db.prepare("SELECT le, fichier, octets, lignes, baisses FROM sauvegardes ORDER BY le DESC LIMIT 1").first() || null;
+  } catch {
+    return null;
+  }
+}
 
 async function enregistrerVisite(db, email, iat) {
   const maintenant = maintenantISO();
@@ -108,6 +119,7 @@ async function tableau(env, db, admin) {
   const liste = membres.results || [];
   const autorises = liste.filter(m => m.statut === "autorisé");
   const cf = await ecarts(env, liste);
+  const sauvegarde = await derniereSauvegarde(db);
   const placesUtil = cf?.places_utilisees ?? null;
   return {
     admin, places: PLACES_ACCESS, conservation_jours: CONSERVATION_JOURS, inactif_jours: INACTIF_JOURS,
@@ -123,6 +135,7 @@ async function tableau(env, db, admin) {
       a_synchroniser: liste.filter(m => m.synchro !== "à jour").length
     },
     alertes: alertes.results || [],
+    sauvegarde, sauvegarde_alerte_jours: SAUVEGARDE_ALERTE_JOURS,
     demandes: demandes.results || [], membres: liste, journal: journ.results || []
   };
 }

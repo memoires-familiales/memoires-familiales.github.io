@@ -16,6 +16,8 @@ L'espace numérique qui prolonge le livre *Mamili*, Rosalie Luque, née Llerena.
 | Recherche générale dans les rubriques de l’espace famille | `recherche/` | Dans l’espace famille |
 | Participer : envoie par e-mail à Samuel une identification, une correction, un souvenir, des photos (pièces jointes) | `participer/` | Utilisable, après activation de FormSubmit (voir docs/rubriques.md) |
 
+Sur toutes les pages, les boutons **A− / A+** du bandeau règlent la taille du texte (de 90 % à 160 %, contraste renforcé au-dessus de la taille normale) ; le réglage est gardé sur l'appareil (`assets/js/site.js`, section « Confort de lecture » de `assets/css/site.css`).
+
 Le site est fait de pages HTML simples, sans outil de construction : ce qui est dans le dépôt est ce qui est publié par GitHub Pages.
 
 ## La règle de confidentialité
@@ -42,6 +44,8 @@ outils/creer_demo_rubriques.py   fabrique les exemples des autres rubriques
 outils/extraire_sommaire.py      extrait le sommaire du livre (parties, chapitres, photos, pages imprimées)
 outils/preparer_espace_famille.py   assemble l'espace famille (site + prive/) pour le dépôt privé
 outils/espace-famille-code-public.yml   copie de référence de l'automatisation horaire du dépôt privé (code seulement)
+tests/                      contrôles automatiques (python3 tests/lancer.py), lancés par GitHub à chaque envoi
+.github/workflows/tests.yml  automatisation « Tests » : seul un code qui passe les contrôles va dans l'espace famille
 outils/catalogue_voix.py         catalogue des extraits audio (prive/voix/) → prive/voix.js, avec contrôles
 docs/phototheque.md         import des photos et modèle de données
 docs/rubriques.md           format des données de chaque rubrique

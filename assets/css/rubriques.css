@@ -329,7 +329,7 @@
 
 .grille-documents {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr));
   gap: 1.2rem;
   margin: 1.5rem 0 0;
   padding: 0;
@@ -411,12 +411,12 @@
 /* ---------- Participer ---------- */
 
 .formulaire { display: grid; gap: 1.3rem; max-width: 38rem; margin-top: 1rem; }
-.formulaire fieldset { margin: 0; padding: 0; border: 0; }
+.formulaire fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .formulaire legend { margin-bottom: 0.5rem; }
 .formulaire label { display: grid; gap: 0.35rem; }
 .formulaire textarea { min-height: 8rem; resize: vertical; line-height: 1.5; }
 
-.types-contribution { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 0.6rem; }
+.types-contribution { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr)); gap: 0.6rem; }
 
 .types-contribution label {
   display: flex;
@@ -481,7 +481,7 @@
 
 .coordonnees { display: grid; gap: 0.9rem; }
 .coordonnees .discret { margin: -0.3rem 0 0; font-size: 0.92rem; }
-.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.9rem; }
+.deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.9rem; }
 .formulaire input[type="email"], .formulaire input[type="tel"] {
   width: 100%;
   padding: 0.55rem 0.7rem;

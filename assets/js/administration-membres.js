@@ -141,8 +141,43 @@
         ". L’adresse est encore acceptée par Cloudflare : retirez-la de la règle « Famille » et révoquez ses sessions."
       ]));
     }
+    blocs.push(blocSauvegarde());
     blocs.forEach(function (b) { zone.appendChild(b); });
     $("importer-cloudflare").hidden = !(cf.configure && !cf.erreur);
+  }
+
+  // Sauvegarde hebdomadaire de la base (dépôt privé memoires-familiales/sauvegardes-famille)
+  function blocSauvegarde() {
+    var s = donnees.sauvegarde;
+    var limite = donnees.sauvegarde_alerte_jours || 9;
+    var lien = el("a", { href: "https://github.com/memoires-familiales/sauvegardes-famille/actions", texte: "sauvegardes-famille → Actions" });
+    if (!s) {
+      return el("div", { classe: "alerte-membres" }, [
+        el("strong", { texte: "Aucune sauvegarde de la base n’est encore enregistrée. " }),
+        "Elle se fait chaque lundi ; pour la lancer tout de suite : ", lien, " → Run workflow."
+      ]);
+    }
+    var jours = (Date.now() - new Date(s.le)) / 86400000;
+    var taille = Math.max(1, Math.round((s.octets || 0) / 1024)) + " Ko";
+    var baisses = {};
+    try { baisses = JSON.parse(s.baisses || "{}") || {}; } catch (e) { baisses = {}; }
+    var noms = Object.keys(baisses);
+    if (jours > limite) {
+      return el("div", { classe: "alerte-membres alerte-membres--grave" }, [
+        el("strong", { texte: "Dernière sauvegarde de la base le " + date(s.le) + ", il y a plus de " + limite + " jours. " }),
+        "L’automatisation hebdomadaire a sans doute échoué : voir ", lien, "."
+      ]);
+    }
+    if (noms.length) {
+      return el("div", { classe: "alerte-membres" }, [
+        el("strong", { texte: "Sauvegarde du " + date(s.le) + " (" + taille + ") : " }),
+        "moins de lignes qu’à la précédente dans " + noms.map(function (t) {
+          return t + " (" + baisses[t].avant + " → " + baisses[t].apres + ")";
+        }).join(", ") + ". Si ce n’est pas voulu, la sauvegarde précédente reste disponible."
+      ]);
+    }
+    return el("p", { classe: "discret sauvegarde-membres", texte: "Dernière sauvegarde de la base : " + date(s.le) +
+      " (" + taille + ", " + (s.lignes || 0) + " lignes). Elle se fait chaque lundi." });
   }
 
   // ——— Demandes ———
