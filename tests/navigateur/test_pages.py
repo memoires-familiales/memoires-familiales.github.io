@@ -33,8 +33,11 @@ PAGES = [
 ]
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
 ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "Ferrer",
-           "archives/index.html": "Ferrer", "films/index.html": "Ferrer", "au-fil/index.html": "Ferrer"}
+           "archives/index.html": "Ferrer", "films/index.html": "Ferrer"}
 ECRANS = {"ordinateur": {"width": 1280, "height": 800}, "telephone": {"width": 390, "height": 844}}
+# Grand texte : sur un téléphone un peu plus étroit, pour garder une marge (les polices diffèrent
+# d'un système à l'autre : ce qui tient de justesse ici peut déborder ailleurs)
+PETIT_TELEPHONE = {"width": 360, "height": 780}
 
 echecs = []
 nb_controles = 0
@@ -118,6 +121,8 @@ def controler_pages(navigateur, base, mode):
             verifier(len(texte.strip()) > 100, f"{nom} : page presque vide")
             if mode == "exemples" and chemin in ATTENDU:
                 verifier(ATTENDU[chemin] in texte, f"{nom} : les exemples fictifs ne s'affichent pas")
+            if mode == "exemples" and chemin == "au-fil/index.html":   # fil tiré au hasard : on compte les cartes
+                verifier(page.locator("article.fil-carte").count() >= 6, f"{nom} : le fil ne montre pas ses premières cartes")
             if mode == "public":
                 verifier(not [u for u in requetes if "/prive/" in u or "/data/" in u],
                          f"{nom} : le site public charge des données")
@@ -137,7 +142,7 @@ def controler_recherche(navigateur, base):
 
 
 def controler_taille_texte(navigateur, base, mode):
-    contexte = navigateur.new_context(viewport=ECRANS["telephone"])
+    contexte = navigateur.new_context(viewport=PETIT_TELEPHONE)
     page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
     taille = lambda p: p.evaluate("parseFloat(getComputedStyle(document.documentElement).fontSize)")
     normale = taille(page)
@@ -157,7 +162,7 @@ def controler_taille_texte(navigateur, base, mode):
     page.close()
     for chemin in PAGES:
         page, erreurs, _ = ouvrir(contexte, base + chemin)
-        verifier(debordement(page) <= 1, f"[{mode}, texte à 160 %, téléphone] {chemin} : la page déborde de {debordement(page)} px")
+        verifier(debordement(page) <= 1, f"[{mode}, texte à 160 %, téléphone de 360 px] {chemin} : la page déborde de {debordement(page)} px")
         page.close()
     page, _, _ = ouvrir(contexte, base + "index.html")
     moins = page.locator(".lecture button[data-taille='-1']")

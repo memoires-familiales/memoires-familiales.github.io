@@ -96,7 +96,9 @@
   color: var(--encre-douce);
 }
 
-.sommaire-livre .titre-chapitre { font-size: 1.08rem; }
+.sommaire-livre .titre-chapitre { min-width: 0; font-size: 1.08rem; overflow-wrap: anywhere; }
+/* Téléphone en grand texte : le titre peut se couper, les points de conduite raccourcir */
+@media (max-width: 30rem) { .sommaire-livre .ligne::after { min-width: 0.5rem; } }
 .sommaire-livre .page-livre { order: 3; font-family: var(--sans); font-size: 0.85rem; color: var(--encre-douce); white-space: nowrap; }
 .sommaire-livre .liens-croises { padding-left: 2.8rem; }
 
