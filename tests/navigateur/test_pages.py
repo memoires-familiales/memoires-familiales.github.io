@@ -158,6 +158,15 @@ def controler_lecture(navigateur, base):
     page.wait_for_timeout(500)
     verifier(page.locator("#page-36.lecture__folio--cible").count() == 1 and "Le repère « 36 »" in page.inner_text("#lecture-note"),
              "[lecture] la page 36 doit ouvrir le repère exact du chapitre 3")
+    # une photo qui finit de se charger au-dessus ne doit pas faire perdre la page demandée
+    page.evaluate("""() => {
+      document.documentElement.style.overflowAnchor = 'none';   // comme Safari, sans ancrage du défilement
+      const d = document.createElement('div'); d.style.height = '1500px';
+      document.querySelector('#lecture .lecture__texte').prepend(d);
+      const i = document.createElement('img'); d.appendChild(i); i.dispatchEvent(new Event('load'));
+    }""")
+    haut = page.evaluate("() => { const r = document.getElementById('page-36').getBoundingClientRect(); return [r.top, innerHeight]; }")
+    verifier(0 <= haut[0] <= haut[1], "[lecture] après le chargement d'une photo, le repère de la page 36 doit rester à l'écran")
     page.locator(".lecture-suite__suivant").click()
     page.wait_for_timeout(400)
     verifier(page.inner_text(".lecture__titre") == "La guerre", "[lecture] « Chapitre suivant » doit ouvrir le chapitre 4")

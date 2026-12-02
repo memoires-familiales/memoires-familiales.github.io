@@ -126,7 +126,7 @@
       var legende = [p.numero, p.date && p.date.annee ? p.date.libelle : "", lieuTexte(p.lieu)].filter(Boolean).join(" · ");
       return el("div", { classe: "lecture__photo" }, [
         el("a", { href: fiche, title: "Voir la fiche de la photo " + p.numero }, [
-          el("img", { src: S.racine + (p.images.web || p.images.miniature), alt: "Photo " + p.numero + (noms.length ? " : " + noms.join(", ") : ""), loading: "lazy", decoding: "async" })
+          el("img", { src: S.racine + (p.images.web || p.images.miniature), alt: "Photo " + p.numero + (noms.length ? " : " + noms.join(", ") : ""), decoding: "async" })
         ]),
         el("figcaption", null, [el("a", { href: fiche, texte: legende })])
       ]);
@@ -148,6 +148,27 @@
   }
 
   /* ---------- Afficher un chapitre ---------- */
+
+  // Les photos arrivent après le placement de la lecture et poussent le texte vers le bas : à chaque
+  // photo chargée, on replace la lecture sur la page ou le passage demandé, tant que le lecteur
+  // n'a pas bougé lui-même (molette, doigt, clavier, clic), et 8 secondes au plus.
+  var GESTES = ["wheel", "touchstart", "keydown", "mousedown"];
+  var finMaintien = null;
+  function maintenir(placer) {
+    if (finMaintien) finMaintien();
+    var minuterie;
+    function recaler(e) { if (e.target && e.target.tagName === "IMG") placer(); }
+    function arreter() {
+      clearTimeout(minuterie);
+      zone.removeEventListener("load", recaler, true);
+      GESTES.forEach(function (g) { window.removeEventListener(g, arreter, true); });
+      finMaintien = null;
+    }
+    zone.addEventListener("load", recaler, true);
+    GESTES.forEach(function (g) { window.addEventListener(g, arreter, { capture: true, passive: true }); });
+    minuterie = setTimeout(arreter, 8000);
+    finMaintien = arreter;
+  }
 
   var courant = null;
   function lien(c, sens) {
@@ -235,9 +256,13 @@
       if (cible) cible.classList.add("lecture__folio--cible");
     }
     if (!cible && surligner.length) cible = zone.querySelector("mark");
-    if (cible) cible.scrollIntoView({ block: "center" });
-    else if (options.position) window.scrollTo(0, zone.getBoundingClientRect().top + window.scrollY + options.position * zone.getBoundingClientRect().height - window.innerHeight * 0.25);
-    else window.scrollTo(0, Math.max(0, zone.getBoundingClientRect().top + window.scrollY - 90));
+    function placer() {
+      if (cible) cible.scrollIntoView({ block: "center" });
+      else if (options.position) window.scrollTo(0, zone.getBoundingClientRect().top + window.scrollY + options.position * zone.getBoundingClientRect().height - window.innerHeight * 0.25);
+      else window.scrollTo(0, Math.max(0, zone.getBoundingClientRect().top + window.scrollY - 90));
+    }
+    placer();
+    if (cible || options.position) maintenir(placer);
     retenir(numero, options.position || 0);
   }
 
