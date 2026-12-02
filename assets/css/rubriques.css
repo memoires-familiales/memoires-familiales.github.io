@@ -588,3 +588,180 @@
 .bloc-recette legend { margin-bottom: 0.2rem; }
 .bloc-recette textarea { min-height: 7rem; }
 .recettes__proposer { margin: 0.8rem 0 0; }
+
+/* ---------- Lire le livre (livre/lire.html, assets/js/lecture.js) ---------- */
+
+.lecture-page { max-width: 46rem; }
+
+.lecture-outils {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem 1rem;
+  margin: 1.5rem 0 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--filet);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+.lecture-outils__sommaire { color: var(--cafe-fonce); }
+.lecture-outils__sommaire::before { content: "← "; }
+.lecture-outils__choix { flex: 1 1 14rem; min-width: 0; }
+.lecture-outils__choix select { width: 100%; max-width: 100%; }
+.lecture-outils select,
+.lecture-outils input {
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--filet);
+  border-radius: 3px;
+  background: var(--carton);
+  color: var(--encre);
+  font: inherit;
+}
+.lecture-outils__page { display: flex; align-items: center; gap: 0.4rem; }
+.lecture-outils__page label { color: var(--encre-douce); }
+.lecture-outils__page input { width: 4.5rem; }
+.lecture-outils__page button {
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--cafe-fonce);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--cafe-fonce);
+  font: inherit;
+  cursor: pointer;
+}
+.lecture-outils__page button:hover { background: var(--carton); color: var(--encre); }
+
+.lecture-note {
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.8rem;
+  border-left: 3px solid var(--cafe);
+  background: var(--carton);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+.lecture__tete { margin: 2.2rem 0 1.8rem; text-align: center; }
+.lecture__partie,
+.lecture__numero,
+.lecture__infos {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--encre-douce);
+}
+.lecture__partie { margin-bottom: 1.6rem; letter-spacing: 0.04em; }
+.lecture__numero { text-transform: uppercase; letter-spacing: 0.12em; }
+.lecture__titre {
+  margin: 0.4rem 0 0.5rem;
+  font-size: clamp(1.7rem, 4.5vw, 2.3rem);
+  font-weight: normal;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+
+.lecture__voix {
+  margin: 0 0 2rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--filet);
+  border-radius: 3px;
+  background: var(--carton);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+.lecture__voix-titre { margin: 0 0 0.5rem; font-weight: 600; }
+.lecture__voix ul { margin: 0; padding: 0; list-style: none; }
+.lecture__voix li + li { margin-top: 0.7rem; }
+.lecture__voix audio { display: block; width: 100%; margin-top: 0.3rem; }
+
+.lecture__texte {
+  font-size: 1.12rem;
+  line-height: 1.7;
+  hyphens: auto;
+  -webkit-hyphens: auto;
+  overflow-wrap: break-word;
+}
+.lecture__texte p { margin: 0; text-indent: 1.4em; text-align: justify; }
+.lecture__texte p.sans-alinea { text-indent: 0; }
+.lecture__texte mark { background: #f2dfa6; color: inherit; padding: 0 0.1em; }
+.lecture__texte .lecture__repere { background: linear-gradient(to right, rgba(242, 223, 166, 0.55), rgba(242, 223, 166, 0.15)); box-shadow: -0.6rem 0 0 rgba(242, 223, 166, 0.55); }
+.lecture__encadre {
+  margin: 0.9rem 0 0.9rem 1.4em !important;
+  text-indent: 0 !important;
+  text-align: left !important;
+}
+.lecture__encadre { white-space: pre-line; }
+.lecture__encadre + .lecture__encadre { margin-top: -0.4rem !important; }
+.lecture__droite { margin: 0.8rem 0 !important; text-indent: 0 !important; text-align: right !important; }
+.lecture__centre { margin: 1rem 0 !important; text-indent: 0 !important; text-align: center !important; font-size: 0.95rem; color: var(--encre-douce); }
+.lecture__page { margin: 0 !important; text-indent: 0 !important; text-align: right !important; line-height: 1; }
+/* Début d'une page du livre imprimé : petit numéro dans la marge du texte */
+.lecture__folio {
+  display: inline-block;
+  margin: 0 0.25em;
+  padding: 0 0.3em;
+  border-left: 1px solid var(--cafe);
+  font-family: var(--sans);
+  font-size: 0.68rem;
+  font-style: normal;
+  line-height: 1.2;
+  text-indent: 0;
+  vertical-align: 0.3em;
+  color: var(--cafe-fonce);
+  user-select: none;
+}
+.lecture__folio--cible { background: #f2dfa6; border-radius: 2px; }
+.lecture__intertitre { margin: 1.8rem 0 0.8rem; font-size: 1.2rem; font-weight: normal; font-style: italic; }
+.lecture__separateur { margin: 1.2rem 0 !important; text-align: center !important; text-indent: 0 !important; letter-spacing: 0.4em; color: var(--cafe); }
+
+.lecture__photos {
+  display: grid;
+  gap: 0.8rem;
+  margin: 1.6rem 0;
+}
+.lecture__photos--2 { grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); }
+.lecture__photos--3 { grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); }
+.lecture__photo img {
+  display: block;
+  width: 100%;
+  max-height: 34rem;
+  object-fit: contain;
+  background: var(--carton);
+  border: 1px solid var(--filet);
+}
+.lecture__photo figcaption {
+  margin-top: 0.35rem;
+  font-family: var(--sans);
+  font-size: 0.8rem;
+  text-align: center;
+  color: var(--encre-douce);
+}
+.lecture__photo figcaption a { color: inherit; }
+
+.lecture-suite {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 3rem 0 2rem;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--filet);
+  font-family: var(--sans);
+}
+.lecture-suite a { display: flex; flex-direction: column; max-width: 48%; color: var(--encre); text-decoration: none; }
+.lecture-suite a:hover span { text-decoration: underline; }
+.lecture-suite small { color: var(--encre-douce); font-size: 0.8rem; }
+.lecture-suite__suivant { margin-left: auto; text-align: right; }
+.lecture-suite__fin { margin: 0; color: var(--encre-douce); }
+@media (max-width: 36rem) {
+  .lecture-suite a { max-width: 100%; }
+  .lecture__texte { font-size: 1.05rem; }
+  .lecture__texte p { text-align: left; }
+}
+
+/* Sommaire : lien « Lire » et accès à la lecture */
+.lecture-acces { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1rem; margin: 0 0 1.5rem; }
+.lecture-acces form { display: flex; align-items: center; gap: 0.4rem; font-family: var(--sans); font-size: 0.9rem; }
+.lecture-acces input { width: 4.5rem; padding: 0.4rem 0.45rem; border: 1px solid var(--filet); border-radius: 3px; background: var(--carton); font: inherit; }
+.lecture-acces form button { padding: 0.4rem 0.7rem; border: 1px solid var(--cafe-fonce); border-radius: 3px; background: transparent; color: var(--cafe-fonce); font: inherit; cursor: pointer; }
+.liens-croises .lien-lire { font-weight: 600; }

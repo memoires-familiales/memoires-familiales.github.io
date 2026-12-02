@@ -239,8 +239,11 @@
       var c = chapitres[n] || (typeof x.chapitre === "object" ? x.chapitre : { numero: n, titre: "" });
       var sommaire = S.racine + "livre/index.html#chapitre-" + n;
       var nbPhotos = (photosParChapitre[n] || []).length;
+      // Avec un passage, « Lire la suite » ouvre le chapitre à cet endroit (livre/lire.html)
+      var debutPassage = x.texte ? String(x.texte).split(/\n/)[0].slice(0, 80) : "";
       var renvois = [
-        lien(sommaire, "Voir le chapitre dans le sommaire"),
+        x.texte ? lien(S.racine + "livre/lire.html#chapitre-" + n + "&passage=" + encodeURIComponent(debutPassage), "Lire la suite")
+          : lien(sommaire, "Voir le chapitre dans le sommaire"),
         nbPhotos ? lien(S.lienPhotos({ chap: photosParChapitre[n][0].chapitre }), S.pluriel(nbPhotos, "photo", "photos")) : null,
         voixParChapitre[n] ? lien(S.racine + "voix/index.html#chapitre-" + n, S.pluriel(voixParChapitre[n], "extrait de sa voix", "extraits de sa voix")) : null
       ];

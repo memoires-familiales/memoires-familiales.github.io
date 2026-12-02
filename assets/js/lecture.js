@@ -1,0 +1,320 @@
+/* Lire le livre : le texte d'un chapitre (window.LIVRE_TEXTE, outils/texte_livre.py), avec ses photos
+   (photothèque) et les extraits de la voix de Mamili qui s'y rattachent.
+   Adresses : lire.html#chapitre-12, #chapitre-12&q=mot (mots surlignés, depuis la recherche),
+   #chapitre-12&passage=début du passage (depuis « Au fil »), #page-352 (page du livre imprimé : le repère
+   exact quand le texte porte les débuts de page {"p": 352}, sinon le chapitre qui la contient),
+   #reprendre (là où la lecture s'était arrêtée sur cet appareil). */
+(function () {
+  "use strict";
+  var S = window.SITE, el = S.el, I = window.IDENTITES;
+  var V = window.CorrectionsValidees;
+  var livre = window.LIVRE || {};
+  var texte = window.LIVRE_TEXTE || {};
+  var phototheque = window.PHOTOTHEQUE || {};
+  var voix = window.VOIX || {};
+  var CLE = "memoires-lecture-livre";
+
+  var zone = document.getElementById("lecture");
+  var suite = document.getElementById("lecture-suite");
+  var choix = document.getElementById("choix-chapitre");
+  var note = document.getElementById("lecture-note");
+  if (!zone) return;
+  S.avis(texte.chapitres ? texte : livre, "Ce livre est un exemple fictif : il montre comment se lira le livre de Mamili.");
+
+  /* ---------- Les chapitres, dans l'ordre du livre ---------- */
+
+  var textes = {};
+  if (S.memeNature(texte, livre)) (texte.chapitres || []).forEach(function (c) { textes[c.numero] = c; });
+  var ordre = [];
+  (livre.liminaires || []).forEach(function (l) {
+    if (S.normaliser(l.titre) === "prologue") ordre.push({ numero: 0, titre: l.titre, page: l.page, prologue: true });
+  });
+  (livre.parties || []).forEach(function (p) {
+    (p.chapitres || []).forEach(function (c, i) {
+      ordre.push({ numero: c.numero, titre: c.titre, page: c.page, annees: c.annees, partie: p, premierDeLaPartie: i === 0 });
+    });
+  });
+  // Chapitres présents dans le texte mais pas dans le sommaire (ne devrait pas arriver)
+  Object.keys(textes).forEach(function (n) {
+    if (!ordre.some(function (c) { return String(c.numero) === n; })) ordre.push({ numero: Number(n), titre: textes[n].titre, page: textes[n].page });
+  });
+  var lisibles = ordre.filter(function (c) { return textes[c.numero]; });
+
+  var photos = {};
+  if (S.memeNature(phototheque, texte)) (phototheque.photos || []).forEach(function (p) { if (p.numero && !p.retiree) photos[p.numero] = p; });
+  var voixParChapitre = {};
+  if (S.memeNature(voix, texte)) (voix.extraits || []).forEach(function (v) {
+    var n = v.chapitre && typeof v.chapitre === "object" ? v.chapitre.numero : null;
+    if (n != null && v.statut !== "exclu") (voixParChapitre[n] = voixParChapitre[n] || []).push(v);
+  });
+
+  function nomChapitre(c) { return c.prologue ? c.titre : "Chapitre " + c.numero; }
+
+  /* ---------- Mémoire de la lecture, sur cet appareil ---------- */
+
+  function memoire() {
+    try { return JSON.parse(localStorage.getItem(CLE) || "null"); } catch (e) { return null; }
+  }
+  function retenir(numero, position) {
+    try { localStorage.setItem(CLE, JSON.stringify({ chapitre: numero, position: Math.max(0, Math.min(1, position || 0)), le: new Date().toISOString() })); }
+    catch (e) { /* stockage indisponible */ }
+  }
+  function positionActuelle() {
+    var rect = zone.getBoundingClientRect();
+    var parcouru = -rect.top + window.innerHeight * 0.25;
+    return rect.height > 0 ? parcouru / rect.height : 0;
+  }
+
+  /* ---------- Contenu d'un paragraphe ---------- */
+
+  // Mots à surligner (venus de la recherche) : comparés sans accents ni majuscules
+  var surligner = [];
+  function morceauTexte(t) {
+    if (!surligner.length) return [document.createTextNode(t)];
+    var norm = Array.from(t).map(function (car) { return S.normaliser(car) || car; });
+    var plat = norm.join("");
+    var repere = [];
+    surligner.forEach(function (mot) {
+      var i = plat.indexOf(mot);
+      while (mot && i >= 0) {
+        // seulement en début de mot : « mer » ne surligne pas le milieu d’« amertume »
+        if (i === 0 || !/[\p{L}\p{N}]/u.test(plat[i - 1])) repere.push([i, i + mot.length]);
+        i = plat.indexOf(mot, i + mot.length);
+      }
+    });
+    if (!repere.length) return [document.createTextNode(t)];
+    repere.sort(function (a, b) { return a[0] - b[0]; });
+    // positions dans plat = positions dans t (un caractère normalisé par caractère, sauf rares ligatures)
+    if (plat.length !== t.length) return [document.createTextNode(t)];
+    var noeuds = [], curseur = 0;
+    repere.forEach(function (r) {
+      if (r[0] < curseur) return;
+      if (r[0] > curseur) noeuds.push(document.createTextNode(t.slice(curseur, r[0])));
+      noeuds.push(el("mark", { texte: t.slice(r[0], r[1]) }));
+      curseur = r[1];
+    });
+    if (curseur < t.length) noeuds.push(document.createTextNode(t.slice(curseur)));
+    return noeuds;
+  }
+  // Début d'une page du livre imprimé ({"p": 352}) : repère discret dans le texte
+  function folio(page) {
+    return el("span", { classe: "lecture__folio", id: "page-" + page, title: "Page " + page + " du livre", "aria-label": "page " + page, texte: String(page) });
+  }
+  function contenu(c) {
+    var liste = Array.isArray(c) ? c : [c];
+    var noeuds = [];
+    liste.forEach(function (m) {
+      if (typeof m === "string") noeuds = noeuds.concat(morceauTexte(m));
+      else if (m && typeof m.i === "string") noeuds.push(el("em", null, morceauTexte(m.i)));
+      else if (m && m.p) noeuds.push(folio(m.p));
+    });
+    return noeuds;
+  }
+
+  function lieuTexte(l) {
+    if (!l) return "";
+    return [l.precis, l.ville, l.pays].filter(Boolean).filter(function (v, i, t) { return t.indexOf(v) === i; }).join(", ");
+  }
+  function figure(numeros) {
+    var trouvees = numeros.map(function (n) { return [n, photos[n]]; });
+    var visibles = trouvees.filter(function (np) { return np[1] && np[1].images && (np[1].images.web || np[1].images.miniature); });
+    if (!visibles.length) return null;
+    return el("figure", { classe: "lecture__photos lecture__photos--" + Math.min(visibles.length, 3) }, visibles.map(function (np) {
+      var p = np[1];
+      var fiche = S.racine + "phototheque/index.html#" + encodeURIComponent(p.numero);
+      var noms = I ? I.noms(p.personnes || []) : (p.personnes || []);
+      var legende = [p.numero, p.date && p.date.annee ? p.date.libelle : "", lieuTexte(p.lieu)].filter(Boolean).join(" · ");
+      return el("div", { classe: "lecture__photo" }, [
+        el("a", { href: fiche, title: "Voir la fiche de la photo " + p.numero }, [
+          el("img", { src: S.racine + (p.images.web || p.images.miniature), alt: "Photo " + p.numero + (noms.length ? " : " + noms.join(", ") : ""), loading: "lazy", decoding: "async" })
+        ]),
+        el("figcaption", null, [el("a", { href: fiche, texte: legende })])
+      ]);
+    }));
+  }
+
+  function encadreVoix(liste) {
+    if (!liste || !liste.length) return null;
+    return el("aside", { classe: "lecture__voix", "aria-label": "La voix de Mamili dans ce chapitre" }, [
+      el("p", { classe: "lecture__voix-titre", texte: liste.length > 1 ? "Mamili raconte ce chapitre : " + liste.length + " extraits de sa voix" : "Mamili raconte ce chapitre : un extrait de sa voix" }),
+      el("ul", null, liste.map(function (v) {
+        return el("li", null, [
+          el("a", { href: S.racine + "voix/index.html#" + encodeURIComponent(v.id), texte: v.titre }),
+          v.duree ? el("span", { classe: "discret", texte: " · " + v.duree }) : null,
+          v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio }) : null
+        ]);
+      }))
+    ]);
+  }
+
+  /* ---------- Afficher un chapitre ---------- */
+
+  var courant = null;
+  function lien(c, sens) {
+    var libelle = sens === "precedent" ? "← " : "";
+    return el("a", { classe: "lecture-suite__" + sens, href: "#chapitre-" + c.numero }, [
+      el("small", { texte: sens === "precedent" ? "Chapitre précédent" : "Chapitre suivant" }),
+      el("span", { texte: libelle + (c.prologue ? c.titre : c.numero + ". " + c.titre) + (sens === "suivant" ? " →" : "") })
+    ]);
+  }
+
+  function afficher(numero, options) {
+    options = options || {};
+    var c = ordre.filter(function (x) { return x.numero === numero; })[0];
+    var t = textes[numero];
+    zone.textContent = "";
+    suite.textContent = "";
+    if (!c || !t) {
+      zone.appendChild(el("p", { classe: "vide-rubrique", texte: lisibles.length ? "Ce chapitre n'est pas dans le texte en ligne." : "Le texte du livre n'est pas encore en ligne. Le sommaire, les photos et les extraits de voix sont déjà disponibles." }));
+      zone.appendChild(el("p", null, [el("a", { classe: "bouton bouton--discret", href: "index.html", texte: "Revenir au sommaire" })]));
+      document.title = "Lire le livre — Mémoires familiales";
+      return;
+    }
+    courant = c;
+    choix.value = String(numero);
+    document.title = (c.prologue ? c.titre : c.numero + ". " + c.titre) + " — Le livre — Mémoires familiales";
+
+    var tete = el("header", { classe: "lecture__tete" }, [
+      c.partie ? el("p", { classe: "lecture__partie", texte: "Partie " + c.partie.numero + " · " + c.partie.titre }) : null,
+      c.prologue ? null : el("p", { classe: "lecture__numero", texte: "Chapitre " + c.numero }),
+      el("h1", { classe: "lecture__titre", texte: c.titre }),
+      el("p", { classe: "lecture__infos", texte: [c.annees, c.page ? "page " + c.page + " du livre" : ""].filter(Boolean).join(" · ") })
+    ]);
+    zone.appendChild(tete);
+    var v = encadreVoix(voixParChapitre[numero]);
+    if (v) zone.appendChild(v);
+
+    var corps = el("div", { classe: "lecture__texte" });
+    var alinea = false;   // pas d'alinéa au premier paragraphe, ni après un intertitre, une photo ou un séparateur
+    (t.blocs || []).forEach(function (b, i) {
+      var noeud = null;
+      if (b[0] === "p") {
+        noeud = el("p", { classe: alinea ? null : "sans-alinea" }, contenu(b[1]));
+        alinea = true;
+      } else if (b[0] === "l") {
+        noeud = el("p", { classe: "lecture__encadre" }, contenu(b[1]));
+        alinea = false;
+      } else if (b[0] === "r" || b[0] === "c") {
+        noeud = el("p", { classe: b[0] === "r" ? "lecture__droite" : "lecture__centre" }, contenu(b[1]));
+        alinea = false;
+      } else if (b[0] === "page") {
+        noeud = el("p", { classe: "lecture__page" }, [folio(b[1])]);
+      } else if (b[0] === "h") {
+        noeud = el("h2", { classe: "lecture__intertitre" }, contenu(b[1]));
+        alinea = false;
+      } else if (b[0] === "s") {
+        noeud = el("p", { classe: "lecture__separateur", "aria-hidden": "true", texte: "* * *" });
+        alinea = false;
+      } else if (b[0] === "photo") {
+        noeud = figure(b[1] || []);
+        if (noeud) alinea = false;
+      }
+      if (noeud) {
+        noeud.id = "c" + numero + "-" + i;
+        corps.appendChild(noeud);
+      }
+    });
+    zone.appendChild(corps);
+
+    var position = lisibles.indexOf(c);
+    var avant = lisibles[position - 1], apres = lisibles[position + 1];
+    if (avant) suite.appendChild(lien(avant, "precedent"));
+    if (apres) suite.appendChild(lien(apres, "suivant"));
+    else suite.appendChild(el("p", { classe: "lecture-suite__fin" }, ["Fin du livre. ", el("a", { href: "index.html", texte: "Revenir au sommaire" })]));
+
+    // Où placer la lecture : passage choisi, mot surligné, position retenue, ou début du chapitre
+    var cible = null;
+    if (options.passage) {
+      cible = Array.prototype.filter.call(corps.children, function (n) {
+        return S.normaliser(n.textContent).replace(/\s+/g, " ").indexOf(options.passage) >= 0;
+      })[0] || null;
+      if (cible) cible.classList.add("lecture__repere");
+    }
+    if (!cible && options.page) {
+      cible = document.getElementById("page-" + options.page);
+      if (cible) cible.classList.add("lecture__folio--cible");
+    }
+    if (!cible && surligner.length) cible = zone.querySelector("mark");
+    if (cible) cible.scrollIntoView({ block: "center" });
+    else if (options.position) window.scrollTo(0, zone.getBoundingClientRect().top + window.scrollY + options.position * zone.getBoundingClientRect().height - window.innerHeight * 0.25);
+    else window.scrollTo(0, Math.max(0, zone.getBoundingClientRect().top + window.scrollY - 90));
+    retenir(numero, options.position || 0);
+  }
+
+  /* ---------- Navigation ---------- */
+
+  ordre.forEach(function (c) {
+    var o = el("option", { value: String(c.numero), texte: (c.prologue ? c.titre : c.numero + ". " + c.titre) + (c.page ? " (p. " + c.page + ")" : "") });
+    if (!textes[c.numero]) o.disabled = true;
+    choix.appendChild(o);
+  });
+  choix.addEventListener("change", function () { location.hash = "chapitre-" + choix.value; });
+
+  // Page du livre imprimé → chapitre qui la contient. Avec les repères de page (texte tiré du Word et
+  // du PDF imprimé), la page exacte ; sinon le chapitre qui commence avant, d'après le sommaire.
+  var pages = {};
+  Object.keys(textes).forEach(function (n) {
+    (textes[n].blocs || []).forEach(function (b) {
+      if (b[0] === "page") pages[b[1]] = Number(n);
+      else if (Array.isArray(b[1])) b[1].forEach(function (m) { if (m && m.p) pages[m.p] = Number(n); });
+    });
+  });
+  function chapitrePourPage(page) {
+    var connues = Object.keys(pages).map(Number).filter(function (p) { return p <= page; });
+    if (connues.length) {
+      var numero = pages[Math.max.apply(null, connues)];
+      return ordre.filter(function (c) { return c.numero === numero; })[0];
+    }
+    var candidats = lisibles.filter(function (c) { return c.page && c.page <= page; });
+    if (!candidats.length) return lisibles[0];
+    return candidats.reduce(function (a, b) { return b.page >= a.page ? b : a; });
+  }
+  document.getElementById("aller-page").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var page = parseInt(document.getElementById("numero-page").value, 10);
+    if (page > 0) location.hash = "page-" + page;
+  });
+
+  function decoder(t) { try { return decodeURIComponent(t); } catch (e) { return t; } }
+  function suivreAdresse() {
+    var morceaux = location.hash.slice(1).split("&").map(decoder);
+    var cle = morceaux[0], passage = "";
+    surligner = [];
+    morceaux.slice(1).forEach(function (m) {
+      if (m.indexOf("q=") === 0) surligner = m.slice(2).split(/\s+/).map(S.normaliser).filter(function (w) { return w.length > 2; });
+      if (m.indexOf("passage=") === 0) passage = S.normaliser(m.slice(8)).replace(/\s+/g, " ").trim().slice(0, 60);
+    });
+    note.hidden = true;
+    var m;
+    if ((m = cle.match(/^chapitre-(\d+)$/))) return afficher(parseInt(m[1], 10), { passage: passage });
+    if ((m = cle.match(/^page-(\d+)$/))) {
+      var page = parseInt(m[1], 10), c = chapitrePourPage(page);
+      if (!c) return afficher(-1);
+      var exacte = pages[page] === c.numero;
+      note.textContent = c.page === page ? "Page " + page + " du livre : le début de ce chapitre."
+        : exacte ? "Page " + page + " du livre, dans ce chapitre qui commence page " + c.page + ". Le repère « " + page + " » marque le début de la page."
+        : "Page " + page + " du livre : elle est dans ce chapitre, qui commence page " + c.page + ".";
+      note.hidden = false;
+      return afficher(c.numero, { page: exacte && c.page !== page ? page : null });
+    }
+    var retenue = memoire();
+    if (retenue && textes[retenue.chapitre] != null && (cle === "reprendre" || !cle)) return afficher(retenue.chapitre, { position: retenue.position });
+    afficher(lisibles.length ? lisibles[0].numero : -1);
+  }
+  window.addEventListener("hashchange", suivreAdresse);
+
+  // Retenir la position pendant la lecture (au plus deux fois par seconde)
+  var attente = null;
+  window.addEventListener("scroll", function () {
+    if (attente || !courant) return;
+    attente = setTimeout(function () { attente = null; if (courant) retenir(courant.numero, positionActuelle()); }, 500);
+  }, { passive: true });
+
+  // Une seule voix à la fois
+  document.addEventListener("play", function (e) {
+    Array.prototype.forEach.call(document.querySelectorAll("audio"), function (a) { if (a !== e.target) a.pause(); });
+  }, true);
+
+  // Les corrections de photos acceptées (date, lieu) avant d'afficher les légendes
+  (V ? V.pret(window.PHOTOTHEQUE, "photo") : Promise.resolve()).then(suivreAdresse, suivreAdresse);
+})();

@@ -112,6 +112,9 @@ def recit(texte, style):
         return False
     if re.match(r"^(photo|p\d{4}|légende|source ?:)", texte, re.I):
         return False
+    # références de documents (« L’Écho d’Oran, 12 décembre 1948, p. 5, Gallica ») : pas un récit
+    if re.search(r"gallica|biblioth[eè]que nationale|archives (nationales|d[ée]partementales)|\bisbn\b", texte, re.I):
+        return False
     return True
 
 
@@ -170,12 +173,41 @@ def choisir(corps, nombre):
     return choisis
 
 
+def noter_pages(extraits, chemin):
+    """Page du livre imprimé où commence chaque passage, d'après les repères {"p": n} du texte de lecture."""
+    brut = chemin.read_text(encoding="utf-8")
+    texte = json.loads(brut[brut.index("{"):brut.rindex(";")])
+    par_chapitre = {}
+    for c in texte.get("chapitres", []):
+        plat, reperes = "", [(0, c.get("page"))]
+        for b in c.get("blocs", []):
+            if b[0] == "page":
+                reperes.append((len(plat), b[1]))
+            elif b[0] in ("p", "l", "h", "r", "c"):
+                for m in (b[1] if isinstance(b[1], list) else [b[1]]):
+                    if isinstance(m, dict) and "p" in m:
+                        reperes.append((len(plat), m["p"]))
+                    else:
+                        plat += normaliser(m if isinstance(m, str) else m.get("i", "")) + " "
+        par_chapitre[c["numero"]] = (plat, reperes)
+    for x in extraits:
+        plat, reperes = par_chapitre.get(x["chapitre"]["numero"], ("", []))
+        debut = normaliser(x["texte"].split("\n")[0])[:60]
+        i = plat.find(debut) if debut else -1
+        if i >= 0:
+            pages = [page for pos, page in reperes if pos <= i and page]
+            if pages:
+                x["page"] = pages[-1]
+
+
 def main():
     parseur = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parseur.add_argument("word", type=Path, help="le livre au format Word (.docx)")
     parseur.add_argument("--sommaire", type=Path, default=RACINE / "prive" / "livre.json")
     parseur.add_argument("--sortie", type=Path, default=RACINE / "prive" / "livre-extraits.js")
     parseur.add_argument("--par-chapitre", type=int, default=2, help="passages par chapitre (défaut : 2)")
+    parseur.add_argument("--texte", type=Path, help="texte du livre avec ses pages (prive/livre-texte.js, outils/texte_livre.py "
+                         "--pages) : la page imprimée de chaque passage est notée")
     args = parseur.parse_args()
 
     if args.word.suffix.lower() != ".docx":
@@ -214,6 +246,9 @@ def main():
                 "chapitre": {"numero": n, "titre": c["titre"]},
                 "texte": texte,
             })
+
+    if args.texte:
+        noter_pages(extraits, args.texte)
 
     donnees = {
         "modele": 1, "mode": "prive",

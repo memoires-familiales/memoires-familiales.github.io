@@ -16,7 +16,7 @@
     livre: "Le livre", phototheque: "Photothèque", voix: "La voix de Mamili",
     arbre: "Arbre généalogique", recettes: "Recettes de famille", archives: "Archives", films: "Films"
   };
-  var catalogues = [window.LIVRE, window.PHOTOTHEQUE, window.VOIX, window.ARBRE,
+  var catalogues = [window.LIVRE, window.LIVRE_TEXTE, window.PHOTOTHEQUE, window.VOIX, window.ARBRE,
     window.ARCHIVES, window.FILMS, window.RECHERCHE_COMPLEMENTS];
   var enDemo = !S.espaceFamille && !catalogues.some(function (d) { return d && S.memeNature(d, { mode: "prive" }); });
   var entrées = [];
@@ -66,15 +66,28 @@
   function noms(valeurs) { return I?.noms(valeurs) || valeurs; }
 
   var livre = catalogue(window.LIVRE);
+  // Texte intégral des chapitres (prive/livre-texte.js) : le résultat ouvre la lecture, mots surlignés
+  var textesLivre = {};
+  (catalogue(window.LIVRE_TEXTE).chapitres || []).forEach(function (c) {
+    textesLivre[c.numero] = (c.blocs || []).filter(function (b) { return b[0] === "p" || b[0] === "l" || b[0] === "h"; })
+      .map(function (b) { return [].concat(b[1]).map(function (m) { return typeof m === "string" ? m : m && m.i || ""; }).join(""); })
+      .join(" ");
+  });
+  function ajouterChapitre(n, titre, metadonnees, texteSommaire) {
+    var integral = textesLivre[n];
+    ajouter("livre", "chapitre-" + n, titre, metadonnees, integral || texteSommaire,
+      integral ? "livre/lire.html#chapitre-" + n : null);
+    var derniere = entrées[entrées.length - 1];
+    if (integral && derniere && derniere.lien === S.racine + "livre/lire.html#chapitre-" + n) derniere.lecture = true;
+  }
   (livre.liminaires || []).forEach(function (l, i) {
-    ajouter("livre", S.normaliser(l.titre) === "prologue" ? "chapitre-0" : "liminaire-" + (i + 1),
-      l.titre, [pageImprimée(l.page)], l.texte);
+    if (S.normaliser(l.titre) === "prologue") ajouterChapitre(0, l.titre, [pageImprimée(l.page)], l.texte);
+    else ajouter("livre", "liminaire-" + (i + 1), l.titre, [pageImprimée(l.page)], l.texte);
   });
   (livre.parties || []).forEach(function (p) {
     ajouter("livre", "partie-" + p.numero, p.titre, ["Partie " + p.numero, p.annees, pageImprimée(p.page)], p.texte);
     (p.chapitres || []).forEach(function (c) {
-      ajouter("livre", "chapitre-" + c.numero, c.titre,
-        ["Chapitre " + c.numero, p.titre, c.annees, pageImprimée(c.page)], c.texte);
+      ajouterChapitre(c.numero, c.titre, ["Chapitre " + c.numero, p.titre, c.annees, pageImprimée(c.page)], c.texte);
     });
   });
   (livre.annexes || []).forEach(function (a, i) {
@@ -258,7 +271,7 @@
     var entrée = r.entrée;
     var repères = mots(entrée.meta).filter(function (m) { return r.termes.has(m.mot); });
     return el("li", { classe: "resultat-recherche" }, [
-      el("h3", null, [el("a", { href: entrée.lien, texte: entrée.titre })]),
+      el("h3", null, [el("a", { href: entrée.lecture ? entrée.lien + "&q=" + encodeURIComponent(Array.from(r.termes.keys()).join(" ")) : entrée.lien, texte: entrée.titre })]),
       entrée.meta ? el("p", { classe: "resultat-recherche__meta" }, texteMarqué(entrée.meta, repères, 0, entrée.meta.length)) : null,
       aperçu(r)
     ]);

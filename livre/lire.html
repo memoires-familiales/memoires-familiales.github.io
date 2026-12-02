@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lire le livre — Mémoires familiales</title>
+<meta name="description" content="Le livre de Mamili, à lire chapitre par chapitre dans l’espace famille.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+</head>
+<body data-racine="../" data-page="livre">
+
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page livre">
+  <div class="tete">
+    <h1>Lire le livre de Mamili</h1>
+    <p class="resume">Le texte du livre, avec ses photos et les extraits de la voix de Mamili, se lit chapitre par chapitre dans l’espace famille, réservé aux proches.</p>
+    <p><a class="bouton" href="https://espace-famille.pages.dev/livre/lire.html">Se connecter à l’espace famille</a></p>
+    <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+  </div>
+</main>
+
+<template data-rubrique-famille>
+<main class="page lecture-page">
+  <nav class="lecture-outils" aria-label="Chapitres du livre">
+    <a class="lecture-outils__sommaire" href="index.html">Sommaire</a>
+    <label class="lecture-outils__choix">
+      <span class="visuellement-cache">Aller au chapitre</span>
+      <select id="choix-chapitre"></select>
+    </label>
+    <form class="lecture-outils__page" id="aller-page">
+      <label for="numero-page">Page du livre</label>
+      <input id="numero-page" type="number" inputmode="numeric" min="1" max="999" placeholder="349">
+      <button type="submit">Aller</button>
+    </form>
+  </nav>
+  <p class="avis" id="avis" hidden></p>
+  <p class="lecture-note" id="lecture-note" hidden></p>
+  <article class="lecture-chapitre" id="lecture" aria-live="polite"></article>
+  <nav class="lecture-suite" id="lecture-suite" aria-label="Chapitre précédent ou suivant"></nav>
+</main>
+<script data-src="../data/demo/livre.js"></script>
+<script data-src="../prive/livre.js"></script>
+<script data-src="../data/demo/livre-texte.js"></script>
+<script data-src="../prive/livre-texte.js"></script>
+<script data-src="../data/demo/photos.js"></script>
+<script data-src="../prive/photos.js"></script>
+<script data-src="../data/demo/voix.js"></script>
+<script data-src="../prive/voix.js"></script>
+<script data-src="../prive/identites.js"></script>
+<script data-src="../assets/js/identites.js"></script>
+<script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/lecture.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+</body>
+</html>

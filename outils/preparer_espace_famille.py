@@ -53,8 +53,10 @@ CONSERVES = ("_headers", ".gitignore", "LISEZ-MOI.md", "404.html", "_routes.json
 # Jamais touchés par la remise à l'image : l'historique Git et l'automatisation du dépôt privé.
 PROTEGES = (".git", ".github")
 # livre-extraits.js : passages choisis du livre pour la page « Au fil » (outils/extraits_livre.py), facultatif
-FICHIERS_LIVRE = ("livre.js", "livre.json", "livre-extraits.js")
+# livre-texte.js : texte intégral pour la lecture (livre/lire.html, outils/texte_livre.py), facultatif
+FICHIERS_LIVRE = ("livre.js", "livre.json", "livre-extraits.js", "livre-texte.js")
 EXTRAITS_LIVRE = "prive/livre-extraits.js"
+TEXTE_LIVRE = "prive/livre-texte.js"
 COMPLEMENTS_RECHERCHE = "prive/recherche-complements.js"
 PDF_LIVRE = "prive/livre.pdf"
 ICONE_IOS = "apple-touch-icon.png"
@@ -372,6 +374,8 @@ def main():
         vides["prive/livre.js"] = 'window.LIVRE = {"modele":1,"mode":"prive","parties":[]};'
     if not args.sans_donnees and EXTRAITS_LIVRE not in a_copier:
         vides[EXTRAITS_LIVRE] = 'window.LIVRE_EXTRAITS = {"modele":1,"mode":"prive","extraits":[]};'
+    if not args.sans_donnees and TEXTE_LIVRE not in a_copier:
+        vides[TEXTE_LIVRE] = 'window.LIVRE_TEXTE = {"modele":1,"mode":"prive","chapitres":[]};'
     # Le plein texte est facultatif. On conserve la version publiée si aucun
     # nouveau fichier de compléments n’est présent sur cet ordinateur.
     vides[COMPLEMENTS_RECHERCHE] = 'window.RECHERCHE_COMPLEMENTS = {"mode":"prive"};'

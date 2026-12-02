@@ -9,7 +9,8 @@
 2. Syntaxe : scripts Python (outils/, tests/) et JavaScript des pages (assets/js/).
 3. Pages : chaque fichier de code appelé par une page existe.
 4. Fonctions Cloudflare (functions/) : essais avec Node (tests/serveur/*.test.mjs).
-5. Navigateur : tests/navigateur/test_pages.py (Playwright et Chromium).
+5. Outils Python : tests/outils/test_*.py (texte du livre et passages pour « Au fil »).
+6. Navigateur : tests/navigateur/test_pages.py (Playwright et Chromium).
 
 Sur GitHub, l'automatisation « Tests » (.github/workflows/tests.yml) lance ce fichier à chaque envoi
 sur main. Si tout passe, elle avance la branche « teste », la seule que l'espace famille recopie.
@@ -103,6 +104,7 @@ def main():
     liens_des_pages(noms)
     essais = sorted(str(f.relative_to(RACINE)) for f in (RACINE / "tests" / "serveur").glob("*.test.mjs"))
     lancer(["node", "--no-warnings", "--test", "--test-reporter=spec", *essais], "Fonctions Cloudflare (Node)")
+    lancer([sys.executable, "-m", "unittest", "discover", "-s", "tests/outils", "-p", "test_*.py"], "Outils Python (texte du livre)")
     if not args.sans_navigateur:
         lancer([sys.executable, "tests/navigateur/test_pages.py"], "Pages dans le navigateur (Chromium)")
     print()

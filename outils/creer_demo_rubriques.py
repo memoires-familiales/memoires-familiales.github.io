@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Fabrique les données d'exemple des rubriques (livre, arbre, voix, archives, films)
+Fabrique les données d'exemple des rubriques (livre et son texte, arbre, voix, archives, films)
 dans data/demo/. Tout est inventé : la famille « Ferrer » est la même que celle
 du jeu d'exemple de la photothèque, pour que les liens entre pages fonctionnent.
 
@@ -199,8 +199,48 @@ FILMS = {
     ]
 }
 
+# Texte fictif du livre d'exemple, pour la page de lecture (livre/lire.html) : même format que
+# prive/livre-texte.js (outils/texte_livre.py). {"i": "…"} = italique ; ["photo", [...]] = photos du livre.
+def _p(*morceaux):
+    return ["p", list(morceaux) if len(morceaux) > 1 or not isinstance(morceaux[0], str) else morceaux[0]]
+
+
+_LIEUX = {1: "Valence", 2: "Oran", 3: "Oran", 4: "Oran", 5: "Oran", 6: "Casablanca", 7: "Casablanca",
+          8: "Marseille", 9: "Toulouse", 10: "Valence", 11: "Toulouse", 12: "Toulouse"}
+_PHOTOS = {1: ["D0001"], 2: ["D0002", "D0003"], 3: ["D0004"], 4: ["D0006"], 6: ["D0010"], 9: ["D0015", "D0016"], 12: ["D0021"]}
+
+
+def _chapitre_fictif(numero, titre, page):
+    lieu = _LIEUX.get(numero, "la maison")
+    # {"p": n} : début de la page n du livre imprimé (repères tirés du PDF par outils/texte_livre.py --pages)
+    blocs = [
+        _p({"p": page}, f"En repensant à « {titre} », c'est d'abord {lieu} qui me revient, ses rues et ses odeurs. "
+           "Antoinette Ferrer, c'est moi, et j'écris ces lignes pour que mes petits-enfants sachent d'où ils viennent."),
+        _p("Ma mère disait toujours ", {"i": "« on ne se plaint pas, on avance »"},
+           ", et nous avancions, avec ce que nous avions, sans nous poser trop de questions."),
+        _p(f"Joseph riait de mes souvenirs trop précis. Il prétendait que j'inventais la moitié ", {"p": page + 2},
+           f"des détails de {lieu}, mais Lucienne, plus tard, a retrouvé les lettres qui me donnaient raison."),
+    ]
+    if numero in _PHOTOS:
+        blocs.append(["photo", _PHOTOS[numero]])
+    blocs += [["s"], _p("Les années ont passé. De cette époque, il me reste quelques photos, une valise et des noms "
+                         "que je répète pour ne pas les oublier : Rose, Marcel, Paul, Hélène.")]
+    if numero == 8:
+        blocs.insert(3, ["l", [{"i": "Ma chère Rose, nous sommes arrivés à Marseille ce matin. Il fait froid, mais les enfants vont bien."}]])
+    return blocs
+
+
+LIVRE_TEXTE = {"source": "Livre d'exemple (fictif)", "chapitres": [
+    {"numero": 0, "titre": "Prologue", "page": 9, "blocs": [
+        _p("J'ai commencé ces cahiers l'hiver de mes quatre-vingts ans. Antoinette Ferrer, née à Oran, "
+           "veuve de Joseph, mère de trois enfants : voilà ce que diraient les papiers."),
+        _p("Le reste, ce sont les histoires que l'on se raconte à table, et que personne n'écrit jamais."),
+        ["r", [{"i": "Lucienne, sa fille"}]]]}
+] + [{"numero": c["numero"], "titre": c["titre"], "page": c["page"], "blocs": _chapitre_fictif(c["numero"], c["titre"], c["page"])}
+     for partie in LIVRE["parties"] for c in partie["chapitres"]]}
+
 RUBRIQUES = {"livre": ("LIVRE", LIVRE), "arbre": ("ARBRE", ARBRE), "voix": ("VOIX", VOIX),
-             "archives": ("ARCHIVES", ARCHIVES), "films": ("FILMS", FILMS)}
+             "archives": ("ARCHIVES", ARCHIVES), "films": ("FILMS", FILMS), "livre-texte": ("LIVRE_TEXTE", LIVRE_TEXTE)}
 
 
 def main():

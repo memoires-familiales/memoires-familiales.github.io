@@ -26,14 +26,14 @@ from playwright.sync_api import sync_playwright
 
 RACINE = Path(__file__).resolve().parents[2]
 PAGES = [
-    "index.html", "phototheque/index.html", "livre/index.html", "recettes/index.html", "arbre/index.html",
+    "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "recettes/index.html", "arbre/index.html",
     "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
     "demander-un-acces/index.html", "confidentialite/index.html",
 ]
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
 ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "Ferrer",
-           "archives/index.html": "Ferrer", "films/index.html": "Ferrer"}
+           "archives/index.html": "Ferrer", "films/index.html": "Ferrer", "livre/lire.html": "Ferrer"}
 ECRANS = {"ordinateur": {"width": 1280, "height": 800}, "telephone": {"width": 390, "height": 844}}
 # Grand texte : sur un téléphone un peu plus étroit, pour garder une marge (les polices diffèrent
 # d'un système à l'autre : ce qui tient de justesse ici peut déborder ailleurs)
@@ -141,6 +141,50 @@ def controler_recherche(navigateur, base):
     contexte.close()
 
 
+def controler_lecture(navigateur, base):
+    """Lire le livre (exemples) : sommaire, chapitre, page du livre, chapitre suivant, recherche, reprise."""
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"])
+    page, erreurs, _ = ouvrir(contexte, base + "livre/index.html")
+    verifier(page.locator(".lien-lire").count() >= 13, "[lecture] le sommaire n'a pas ses liens « Lire »")
+    page.locator("#page-livre").fill("40")
+    page.locator("#lecture-acces form button").click()
+    page.wait_for_timeout(500)
+    verifier(page.inner_text(".lecture__titre") == "L'école" and "commence page 34" in page.inner_text("#lecture-note"),
+             "[lecture] la page 40 du livre doit ouvrir le chapitre 3, qui commence page 34")
+    verifier(page.locator(".lecture__texte em").count() >= 1, "[lecture] italiques absentes")
+    verifier(page.locator(".lecture__folio").count() >= 2, "[lecture] repères de page absents")
+    page.locator("#numero-page").fill("36")
+    page.locator("#aller-page button").click()
+    page.wait_for_timeout(500)
+    verifier(page.locator("#page-36.lecture__folio--cible").count() == 1 and "Le repère « 36 »" in page.inner_text("#lecture-note"),
+             "[lecture] la page 36 doit ouvrir le repère exact du chapitre 3")
+    page.locator(".lecture-suite__suivant").click()
+    page.wait_for_timeout(400)
+    verifier(page.inner_text(".lecture__titre") == "La guerre", "[lecture] « Chapitre suivant » doit ouvrir le chapitre 4")
+    verifier(page.locator(".lecture__photo img").count() == 1, "[lecture] la photo du chapitre 4 manque")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight / 2)")
+    page.wait_for_timeout(700)
+    page.close()
+    page, _, _ = ouvrir(contexte, base + "livre/index.html")
+    verifier("La guerre" in page.inner_text("#lecture-acces"), "[lecture] « Reprendre » doit proposer le dernier chapitre lu")
+    page.locator("#lecture-acces a.bouton--discret").click()
+    page.wait_for_timeout(500)
+    verifier(page.inner_text(".lecture__titre") == "La guerre" and page.evaluate("window.scrollY") > 50,
+             "[lecture] la reprise doit rouvrir le chapitre là où on s'était arrêté")
+    page.close()
+    page, erreurs, _ = ouvrir(contexte, base + "recherche/index.html#q=valise", attente=800)
+    liens = [a.get_attribute("href") for a in page.locator(".resultat-recherche h3 a").all()]
+    vers_lecture = [l for l in liens if "livre/lire.html#chapitre-" in l and "&q=" in l]
+    verifier(bool(vers_lecture), "[lecture] la recherche doit trouver le texte du livre et ouvrir la lecture")
+    if vers_lecture:
+        page.goto(base + "recherche/" + vers_lecture[0])
+        page.wait_for_timeout(500)
+        verifier(page.locator(".lecture__texte mark").count() >= 1, "[lecture] le mot cherché doit être surligné")
+    verifier(not erreurs, f"[lecture] erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
 def controler_taille_texte(navigateur, base, mode):
     contexte = navigateur.new_context(viewport=PETIT_TELEPHONE)
     page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
@@ -190,6 +234,8 @@ def main():
         print("Site sur disque avec les exemples fictifs…")
         controler_pages(navigateur, site.as_uri() + "/", "exemples")
         controler_recherche(navigateur, site.as_uri() + "/")
+        print("Lecture du livre…")
+        controler_lecture(navigateur, site.as_uri() + "/")
         controler_taille_texte(navigateur, site.as_uri() + "/", "exemples")
         with serveur(espace) as base:
             print("Espace famille sans données…")

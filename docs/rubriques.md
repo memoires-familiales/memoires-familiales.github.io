@@ -247,8 +247,43 @@ window.LIVRE_EXTRAITS = {
 ```
 
 - Générés depuis le fichier Word du livre : `python3 outils/extraits_livre.py "Livre final - VERSION FINALE.docx"` (options `--par-chapitre 3`, `--sommaire`, `--sortie`). L'outil repère le titre de chaque chapitre d'après `prive/livre.json` (le sommaire du début du Word est ignoré), écarte titres, légendes et paragraphes trop courts, s'arrête aux annexes ou remerciements, puis retient dans chaque chapitre deux passages de 280 à 750 caractères (paragraphes entiers ou phrases entières), répartis du début à la fin, en préférant les passages à la première personne. Il signale les chapitres introuvables ou sans passage. Le Word n'est pas modifié.
-- `page` est facultatif (le Word ne la donne pas) ; `texte` peut contenir des sauts de ligne entre paragraphes.
+- `page` est facultatif : avec `--texte prive/livre-texte.js` (texte de lecture portant les pages, voir plus bas), l'outil note la page imprimée où commence chaque passage. `texte` peut contenir des sauts de ligne entre paragraphes.
+- Dans le fil, « Lire la suite » ouvre le chapitre à l'endroit du passage (`livre/lire.html#chapitre-7&passage=…`).
 - Le fichier est copié dans l'espace famille par `preparer_espace_famille.py` (comme `livre.js`, il reste en ligne si l'ordinateur n'en a pas) ; sans fichier, un jeu vide est publié. Relire les passages avant de publier : on peut supprimer ceux qu'on ne veut pas voir dans le fil.
+
+## Lire le livre — page `livre/lire.html`, `window.LIVRE_TEXTE` (`prive/livre-texte.js`, privé)
+
+Le texte intégral du livre, chapitre par chapitre (`assets/js/lecture.js`). Sur le site public, la page présente seulement la lecture.
+
+- **Chapitre** : partie, numéro, titre, années, page du livre ; encadré « Mamili raconte ce chapitre » avec les extraits de sa voix (lecteurs) ; texte (alinéas, italiques, vers et lettres, signature, intertitres) ; photos de la photothèque à leur place dans le livre, avec numéro, date et lieu, et lien vers leur fiche ; chapitres précédent et suivant ; liste de tous les chapitres et champ « Page du livre ».
+- **Adresses** : `#chapitre-12` ; `#chapitre-12&q=mot` (mots surlignés, depuis la recherche générale) ; `#chapitre-12&passage=…` (depuis « Au fil ») ; `#page-352` (page du livre imprimé : le repère exact quand le texte porte les débuts de page, sinon le chapitre qui la contient) ; `#reprendre`.
+- **Reprise** : le chapitre et la position de lecture sont gardés sur l'appareil (`localStorage`, clé `memoires-lecture-livre`). Le sommaire (`livre/index.html`) propose « Lire le livre », « Reprendre : chapitre … », « Aller à la page » et un lien « Lire » par chapitre.
+- **Recherche générale** : le texte intégral de chaque chapitre est indexé ; le résultat ouvre la lecture avec les mots trouvés surlignés.
+
+```js
+window.LIVRE_TEXTE = {
+  "modele": 1, "mode": "prive", "source": "Livre final … Mise en forme finale 3.docx", "pages": true,
+  "chapitres": [
+    { "numero": 1, "titre": "…", "page": 21, "blocs": [
+      ["p", [{ "p": 21 }, "L’histoire commence avec ", { "i": "Papaito" }, "…"]],
+      ["photo", ["P0657"]],
+      ["page", 24],
+      ["l", "« Je suis chrétien,\nVoilà ma gloire… »"]
+    ] }
+  ]
+};
+```
+
+- Blocs : `p` paragraphe ; `l` vers, lettre ou citation en retrait (retours à la ligne gardés) ; `h` intertitre ; `r` ligne calée à droite (signature, date) ; `c` ligne centrée (légende d'une photo hors photothèque) ; `s` séparateur ; `photo` numéros de la photothèque ; `page` début d'une page imprimée qui commence par une photo. Contenu : une chaîne, ou une liste de chaînes, `{"i": "…"}` (italique) et `{"p": 352}` (début de la page 352).
+- **Fabrication** (le Word donne la structure exacte, le PDF imprimé les pages) :
+  ```
+  pip install pdfplumber                       # seulement pour lire le PDF
+  python3 outils/texte_livre_pdf.py "Livre final - VERSION FINALE.pdf" --sortie /tmp/texte-pdf.js
+  python3 outils/texte_livre.py "Livre final -v2026_11_15 - Mise en forme finale 3.docx" --pages /tmp/texte-pdf.js
+  python3 outils/extraits_livre.py "Livre final -v2026_11_15 - Mise en forme finale 3.docx" --texte prive/livre-texte.js
+  ```
+  `texte_livre.py` (bibliothèque standard) découpe le Word par chapitre d'après `prive/livre.json`, retire numéros, années et pages de partie, garde italiques et retours à la ligne, classe les paragraphes par style (vers, lettre, légende) et alignement, repère les photos par leur légende (« P0123 », « P0832 P0035 »), ignore les révisions supprimées et le sommaire du Word. `texte_livre_pdf.py` (exception : module pdfplumber) reconstitue le même texte depuis le PDF : chapitres d'après leur page de début, texte courant seul (police Century Schoolbook), paragraphes par l'alinéa, exposants rattachés, mots composés coupés en fin de ligne recollés. Avec `--pages`, les débuts de page du PDF sont reportés dans le texte du Word (comparaison caractère par caractère). Le 2/12/2026 : textes identiques pour 108 chapitres sur 109 (le 109ᵉ diffère d'une date que le PDF place dans l'en-tête), 353 débuts de page reportés sur 354.
+- Le fichier est copié dans l'espace famille par `preparer_espace_famille.py` (il reste en ligne si l'ordinateur n'en a pas ; sans fichier, un jeu vide est publié).
 
 ## Participer
 
