@@ -334,7 +334,7 @@
     lancer();
   }
   document.getElementById("perimetre-recherche").textContent = enDemo && entrées.length
-    ? "Vous consultez des exemples fictifs." : (pages.length ? "Le texte du livre est inclus." : "Pour le livre, la recherche porte sur le sommaire.");
+    ? "Vous consultez des exemples fictifs." : (pages.length || Object.keys(textesLivre).length ? "Le texte du livre est inclus." : "Pour le livre, la recherche porte sur le sommaire.");
   document.getElementById("formulaire-recherche").addEventListener("submit", function (e) {
     e.preventDefault();
     lancer();
