@@ -1,5 +1,7 @@
 # Données de la famille : jamais publiées
 prive/
+# … sauf le code de la fonction qui lit les films rangés dans R2 (adresse /prive/videos/*)
+!/functions/prive/
 
 # Jeux de démonstration locaux et anciens chemins de données
 /data/
