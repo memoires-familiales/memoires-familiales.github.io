@@ -206,9 +206,18 @@ pour suggérer noms, lieux et événements ; la proposition est enregistrée ave
 l'administration (rubrique « Films »). Les corrections retenues se reportent à la main dans
 `prive/films.js`.
 
-Préparer une vidéo : Cloudflare Pages refuse les fichiers de plus de 25 Mio, soit environ 1 min 15 de vidéo
-de caméscope à la qualité ci-dessous. Une vidéo plus longue demandera un autre hébergement (R2) ou un
-découpage. Réglages employés pour « 1997-08-23 - Toulouse.mov » (MPEG-2 352×576 entrelacé, VHS) :
+**Films longs hébergés dans Cloudflare R2** (depuis le 3/12/2026, choix de Samuel) : Cloudflare Pages refuse
+les fichiers de plus de 25 Mio, soit environ 1 min 15 de vidéo de caméscope. Les films exportés par la vidéothèque
+(kit, dossier `04-Films-valides`) sont donc rangés dans le compartiment R2 `films-famille`, relié au projet Pages
+sous le nom `FILMS`, et lus à l'adresse `prive/videos/<clé>` : `"fichier": "prive/videos/VHS001-S001.mp4"`. La clé
+est le nom court donné par le kit (`VHS001-M001-S001_00-00-00_00-03-49.mp4` → `VHS001-S001.mp4`, colonne « Clé R2 »
+du référentiel). La lecture passe par `functions/prive/videos/[[chemin]].js` : session Access revérifiée, requêtes
+partielles (`Range`, indispensables sur iPhone et pour avancer dans le film), cache navigateur de 7 jours. Envoi
+depuis `/administration/films` (administrateur seulement, voir `docs/espace-famille.md`). Les affiches restent de
+petites images JPEG dans `prive/films/` (ou dans R2 sous `VHS001-S001.jpg`). Les films déjà publiés gardent leur identifiant
+et leur fichier.
+
+Préparer une vidéo courte (sans R2) : moins de 25 Mio, réglages employés pour « 1997-08-23 - Toulouse.mov »  (MPEG-2 352×576 entrelacé, VHS) :
 désentrelacement, bords et bas de l'image recadrés, léger débruitage, H.264 704×532 à 25 images/s en deux
 passes à 2,6 Mbit/s, AAC 128 kbit/s, `+faststart` (lecture avant la fin du téléchargement).
 

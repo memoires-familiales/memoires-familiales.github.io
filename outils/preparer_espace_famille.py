@@ -264,10 +264,11 @@ def ecrire_site(sortie, a_copier, vides, code_seulement):
     for nom, contenu in ((".gitignore", ".DS_Store\n"), ("LISEZ-MOI.md", LISEZ_MOI)):
         if not (sortie / nom).exists():
             (sortie / nom).write_text(contenu, encoding="utf-8")
-    # Seules l’API, l’administration et la provenance de la voix passent par Pages Functions.
+    # Seules l’API, l’administration, la provenance de la voix et les films rangés dans R2
+    # (/prive/videos/*) passent par Pages Functions.
     if any(r.startswith("functions/") for r in a_copier):
         (sortie / "_routes.json").write_text(json.dumps({
-            "version": 1, "include": ["/api/*", "/administration", "/administration/*", "/" + PROVENANCE_VOIX],
+            "version": 1, "include": ["/api/*", "/administration", "/administration/*", "/" + PROVENANCE_VOIX, "/prive/videos/*"],
             "exclude": []
         }, separators=(",", ":")) + "\n", encoding="utf-8")
     return trop_gros

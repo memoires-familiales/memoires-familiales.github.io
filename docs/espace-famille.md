@@ -90,6 +90,29 @@ Sur la page des corrections, chaque proposition est accompagnée de la **vignett
 Les appels utilisés par les proches sont `GET /api/corrections` (filtrable avec `?photo=…`, `?film=…`, `?personne=…`, `?acceptees=1` ou `?miennes=1`), `GET /api/corrections/etat`, `POST /api/corrections` et `POST /api/corrections/<id>/avis`. Leur liste exclut les coordonnées, notes et valeurs retenues pour la modération. Les exports réservés au compte d’administration sont disponibles en CSV ou JSON. `lot=1` sélectionne les corrections acceptées restant à intégrer.
 
 
+## Les films dans Cloudflare R2 (depuis le 3/12/2026)
+
+Les films de plus de 25 Mio (limite d'un fichier Cloudflare Pages) sont rangés dans Cloudflare R2, réservés à la
+famille connectée. Accord de Samuel du 3/12 : R2 gratuit jusqu'à 10 Go stockés (environ 25 h de film à la qualité
+du kit), sans frais de sortie ; au-delà, environ 0,015 $ par Go et par mois.
+
+- **Compartiment** `films-famille` (privé, aucun accès public ni domaine), relié au projet Pages `espace-famille`
+  sous le nom **`FILMS`** (Settings → Bindings → R2 bucket, en production). Sans cette liaison, la lecture répond
+  503 et la page d'envoi l'indique.
+- **Lecture** : `/prive/videos/<clé>` (`functions/prive/videos/[[chemin]].js`, ajouté à l'`include` de
+  `_routes.json` par `outils/preparer_espace_famille.py`). La fonction revérifie la session Access, n'accepte
+  qu'un nom de fichier simple (`functions/_lib/films.js`), sert les plages demandées (206, 416) et les
+  revalidations (304), avec `Cache-Control: private, max-age=604800`.
+- **Envoi** : page `/administration/films` (onglet « Films »), administrateur seulement. Choisir les films dans
+  `04-Films-valides/<cassette>/<version>/` : chacun part sous son nom court (`VHS001-S001.mp4`), par morceaux de
+  50 Mio (envoi en plusieurs parties de R2, sous la limite de 100 Mo par requête). API
+  `functions/api/films/[[chemin]].js` : `liste`, `debut`, `partie`, `fin`, `abandon`, écriture seulement depuis le
+  site lui-même (en-tête `Origin`). Un film déjà en ligne n'est **jamais remplacé** (409) et l'API ne permet
+  **aucune suppression** : pour retirer ou remplacer un film, passer par le tableau de bord Cloudflare (R2 →
+  `films-famille`). Aucun secret R2 n'est nécessaire : l'envoi passe par la session Access de l'administrateur.
+- **Publication** : ajouter le film dans `prive/films.js` du dépôt privé avec `"fichier": "prive/videos/VHS001-S001.mp4"`
+  (voir `docs/rubriques.md`, « Les films »).
+
 ## Gestion des membres et demandes d’accès (cadrage N01 du 30/11/2026)
 
 Ce qui est en place dans le code :

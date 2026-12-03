@@ -47,6 +47,7 @@ export async function onRequest({ request, env }) {
   <nav class="onglets-admin" aria-label="Administration">
     <a href="/administration/" aria-current="page">Corrections</a>
     <a href="/administration/membres">Membres</a>
+    <a href="/administration/films">Films</a>
   </nav>
   <div class="tete">
     <h1>Administration des corrections</h1>

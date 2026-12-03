@@ -118,3 +118,8 @@
 }
 .sur-le-site[data-etat="applique"], .sur-le-site[data-etat="deja"] { color: #344631; }
 .sur-le-site[data-etat="partiel"], .sur-le-site[data-etat="conflit"], .sur-le-site[data-etat="introuvable"] { color: #70392c; }
+
+/* Page des films (envoi vers R2) */
+.envois-films { padding-left: 1.2rem; }
+.envois-films li { margin: .4rem 0; }
+.envois-films progress { width: 12rem; max-width: 40vw; vertical-align: middle; }
