@@ -23,7 +23,7 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 
 ## Lecteur audio
 
-`site.js` remplace les commandes du navigateur de tout `<audio controls>`, y compris ceux ajoutés après le chargement : bouton rond (3,25 rem), barre épaisse qu'on peut déplacer, temps écoulé et durée (attribut `data-duree` facultatif, affiché avant le chargement). Une seule lecture à la fois dans la page.
+`site.js` remplace les commandes du navigateur de tout `<audio controls>`, y compris ceux ajoutés après le chargement : bouton rond (3,25 rem), barre épaisse qu'on peut déplacer, temps écoulé et durée (attribut `data-duree` facultatif, affiché avant le chargement). Une seule lecture à la fois dans la page. Cloudflare Pages ne sert pas les MP3 par morceaux (pas d'en-tête `Accept-Ranges`) : on ne pouvait donc pas se déplacer dans un enregistrement, même avec le lecteur de Safari. Au premier déplacement, le lecteur charge le fichier entier et le lit depuis la mémoire, où l'on peut aller partout.
 
 ## Accueil de l'espace famille (`index.html`, gabarit `data-rubrique-famille`, `assets/js/accueil.js`, `assets/css/accueil.css`)
 

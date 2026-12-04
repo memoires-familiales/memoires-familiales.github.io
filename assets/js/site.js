@@ -432,9 +432,36 @@
       if (audio.paused) { var essai = audio.play(); if (essai && essai.catch) essai.catch(function () { etat(); }); }
       else audio.pause();
     });
-    piste.addEventListener("input", function () {
-      if (isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(piste.value) / 1000;
-    });
+    // Se déplacer dans l'enregistrement. Le serveur de l'espace famille ne sert pas les fichiers par
+    // morceaux : un MP3 n'y est donc pas « sautable ». Au premier déplacement, le fichier entier est
+    // chargé (quelques centaines de Ko) et lu depuis la mémoire, où l'on peut aller partout.
+    var complet = false, cible = null;
+    function sautable(t) {
+      for (var i = 0; i < audio.seekable.length; i++) if (t >= audio.seekable.start(i) && t <= audio.seekable.end(i)) return true;
+      return false;
+    }
+    function sauter(fraction) {
+      var d = audio.duration;
+      if (!isFinite(d) || d <= 0) return;
+      var t = Math.min(d - 0.05, Math.max(0, d * fraction));
+      if (sautable(t) || !window.fetch || !window.URL) { audio.currentTime = t; return; }
+      cible = t;
+      if (complet) return;
+      complet = true;
+      var enLecture = !audio.paused;
+      window.fetch(audio.currentSrc || audio.src, { credentials: "same-origin" }).then(function (r) {
+        return r.ok ? r.blob() : Promise.reject(new Error(String(r.status)));
+      }).then(function (fichier) {
+        audio.addEventListener("loadedmetadata", function reprise() {
+          audio.removeEventListener("loadedmetadata", reprise);
+          if (cible != null) audio.currentTime = cible;
+          cible = null;
+          if (enLecture) audio.play();
+        });
+        audio.src = URL.createObjectURL(fichier);
+      }).catch(function () { complet = false; audio.currentTime = t; });
+    }
+    piste.addEventListener("input", function () { sauter(Number(piste.value) / 1000); });
     ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (t) { audio.addEventListener(t, maj); });
     ["play", "pause", "ended"].forEach(function (t) { audio.addEventListener(t, etat); });
   }
