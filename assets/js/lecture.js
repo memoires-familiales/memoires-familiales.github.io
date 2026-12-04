@@ -135,17 +135,72 @@
 
   function encadreVoix(liste) {
     if (!liste || !liste.length) return null;
-    return el("aside", { classe: "lecture__voix", "aria-label": "La voix de Mamili dans ce chapitre" }, [
-      el("p", { classe: "lecture__voix-titre", texte: liste.length > 1 ? "Mamili raconte ce chapitre : " + liste.length + " extraits de sa voix" : "Mamili raconte ce chapitre : un extrait de sa voix" }),
+    return el("section", { classe: "lecture__voix", "aria-label": "La voix de Mamili dans ce chapitre" }, [
+      el("p", { classe: "lecture__voix-titre", texte: "Écouter Mamili raconter ce chapitre" }),
+      liste.length > 1 ? el("p", { classe: "lecture__voix-nombre", texte: liste.length + " extraits de sa voix" }) : null,
       el("ul", null, liste.map(function (v) {
         return el("li", null, [
           el("a", { href: S.racine + "voix/index.html#" + encodeURIComponent(v.id), texte: v.titre }),
-          v.duree ? el("span", { classe: "discret", texte: " · " + v.duree }) : null,
-          v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio }) : null
+          v.duree ? el("span", { classe: "discret", texte: ", " + v.duree }) : null,
+          v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-duree": v.duree || null }) : null
         ]);
       }))
     ]);
   }
+
+  /* ---------- Sur ordinateur : chapitres de la partie à gauche, voix et photos à droite ---------- */
+
+  var colonneSommaire = document.getElementById("lecture-sommaire");
+  var colonneAnnexe = document.getElementById("lecture-annexe");
+  var ecranLarge = window.matchMedia ? window.matchMedia("(min-width: 75rem)") : { matches: false };
+  var voixCourante = null;
+
+  function rendreSommaire(c) {
+    if (!colonneSommaire) return;
+    colonneSommaire.textContent = "";
+    var voisins = c.partie ? ordre.filter(function (x) { return x.partie === c.partie; }) : ordre.filter(function (x) { return x.prologue; });
+    colonneSommaire.appendChild(el("a", { classe: "lecture-sommaire__tout", href: "index.html", texte: "Sommaire complet" }));
+    colonneSommaire.appendChild(el("p", { classe: "lecture-sommaire__partie", texte: c.partie ? "Partie " + c.partie.numero + ", " + c.partie.titre : "Avant le premier chapitre" }));
+    colonneSommaire.appendChild(el("ol", null, voisins.map(function (x) {
+      var contenuLien = [el("span", { classe: "lecture-sommaire__numero", texte: x.prologue ? "" : String(x.numero) }), el("span", { texte: x.titre })];
+      return el("li", null, [textes[x.numero]
+        ? el("a", { href: "#chapitre-" + x.numero, "aria-current": x === c ? "page" : null }, contenuLien)
+        : el("span", { classe: "lecture-sommaire__absent" }, contenuLien)]);
+    })));
+  }
+
+  function rendreAnnexe(c, t) {
+    if (!colonneAnnexe) return;
+    colonneAnnexe.textContent = "";
+    var numeros = [];
+    (t.blocs || []).forEach(function (b) { if (b[0] === "photo") (b[1] || []).forEach(function (n) { if (photos[n] && numeros.indexOf(n) < 0) numeros.push(n); }); });
+    if (numeros.length) {
+      var avecImage = numeros.map(function (n) { return photos[n]; }).filter(function (p) { return p.images && p.images.miniature; });
+      var chapitrePhotos = (avecImage[0] || photos[numeros[0]]).chapitre;
+      colonneAnnexe.appendChild(el("section", { classe: "lecture-annexe__photos" }, [
+        el("h2", { texte: numeros.length > 1 ? "Les " + numeros.length + " photos du chapitre" : "La photo du chapitre" }),
+        el("div", { classe: "lecture-annexe__vignettes" }, avecImage.slice(0, 9).map(function (p) {
+          var img = el("img", { src: S.racine + p.images.miniature, alt: "Photo " + p.numero, loading: "lazy", decoding: "async" });
+          var a = el("a", { href: S.racine + "phototheque/index.html#" + encodeURIComponent(p.numero), title: "Photo " + p.numero }, [img]);
+          img.addEventListener("error", function () { a.hidden = true; });   // miniature absente : on n'affiche pas de case vide
+          return a;
+        })),
+        chapitrePhotos ? el("a", { classe: "lecture-annexe__lien", href: S.lienPhotos({ chap: chapitrePhotos }), texte: "Les voir dans la photothèque" }) : null
+      ]));
+    }
+    placerVoix();
+  }
+
+  // La voix va dans la colonne de droite sur ordinateur, sous le titre du chapitre sur tablette
+  function placerVoix() {
+    if (!voixCourante) return;
+    if (ecranLarge.matches && colonneAnnexe) colonneAnnexe.insertBefore(voixCourante, colonneAnnexe.firstChild);
+    else {
+      var tete = zone.querySelector(".lecture__tete");
+      if (tete && tete.nextSibling !== voixCourante) zone.insertBefore(voixCourante, tete.nextSibling);
+    }
+  }
+  if (ecranLarge.addEventListener) ecranLarge.addEventListener("change", placerVoix);
 
   /* ---------- Afficher un chapitre ---------- */
 
@@ -172,10 +227,9 @@
 
   var courant = null;
   function lien(c, sens) {
-    var libelle = sens === "precedent" ? "← " : "";
     return el("a", { classe: "lecture-suite__" + sens, href: "#chapitre-" + c.numero }, [
-      el("small", { texte: sens === "precedent" ? "Chapitre précédent" : "Chapitre suivant" }),
-      el("span", { texte: libelle + (c.prologue ? c.titre : c.numero + ". " + c.titre) + (sens === "suivant" ? " →" : "") })
+      el("small", { texte: sens === "precedent" ? "‹ Chapitre précédent" : "Chapitre suivant ›" }),
+      el("span", { texte: c.prologue ? c.titre : c.numero + ". " + c.titre })
     ]);
   }
 
@@ -186,6 +240,9 @@
     zone.textContent = "";
     suite.textContent = "";
     if (!c || !t) {
+      if (colonneSommaire) colonneSommaire.textContent = "";
+      if (colonneAnnexe) colonneAnnexe.textContent = "";
+      voixCourante = null;
       zone.appendChild(el("p", { classe: "vide-rubrique", texte: lisibles.length ? "Ce chapitre n'est pas dans le texte en ligne." : "Le texte du livre n'est pas encore en ligne. Le sommaire, les photos et les extraits de voix sont déjà disponibles." }));
       zone.appendChild(el("p", null, [el("a", { classe: "bouton bouton--discret", href: "index.html", texte: "Revenir au sommaire" })]));
       document.title = "Lire le livre — Mémoires familiales";
@@ -196,14 +253,14 @@
     document.title = (c.prologue ? c.titre : c.numero + ". " + c.titre) + " — Le livre — Mémoires familiales";
 
     var tete = el("header", { classe: "lecture__tete" }, [
-      c.partie ? el("p", { classe: "lecture__partie", texte: "Partie " + c.partie.numero + " · " + c.partie.titre }) : null,
-      c.prologue ? null : el("p", { classe: "lecture__numero", texte: "Chapitre " + c.numero }),
+      c.partie ? el("p", { classe: "lecture__partie", texte: "Partie " + c.partie.numero + ", " + c.partie.titre }) : null,
+      c.prologue ? null : el("p", { classe: "lecture__numero", texte: "Chapitre " + c.numero + (lisibles.length ? " sur " + lisibles.filter(function (x) { return !x.prologue; }).length : "") }),
       el("h1", { classe: "lecture__titre", texte: c.titre }),
-      el("p", { classe: "lecture__infos", texte: [c.annees, c.page ? "page " + c.page + " du livre" : ""].filter(Boolean).join(" · ") })
+      el("p", { classe: "lecture__infos", texte: [c.annees, c.page ? "page " + c.page + " du livre" : ""].filter(Boolean).join(", ") })
     ]);
     zone.appendChild(tete);
-    var v = encadreVoix(voixParChapitre[numero]);
-    if (v) zone.appendChild(v);
+    voixCourante = encadreVoix(voixParChapitre[numero]);
+    if (voixCourante) zone.appendChild(voixCourante);
 
     var corps = el("div", { classe: "lecture__texte" });
     var alinea = false;   // pas d'alinéa au premier paragraphe, ni après un intertitre, une photo ou un séparateur
@@ -236,6 +293,8 @@
       }
     });
     zone.appendChild(corps);
+    rendreSommaire(c);
+    rendreAnnexe(c, t);
 
     var position = lisibles.indexOf(c);
     var avant = lisibles[position - 1], apres = lisibles[position + 1];
@@ -259,7 +318,12 @@
     function placer() {
       if (cible) cible.scrollIntoView({ block: "center" });
       else if (options.position) window.scrollTo(0, zone.getBoundingClientRect().top + window.scrollY + options.position * zone.getBoundingClientRect().height - window.innerHeight * 0.25);
-      else window.scrollTo(0, Math.max(0, zone.getBoundingClientRect().top + window.scrollY - 90));
+      else {
+        // Début du chapitre : on montre la barre « Sommaire / chapitre / page » juste sous le bandeau
+        var haut = document.querySelector(".lecture-outils") || zone;
+        var marge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 90;
+        window.scrollTo(0, Math.max(0, haut.getBoundingClientRect().top + window.scrollY - marge));
+      }
     }
     placer();
     if (cible || options.position) maintenir(placer);

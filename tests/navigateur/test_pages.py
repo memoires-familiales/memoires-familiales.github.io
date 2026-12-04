@@ -199,6 +199,56 @@ def controler_lecture(navigateur, base):
     contexte.close()
 
 
+def controler_mise_en_page_lecture(navigateur, base):
+    """Lire le livre (exemples), refonte : trois colonnes sur ordinateur, une colonne en grand sur tablette."""
+    contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+    page, erreurs, _ = ouvrir(contexte, base + "livre/lire.html#chapitre-2", attente=600)
+    verifier(page.locator("#lecture-sommaire").is_visible() and page.locator("#lecture-annexe").is_visible(),
+             "[lecture ordinateur] les colonnes « chapitres » et « autour du chapitre » doivent être visibles")
+    courant = page.locator('#lecture-sommaire a[aria-current="page"]')
+    verifier(courant.count() == 1 and "L'enfance à Oran" in courant.inner_text(),
+             "[lecture ordinateur] le chapitre ouvert doit être marqué dans la colonne de gauche")
+    verifier(page.locator("#lecture-annexe .lecture__voix").count() == 1,
+             "[lecture ordinateur] la voix du chapitre 2 doit être dans la colonne de droite")
+    verifier(page.locator("#lecture-annexe .lecture-annexe__photos img").count() >= 1,
+             "[lecture ordinateur] les photos du chapitre 2 doivent être dans la colonne de droite")
+    verifier(not page.locator(".lecture-outils__sommaire").is_visible(),
+             "[lecture ordinateur] le lien « Sommaire » de la barre fait doublon avec la colonne de gauche")
+    verifier(page.evaluate("() => { const a = document.getElementById('lecture-annexe'); return a.scrollWidth <= a.clientWidth; }"),
+             "[lecture ordinateur] la colonne de droite déborde")
+    verifier(debordement(page) <= 0, "[lecture ordinateur] la page déborde en largeur")
+    page.locator('#lecture-sommaire a:has-text("L\'école")').click()
+    page.wait_for_timeout(500)
+    verifier(page.inner_text(".lecture__titre") == "L'école" and page.locator("#lecture-annexe .lecture__voix").count() == 0,
+             "[lecture ordinateur] la colonne de gauche doit ouvrir le chapitre 3, sans la voix du chapitre 2")
+    verifier(not erreurs, f"[lecture ordinateur] erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    page, erreurs, _ = ouvrir(contexte, base + "livre/lire.html#chapitre-2", attente=600)
+    verifier(not page.locator("#lecture-sommaire").is_visible() and not page.locator(".lecture-annexe__photos").is_visible(),
+             "[lecture tablette] une seule colonne : pas de colonnes latérales")
+    mesures = page.evaluate("""() => ({
+      texte: parseFloat(getComputedStyle(document.querySelector('.lecture__texte')).fontSize),
+      voixApresTitre: document.querySelector('.lecture__tete').nextElementSibling === document.querySelector('.lecture__voix'),
+      bouton: (document.querySelector('.lecture__voix .lecteur-audio__jouer') || {getBoundingClientRect: () => ({height: 99})}).getBoundingClientRect().height,
+      suite: Math.min(...[...document.querySelectorAll('.lecture-suite a')].map(a => a.getBoundingClientRect().height)),
+      choix: document.querySelector('.lecture-outils select').getBoundingClientRect().height,
+      haut: document.querySelector('.lecture-outils').getBoundingClientRect().top })""")
+    verifier(mesures["texte"] >= 20, f"[lecture tablette] texte trop petit ({mesures['texte']} px)")
+    verifier(mesures["voixApresTitre"], "[lecture tablette] la voix doit être juste sous le titre du chapitre")
+    # (les exemples n'ont pas de fichier audio : le bouton n'est mesuré que s'il existe)
+    verifier(mesures["bouton"] >= 56, f"[lecture tablette] bouton « écouter » trop petit ({mesures['bouton']} px)")
+    verifier(mesures["suite"] >= 64, f"[lecture tablette] boutons « chapitre précédent / suivant » trop petits ({mesures['suite']} px)")
+    verifier(mesures["choix"] >= 48, f"[lecture tablette] liste des chapitres trop petite ({mesures['choix']} px)")
+    verifier(mesures["haut"] >= 0, "[lecture tablette] à l'ouverture d'un chapitre, la barre « Sommaire » doit rester visible")
+    verifier(debordement(page) <= 0, "[lecture tablette] la page déborde en largeur")
+    verifier(not erreurs, f"[lecture tablette] erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
 def controler_navigation(navigateur, base, mode):
     """Barre du bas et panneau « Tout le site » sur tablette, menu complet et outils sur ordinateur."""
     barre_attendue = ["Accueil", "Photos de famille", "Films de famille", "Tout le site"] if mode == "public" \
@@ -374,6 +424,7 @@ def main():
         controler_recherche(navigateur, site.as_uri() + "/")
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
+        controler_mise_en_page_lecture(navigateur, site.as_uri() + "/")
         controler_taille_texte(navigateur, site.as_uri() + "/", "exemples")
         print("Navigation, accueil, lecteur audio…")
         controler_navigation(navigateur, site.as_uri() + "/", "exemples")

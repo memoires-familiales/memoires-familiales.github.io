@@ -32,9 +32,16 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - Tablette : le premier souvenir en grand, avec « Voir d'autres souvenirs » ; la tuile du livre, élargie, porte « Reprendre au chapitre N » (`localStorage` « memoires-lecture-livre », écrit par la page de lecture) ; puis Photos, La voix, Recettes, Films ; « Aussi dans le site » : Arbre, Archives, Participer, Mes propositions.
 - Ordinateur : les trois souvenirs côte à côte ; sur le côté, « Reprendre la lecture » et « Photos à préciser » (mêmes règles que les filtres de la photothèque : `?id=1`, `?sans-date=1`, `?sans-lieu=1`) ; huit tuiles.
 
+## Lire le livre (`livre/lire.html`, `assets/js/lecture.js`, `assets/css/rubriques.css`)
+
+- Tablette et téléphone : une colonne. En haut, « Sommaire » et « Page du livre », puis la liste des chapitres sur toute la largeur. Sous le titre du chapitre, la carte « Écouter Mamili raconter ce chapitre » avec le gros lecteur. Texte à 21 px, aligné à gauche. En bas, deux grands boutons « Chapitre précédent / Chapitre suivant ».
+- Ordinateur (75rem et plus) : à gauche les chapitres de la partie (`#lecture-sommaire`, chapitre ouvert marqué), au milieu le texte (19 px), à droite la voix et les miniatures des photos du chapitre (`#lecture-annexe`). Les deux colonnes restent visibles en descendant. La voix change de place quand on passe d'une largeur à l'autre (`placerVoix`).
+- À l'ouverture d'un chapitre sans position retenue, la page se place sur la barre « Sommaire » (juste sous le bandeau, d'après `scroll-padding-top`).
+- Sommaire du livre (`livre/index.html`) : sur tablette, titres de 20 px, liens « Lire », dates, photos et voix sur des lignes de 44 px, boutons « Lire le livre » et « Reprendre » de 54 px.
+
 ## Lots
 
 1. Socle et accueil (fait sur `refonte`).
-2. Photos : albums par personne, par lieu, par année, et « Photos à préciser ».
-3. Lecture et sommaire du livre (page de la piste A ; sur ordinateur, sommaire à gauche, voix et photos à droite).
+2. Photos : albums par personne, par lieu, par année, et « Photos à préciser » (fait).
+3. Lecture et sommaire du livre (page de la piste A ; sur ordinateur, sommaire à gauche, voix et photos à droite) (fait).
 4. Autres pages mises au même style : voix, recettes, films, Au fil, arbre, archives, participer, recherche.

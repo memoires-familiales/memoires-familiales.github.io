@@ -40,10 +40,16 @@
       <button type="submit">Aller</button>
     </form>
   </nav>
-  <p class="avis" id="avis" hidden></p>
-  <p class="lecture-note" id="lecture-note" hidden></p>
-  <article class="lecture-chapitre" id="lecture" aria-live="polite"></article>
-  <nav class="lecture-suite" id="lecture-suite" aria-label="Chapitre précédent ou suivant"></nav>
+  <div class="lecture-mise-en-page">
+    <nav class="lecture-sommaire" id="lecture-sommaire" aria-label="Chapitres de cette partie"></nav>
+    <div class="lecture-centre">
+      <p class="avis" id="avis" hidden></p>
+      <p class="lecture-note" id="lecture-note" hidden></p>
+      <article class="lecture-chapitre" id="lecture" aria-live="polite"></article>
+      <nav class="lecture-suite" id="lecture-suite" aria-label="Chapitre précédent ou suivant"></nav>
+    </div>
+    <aside class="lecture-annexe" id="lecture-annexe" aria-label="Autour de ce chapitre"></aside>
+  </div>
 </main>
 <script data-src="../data/demo/livre.js"></script>
 <script data-src="../prive/livre.js"></script>
