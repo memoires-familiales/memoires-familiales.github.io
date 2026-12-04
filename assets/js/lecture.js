@@ -167,6 +167,12 @@
         ? el("a", { href: "#chapitre-" + x.numero, "aria-current": x === c ? "page" : null }, contenuLien)
         : el("span", { classe: "lecture-sommaire__absent" }, contenuLien)]);
     })));
+    // Colonne plus haute que l'écran : on la fait défiler (elle seule) jusqu'au chapitre ouvert
+    var courant = colonneSommaire.querySelector('[aria-current="page"]');
+    if (courant && colonneSommaire.scrollHeight > colonneSommaire.clientHeight) {
+      var ecart = courant.getBoundingClientRect().top - colonneSommaire.getBoundingClientRect().top + colonneSommaire.scrollTop;
+      colonneSommaire.scrollTop = Math.max(0, ecart - colonneSommaire.clientHeight / 3);
+    }
   }
 
   function rendreAnnexe(c, t) {
