@@ -20,7 +20,7 @@
 
 <main class="page phototheque">
   <div class="tete">
-    <h1>Les photographies de famille</h1>
+    <h1>Photos de famille</h1>
     <p class="resume">La photothèque rassemble les photos numérisées des boîtes, des albums et des CD de la famille. Vous pouvez rechercher un cliché par personne, lieu, décennie, événement ou chapitre du livre, puis ouvrir sa fiche pour en lire la légende et les détails.</p>
   </div>
   <p><a class="bouton" href="https://espace-famille.pages.dev/">Se connecter à l’espace famille</a></p>
@@ -30,11 +30,28 @@
 <template data-rubrique-famille>
 <main class="page phototheque">
   <div class="tete">
-    <h1>Les photographies de famille</h1>
+    <h1>Photos de famille</h1>
     <p class="resume" id="resume"></p>
   </div>
 
   <p class="avis" id="avis" hidden></p>
+
+  <!-- Albums : quatre façons de ranger les photos (choix de Samuel du 4/12/2026). Un album applique
+       le filtre correspondant à la liste « Toutes les photos » ci-dessous. -->
+  <section class="albums" id="albums" aria-labelledby="albums-titre" hidden>
+    <h2 class="visuellement-cache" id="albums-titre">Albums</h2>
+    <div class="albums__tris" role="group" aria-label="Ranger les albums">
+      <button type="button" data-tri-albums="personne" aria-pressed="true">Par personne</button>
+      <button type="button" data-tri-albums="lieu" aria-pressed="false">Par lieu</button>
+      <button type="button" data-tri-albums="annee" aria-pressed="false">Par année</button>
+      <button type="button" data-tri-albums="preciser" aria-pressed="false">Photos à préciser</button>
+    </div>
+    <p class="albums__intro" id="albums-intro" hidden></p>
+    <ul class="albums__liste" id="albums-liste" role="list"></ul>
+    <p class="albums__suite" id="albums-suite" hidden><button type="button" class="bouton bouton--discret" id="albums-plus"></button></p>
+  </section>
+
+  <h2 class="photos-titre" id="photos-titre" tabindex="-1">Toutes les photos</h2>
 
   <section class="outils" aria-label="Rechercher et filtrer les photos">
     <div class="recherche">

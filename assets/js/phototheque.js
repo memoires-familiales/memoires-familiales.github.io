@@ -82,6 +82,7 @@
   // ---------------------------------------------------------------- état
 
   var etat = lireEtat();
+  var albumsPrets = false;
   var resultats = [];
   var affichees = 0;
 
@@ -347,6 +348,7 @@
     $("vide").hidden = resultats.length > 0;
     rendreFiltres();
     ecrireEtat();
+    if (albumsPrets) rendreAlbums();
   }
 
   function effacer() {
@@ -527,6 +529,141 @@
     this.setAttribute("aria-expanded", String(!ouvert));
     $("filtres").classList.toggle("ouverts", !ouvert);
   });
+
+  // ---------------------------------------------------------------- albums
+
+  // Quatre façons de ranger : par personne, par lieu, par année, et les photos à préciser.
+  // Chaque album applique un filtre de la photothèque ; il reste marqué tant que ce filtre est le seul actif.
+  var triAlbums = "personne";
+  try { triAlbums = sessionStorage.getItem("memoires-tri-albums") || "personne"; } catch (e) { /* par défaut */ }
+  var albumsEtendus = false;
+  var ecranLarge = window.matchMedia ? window.matchMedia("(min-width: 75rem)") : { matches: true };
+
+  function nomCourt(nom) {
+    var m = /\(([^)]+)\)\s*$/.exec(nom);
+    return m ? m[1].split(/\s*;\s*/)[0] : nom;
+  }
+  function aLieu(p) { return !!(p.lieu && [p.lieu.pays, p.lieu.ville, p.lieu.precis].some(function (v) { return String(v || "").trim(); })); }
+  function couverture(liste, note) {
+    var avecImage = liste.filter(function (p) { return p.images && p.images.miniature; });
+    if (!avecImage.length) return null;
+    return avecImage.slice().sort(function (a, b) { return note(b) - note(a) || a._ordre - b._ordre; })[0];
+  }
+  function noteDefaut(p) { return (p.favori ? 4 : 0) + (p.date && p.date.annee ? 2 : 0) + (p._personnes.length ? 1 : 0); }
+  function etatSeul(modif) { var e = etatVide(); modif(e); return e; }
+  function memeFiltre(a, b) {
+    return a.q === b.q && a.personnes.join("|") === b.personnes.join("|") && a.lieu === b.lieu && a.evenement === b.evenement
+      && a.chapitre === b.chapitre && a.dec === b.dec && a.identifier === b.identifier && a.sansDate === b.sansDate && a.sansLieu === b.sansLieu;
+  }
+
+  function albumsDuTri() {
+    var albums = [];
+    if (triAlbums === "personne") {
+      var parNom = {};
+      photos.forEach(function (p) { p._personnes.forEach(function (n) { (parNom[n] = parNom[n] || []).push(p); }); });
+      Object.keys(parNom).sort(function (a, b) { return parNom[b].length - parNom[a].length || triAlpha(a, b); }).forEach(function (n) {
+        var liste = parNom[n];
+        albums.push({
+          titre: nomCourt(n), detail: nb(liste.length, "photo", "photos"), long: nomCourt(n) !== n ? n : "",
+          photo: couverture(liste, function (p) { return noteDefaut(p) + (p._personnes.length === 1 ? 6 : p._personnes.length === 2 ? 3 : 0); }),
+          etat: etatSeul(function (e) { e.personnes = [n]; })
+        });
+      });
+    } else if (triAlbums === "lieu") {
+      var parPays = {};
+      photos.forEach(function (p) { if (p.lieu && p.lieu.pays) (parPays[p.lieu.pays] = parPays[p.lieu.pays] || []).push(p); });
+      Object.keys(parPays).sort(function (a, b) { return parPays[b].length - parPays[a].length || triAlpha(a, b); }).forEach(function (py) {
+        var liste = parPays[py], villes = {};
+        liste.forEach(function (p) { if (p.lieu.ville) villes[p.lieu.ville] = (villes[p.lieu.ville] || 0) + 1; });
+        var principales = Object.keys(villes).sort(function (a, b) { return villes[b] - villes[a]; }).slice(0, 3)
+          .map(function (v) { return v.replace(/\s*\(auj\..*\)$/, ""); });
+        albums.push({
+          titre: py, detail: nb(liste.length, "photo", "photos"), question: principales.length ? "dont " + principales.join(", ") : "",
+          photo: couverture(liste, noteDefaut), etat: etatSeul(function (e) { e.lieu = "pays:" + py; })
+        });
+      });
+    } else if (triAlbums === "annee") {
+      var parDec = {};
+      photos.forEach(function (p) { if (p._dec !== "sans") (parDec[p._dec] = parDec[p._dec] || []).push(p); });
+      Object.keys(parDec).sort().forEach(function (d) {
+        albums.push({
+          titre: "Années " + d, detail: nb(parDec[d].length, "photo", "photos"),
+          photo: couverture(parDec[d], noteDefaut), etat: etatSeul(function (e) { e.dec = d; })
+        });
+      });
+    } else {
+      [["Visages à reconnaître", photos.filter(function (p) { return p.a_identifier; }), "Qui est sur la photo ?", function (e) { e.identifier = true; }],
+       ["Date à retrouver", photos.filter(function (p) { return !(p.date && p.date.annee); }), "Quand a-t-elle été prise ?", function (e) { e.sansDate = true; }],
+       ["Lieu à retrouver", photos.filter(function (p) { return !aLieu(p); }), "Où a-t-elle été prise ?", function (e) { e.sansLieu = true; }]].forEach(function (a) {
+        if (a[1].length) albums.push({ titre: a[0], detail: nb(a[1].length, "photo", "photos"), question: a[2], photo: couverture(a[1], noteDefaut), etat: etatSeul(a[3]) });
+      });
+    }
+    return albums;
+  }
+
+  function rendreAlbums() {
+    var section = $("albums");
+    if (!section) return;
+    Array.prototype.forEach.call(section.querySelectorAll("[data-tri-albums]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-tri-albums") === triAlbums));
+    });
+    var albums = albumsDuTri();
+    var normal = ecranLarge.matches ? 12 : 6;
+    var limite = triAlbums === "personne" && !albumsEtendus ? normal : albums.length;
+    var intro = $("albums-intro");
+    if (triAlbums === "preciser") {
+      var aCompleter = photos.filter(function (p) { return p.a_identifier || !(p.date && p.date.annee) || !aLieu(p); }).length;
+      intro.textContent = nb(aCompleter, "photo a", "photos ont") + " encore quelque chose à compléter. Ouvrez un album, choisissez une photo, puis « Proposer une correction ».";
+      intro.hidden = false;
+    } else {
+      intro.hidden = true;
+    }
+    var liste = $("albums-liste");
+    liste.textContent = "";
+    albums.slice(0, limite).forEach(function (a) {
+      var actif = memeFiltre(etat, a.etat);
+      var bouton = el("button", { type: "button", classe: "album", "aria-pressed": String(actif), title: a.long || null }, [
+        a.photo ? el("img", { src: image(a.photo, "miniature"), alt: "", loading: "lazy", decoding: "async" }) : el("span", { classe: "album__sans-image" }),
+        el("strong", { texte: a.titre }),
+        el("small", null, [a.detail, a.question ? el("b", { texte: a.question }) : null])
+      ]);
+      bouton.addEventListener("click", function () {
+        var tri = etat.tri;
+        etat = actif ? etatVide() : JSON.parse(JSON.stringify(a.etat));
+        etat.tri = tri;
+        $("q").value = "";
+        miseAJour();
+        if (!actif) {
+          $("photos-titre").scrollIntoView({ block: "start", behavior: "smooth" });
+          $("photos-titre").focus({ preventScroll: true });
+        }
+      });
+      liste.appendChild(el("li", null, [bouton]));
+    });
+    var suite = $("albums-suite");
+    if (triAlbums === "personne" && albums.length > normal) {
+      $("albums-plus").textContent = albumsEtendus ? "Montrer moins de personnes" : "Voir les " + nf.format(albums.length - normal) + " autres personnes";
+      suite.hidden = false;
+    } else {
+      suite.hidden = true;
+    }
+    section.hidden = !photos.length;
+  }
+
+  if ($("albums")) {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-tri-albums]"), function (b) {
+      b.addEventListener("click", function () {
+        triAlbums = b.getAttribute("data-tri-albums");
+        albumsEtendus = false;
+        try { sessionStorage.setItem("memoires-tri-albums", triAlbums); } catch (e) { /* sans mémoire */ }
+        rendreAlbums();
+      });
+    });
+    $("albums-plus").addEventListener("click", function () { albumsEtendus = !albumsEtendus; rendreAlbums(); });
+    if (ecranLarge.addEventListener) ecranLarge.addEventListener("change", rendreAlbums);
+    albumsPrets = true;
+    rendreAlbums();
+  }
 
   if ("IntersectionObserver" in window) {
     new IntersectionObserver(function (entrees) {

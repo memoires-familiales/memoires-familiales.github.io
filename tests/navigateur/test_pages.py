@@ -294,6 +294,35 @@ def controler_lecteur_audio(navigateur, base):
     contexte.close()
 
 
+def controler_albums(navigateur, base):
+    """Page Photos : albums par personne, par lieu, par année et photos à préciser ; filtres repliés sur tablette."""
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
+    nom = "[albums, tablette]"
+    verifier(page.locator("#albums").is_visible() and page.locator(".album").count() >= 2, f"{nom} albums par personne absents")
+    for tri in ("lieu", "annee", "preciser"):
+        page.click(f'[data-tri-albums="{tri}"]')
+        verifier(page.locator(".album").count() >= 1, f"{nom} aucun album « {tri} »")
+    verifier(page.locator("#albums-intro").is_visible(), f"{nom} l'explication des photos à préciser manque")
+    page.click('[data-tri-albums="personne"]')
+    total = page.inner_text("#compte")
+    page.locator(".album").first.click()
+    page.wait_for_timeout(300)
+    verifier(" sur " in page.inner_text("#compte") and page.get_attribute(".album >> nth=0", "aria-pressed") == "true" and "p=" in page.evaluate("location.search"),
+             f"{nom} un album doit filtrer la liste et rester marqué")
+    page.locator(".album").first.click()
+    page.wait_for_timeout(300)
+    verifier(page.inner_text("#compte") == total, f"{nom} un second appui sur l'album doit retirer le filtre")
+    verifier(not page.locator("#frise").is_visible() and page.locator("#bascule-filtres").is_visible() and not page.locator("#filtres").is_visible(),
+             f"{nom} sur tablette, filtres repliés derrière « Filtres »")
+    page.click("#bascule-filtres")
+    verifier(page.locator("#filtres").is_visible(), f"{nom} « Filtres » doit ouvrir les filtres")
+    verifier(debordement(page) <= 1, f"{nom} la page déborde")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
 def controler_taille_texte(navigateur, base, mode):
     contexte = navigateur.new_context(viewport=PETIT_TELEPHONE)
     page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
@@ -350,6 +379,7 @@ def main():
         controler_navigation(navigateur, site.as_uri() + "/", "exemples")
         controler_accueil(navigateur, site.as_uri() + "/", "exemples")
         controler_lecteur_audio(navigateur, site.as_uri() + "/")
+        controler_albums(navigateur, site.as_uri() + "/")
         with serveur(espace) as base:
             print("Espace famille sans données…")
             controler_pages(navigateur, base, "espace")
