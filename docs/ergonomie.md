@@ -39,9 +39,15 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - À l'ouverture d'un chapitre sans position retenue, la page se place sur la barre « Sommaire » (juste sous le bandeau, d'après `scroll-padding-top`).
 - Sommaire du livre (`livre/index.html`) : sur tablette, titres de 20 px, liens « Lire », dates, photos et voix sur des lignes de 44 px, boutons « Lire le livre » et « Reprendre » de 54 px.
 
+## Autres pages (lot 4)
+
+- Tailles : aucun texte sous 15 px sur ordinateur ; sur tablette, étiquettes et textes secondaires à 17 px, champs et listes de 52 px, boutons de 50 px, pastilles de filtre de 46 px, résumés « Lire la transcription » de 44 px avec leur petit triangle redessiné.
+- Filtres repliés (voix, recettes) : le bloc porte `data-filtres-repliables`, le champ de recherche `data-toujours`. Sur tablette et téléphone, `site.js` ajoute à côté de la recherche un bouton « Filtres » qui déplie les listes et dit combien sont choisies (« Filtres (1) ») ; sur ordinateur, tout reste affiché. Le bouton est posé après l'insertion de la vue famille (`replierFiltres()` en fin de `site.js`).
+- Très grand texte : le lecteur audio passe le temps sous la barre sur téléphone ; le bandeau d'ordinateur passe à la ligne au lieu de déborder.
+
 ## Lots
 
 1. Socle et accueil (fait sur `refonte`).
 2. Photos : albums par personne, par lieu, par année, et « Photos à préciser » (fait).
 3. Lecture et sommaire du livre (page de la piste A ; sur ordinateur, sommaire à gauche, voix et photos à droite) (fait).
-4. Autres pages mises au même style : voix, recettes, films, Au fil, arbre, archives, participer, recherche.
+4. Autres pages mises au même style : voix, recettes, films, Au fil, arbre, archives, participer, recherche (fait).

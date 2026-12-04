@@ -25,13 +25,15 @@
   background: var(--carton);
   color: var(--encre-douce);
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 .fil-genre:hover { border-color: var(--cafe); color: var(--encre); }
 .fil-genre[aria-pressed="true"] { background: var(--cafe-fonce); border-color: var(--cafe-fonce); color: var(--carton); }
-.fil-genre__nombre { font-size: 0.75rem; opacity: 0.75; }
-.fil-melanger { padding: 0.35rem 0.9rem; font-size: 0.85rem; }
+.fil-genre__nombre { font-size: 0.9375rem; opacity: 0.75; }
+.fil-genre { min-height: 2.3rem; }
+.fil-melanger { min-height: 2.3rem; padding: 0.35rem 0.9rem; font-size: 0.9375rem; }
+.fil-carte__titre a { display: inline-block; padding: 0.25rem 0; }
 
 .fil-cartes {
   display: grid;
@@ -57,7 +59,7 @@
   border-bottom: 1px solid var(--filet);
   color: var(--cafe-fonce);
   font-family: var(--sans);
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   letter-spacing: 0.02em;
 }
 .fil-carte__genre .icone { display: inline-flex; color: var(--cafe); }
@@ -82,15 +84,15 @@
 .fil-carte__corps > * { margin: 0; }
 .fil-carte__corps > * + * { margin-top: 0.5rem; }
 
-.fil-carte__surtitre { color: var(--encre-douce); font-family: var(--sans); font-size: 0.8rem; }
+.fil-carte__surtitre { color: var(--encre-douce); font-family: var(--sans); font-size: 0.9375rem; }
 .fil-carte__titre { font-size: 1.3rem; font-weight: normal; line-height: 1.25; }
 .fil-carte__titre a { color: var(--encre); text-decoration: none; }
 .fil-carte__titre a:hover { text-decoration: underline; }
-.fil-carte__infos { color: var(--encre-douce); font-family: var(--sans); font-size: 0.85rem; }
+.fil-carte__infos { color: var(--encre-douce); font-family: var(--sans); font-size: 0.9375rem; }
 .fil-carte__personnes { font-size: 0.98rem; }
 .fil-carte__texte { line-height: 1.55; }
 .fil-carte__texte--discret { color: var(--encre-douce); font-size: 0.95rem; }
-.fil-carte__mention { color: var(--encre-douce); font-family: var(--sans); font-size: 0.85rem; }
+.fil-carte__mention { color: var(--encre-douce); font-family: var(--sans); font-size: 0.9375rem; }
 .fil-carte__au-dos { color: var(--stylo); font-style: italic; }
 .fil-carte audio { display: block; width: 100%; }
 
@@ -110,7 +112,7 @@
   gap: 0.2rem 1rem;
   padding-top: 0.2rem;
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
 }
 
 .fil-suite { height: 1px; }
@@ -128,4 +130,22 @@
   .fil-cartes { gap: 1.25rem; }
   .fil-carte { border-radius: 0; border-left: 0; border-right: 0; margin: 0 -1.25rem; }
   .fil-outils { align-items: flex-start; }
+}
+
+/* Refonte, lot 4 : tablette (barre du bas) */
+@media (max-width: 74.99rem) {
+  .fil .tete { max-width: 46rem; }
+  .fil-cartes, .fil-outils { max-width: 46rem; }
+  .fil-genres { gap: 0.6rem; }
+  .fil-genre { min-height: 2.9rem; padding: 0.3rem 1rem; border-width: 1.5px; font-size: 1.0625rem; }
+  .fil-genre__nombre { font-size: 1rem; }
+  .fil-carte__titre a { display: inline-block; padding: 0.3rem 0; }
+  .fil-melanger { min-height: 2.9rem; padding: 0.3rem 1.1rem; font-size: 1.0625rem; }
+  .fil-carte__genre { font-size: 1rem; }
+  .fil-carte__surtitre, .fil-carte__infos, .fil-carte__mention { font-size: 1.0625rem; }
+  .fil-carte__titre { font-size: 1.45rem; }
+  .fil-carte__personnes, .fil-carte__texte { font-size: 1.125rem; }
+  .fil-carte__citation { font-size: 1.2rem; }
+  .fil-carte__liens { font-size: 1.0625rem; gap: 0.2rem 1.4rem; }
+  .fil-carte__liens a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 }

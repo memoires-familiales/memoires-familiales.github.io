@@ -98,9 +98,9 @@ a:hover { color: var(--encre); }
 .icone { display: inline-flex; flex: none; }
 .icone svg { width: 100%; height: 100%; }
 
-.bandeau__outils { display: flex; align-items: center; gap: 0.75rem; }
+.bandeau__outils { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.5rem 0.75rem; min-width: 0; }
 
-.bandeau__liens { display: flex; align-items: center; gap: 0.15rem 0.9rem; font-family: var(--sans); font-size: 0.95rem; }
+.bandeau__liens { display: flex; flex-wrap: wrap; align-items: center; gap: 0.15rem 0.9rem; font-family: var(--sans); font-size: 0.95rem; }
 .bandeau__liens a { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.5rem; color: var(--encre-douce); white-space: nowrap; }
 .bandeau__liens .icone { width: 1.15rem; height: 1.15rem; color: var(--cafe); }
 .bandeau__liens a:hover, .bandeau__liens a[aria-current="page"] { color: var(--encre); text-decoration: underline; }
@@ -347,7 +347,7 @@ html { scroll-padding-top: 7.5rem; }
   background: none;
   color: var(--cafe-fonce);
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   text-decoration: underline;
   text-underline-offset: 0.18em;
   cursor: pointer;
@@ -477,9 +477,45 @@ html.lecture-contraste {
 .lecteur-audio__piste::-moz-range-thumb { width: 1.1rem; height: 1.1rem; border: 3px solid #fff; border-radius: 50%; background: var(--cafe-fonce); }
 .lecteur-audio__temps { flex: none; min-width: 5.2rem; font: 600 1rem/1 var(--sans); font-variant-numeric: tabular-nums; color: var(--encre-douce); text-align: right; }
 @media (max-width: 36rem) {
-  .lecteur-audio { gap: 0.55rem; padding-right: 0.7rem; }
-  .lecteur-audio__temps { min-width: 0; font-size: 0.9rem; }
+  /* en très grand texte, le temps passe sous la barre plutôt que de déborder */
+  .lecteur-audio { flex-wrap: wrap; row-gap: 0.25rem; gap: 0.55rem; padding-right: 0.7rem; border-radius: 1.75rem; }
+  .lecteur-audio__piste { flex: 1 1 3rem; }
+  .lecteur-audio__temps { min-width: 0; margin-left: auto; font-size: 0.95rem; }
 }
 
 /* Nom repris de la fiche de membre dans les formulaires de correction : lisible, non modifiable */
 body input.champ-verrouille, body .correction input[type="text"].champ-verrouille { background: transparent; border-style: dashed; cursor: default; }
+
+/* ---------- Refonte, lot 4 : éléments communs à toutes les pages sur tablette ----------
+   Filtres repliés derrière « Filtres » (assets/js/site.js, blocs [data-filtres-repliables]) et boutons de 50 px. */
+
+.bascule-replis { display: none; }
+
+@media (max-width: 74.99rem) {
+  /* Filtres repliables (assets/js/site.js) */
+  .page [data-filtres-repliables] { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 0.9rem; max-width: none; }
+  .page [data-filtres-repliables] > * { grid-column: 1 / -1; }
+  .page [data-filtres-repliables] > [data-toujours] { grid-column: 1; max-width: none; }
+  .page [data-filtres-repliables] > .bascule-replis { grid-column: 2; }
+  .page [data-filtres-repliables]:not(.ouverts) > :not([data-toujours]):not(.bascule-replis) { display: none; }
+  .bascule-replis {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 3.25rem;
+    padding: 0 1.1rem;
+    border: 1.5px solid var(--cafe-fonce);
+    border-radius: 0.7rem;
+    background: var(--carton);
+    color: var(--cafe-fonce);
+    font: 600 1.0625rem/1 var(--sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .bascule-replis[aria-expanded="true"] { background: var(--cafe-fonce); color: var(--carton); }
+  .bascule-replis svg { width: 1.35rem; height: 1.35rem; }
+
+  main .bouton { display: inline-flex; align-items: center; justify-content: center; min-height: 3.1rem; padding: 0.45rem 1.2rem; border-radius: 0.7rem; font-size: 1.0625rem; }
+  .lien-effacer { min-height: 2.75rem; font-size: 1.0625rem; }
+  .pied { font-size: 1.0625rem; }
+}

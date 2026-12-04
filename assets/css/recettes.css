@@ -8,7 +8,7 @@
 }
 .filtres-recettes label {
   display: grid; min-width: 0; gap: 0.35rem;
-  font: 600 0.85rem/1.5 var(--sans);
+  font: 600 0.9375rem/1.5 var(--sans);
 }
 .filtres-recettes input, .filtres-recettes select {
   width: 100%; min-width: 0; padding: 0.55rem 0.7rem;
@@ -16,7 +16,7 @@
   background: var(--carton); color: var(--encre); font: 1rem var(--sans);
 }
 .recettes__compte, .recette__meta {
-  margin: 0.7rem 0; font: 0.85rem/1.45 var(--sans); color: var(--cafe-fonce);
+  margin: 0.7rem 0; font: 0.9375rem/1.45 var(--sans); color: var(--cafe-fonce);
 }
 .categorie-recettes { margin-block: 1.65rem; }
 .categorie-recettes h2 {
@@ -45,18 +45,31 @@
   border-radius: 0.5rem;
   background: var(--papier);
   color: var(--encre);
-  font: 0.92rem/1.35 var(--sans);
+  font: 0.9375rem/1.35 var(--sans);
 }
 .recette__contenu { padding: 0.85rem 1rem 1rem; border-top: 1px solid var(--filet); }
 .recette__contenu h3 { margin: 0.65rem 0 0.25rem; font-size: 1.1rem; }
 .recette__contenu ul, .recette__contenu ol { margin: 0; padding-inline-start: 1.4rem; }
 .recette__contenu li + li { margin-top: 0.35rem; }
 .recette__contenu p { margin: 0.65rem 0 0; }
-.recette__origine { color: var(--cafe-fonce); font: 0.85rem/1.55 var(--sans); }
+.recette__origine { color: var(--cafe-fonce); font: 0.9375rem/1.55 var(--sans); }
 
 @media (max-width: 55rem) {
   .filtres-recettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 40rem) {
   .grille-recettes, .filtres-recettes { grid-template-columns: 1fr; }
+}
+
+/* Refonte, lot 4 : tablette (barre du bas) */
+@media (max-width: 74.99rem) {
+  .filtres-recettes { padding: 1rem; border-radius: 0.8rem; border: 1px solid var(--filet); }
+  .filtres-recettes label { font-size: 1.0625rem; }
+  .filtres-recettes input, .filtres-recettes select { min-height: 3.25rem; padding: 0.5rem 0.9rem; border-width: 1.5px; border-radius: 0.7rem; font-size: 1.125rem; }
+  .recettes__compte, .recette__meta { font-size: 1.0625rem; }
+  .recette summary { min-height: 4.5rem; padding: 1rem; }
+  .recette__titre { font-size: 1.35rem; }
+  .recette__personne { font-size: 1.0625rem; }
+  .recette__contenu { font-size: 1.125rem; }
+  .recette__origine { font-size: 1.0625rem; }
 }

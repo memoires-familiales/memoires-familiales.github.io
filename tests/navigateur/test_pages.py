@@ -249,6 +249,43 @@ def controler_mise_en_page_lecture(navigateur, base):
     contexte.close()
 
 
+def controler_filtres_replies(navigateur, base):
+    """Refonte, lot 4 : sur tablette, la recherche reste visible et les autres filtres se déplient avec
+    « Filtres » ; sur ordinateur, tout est affiché. Voix et recettes (exemples)."""
+    for chemin, liste in (("voix/index.html", "#type-voix"), ("recettes/index.html", "#type-recettes")):
+        contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+        page, erreurs, _ = ouvrir(contexte, base + chemin, attente=900)
+        if not page.locator("[data-filtres-repliables]").is_visible():   # rubrique sans exemples (recettes)
+            page.close()
+            contexte.close()
+            continue
+        bouton = page.locator(".bascule-replis")
+        verifier(bouton.count() == 1 and bouton.is_visible(), f"[filtres tablette] {chemin} : bouton « Filtres » absent")
+        champ = page.locator("[data-filtres-repliables] input[type=search]")
+        verifier(champ.is_visible(), f"[filtres tablette] {chemin} : la recherche doit rester visible")
+        verifier(not page.locator(liste).is_visible(), f"[filtres tablette] {chemin} : les listes doivent être repliées")
+        if bouton.count():
+            hauteur = bouton.bounding_box()["height"]
+            verifier(hauteur >= 48, f"[filtres tablette] {chemin} : bouton « Filtres » trop petit ({hauteur} px)")
+            bouton.click()
+            verifier(page.locator(liste).is_visible() and bouton.get_attribute("aria-expanded") == "true",
+                     f"[filtres tablette] {chemin} : « Filtres » doit déplier les listes")
+            if page.locator(liste + " option").count() > 1:
+                page.select_option(liste, index=1)
+                page.wait_for_timeout(200)
+                verifier("Filtres (1)" in bouton.inner_text(), f"[filtres tablette] {chemin} : le bouton doit compter le filtre choisi")
+        verifier(debordement(page) <= 0, f"[filtres tablette] {chemin} : la page déborde")
+        verifier(not erreurs, f"[filtres tablette] {chemin} : erreurs JavaScript {erreurs}")
+        page.close()
+        contexte.close()
+        contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+        page, _, _ = ouvrir(contexte, base + chemin, attente=600)
+        verifier(page.locator(liste).is_visible() and not page.locator(".bascule-replis").is_visible(),
+                 f"[filtres ordinateur] {chemin} : toutes les listes affichées, sans bouton « Filtres »")
+        page.close()
+        contexte.close()
+
+
 def controler_navigation(navigateur, base, mode):
     """Barre du bas et panneau « Tout le site » sur tablette, menu complet et outils sur ordinateur."""
     barre_attendue = ["Accueil", "Photos de famille", "Films de famille", "Tout le site"] if mode == "public" \
@@ -431,6 +468,7 @@ def main():
         controler_accueil(navigateur, site.as_uri() + "/", "exemples")
         controler_lecteur_audio(navigateur, site.as_uri() + "/")
         controler_albums(navigateur, site.as_uri() + "/")
+        controler_filtres_replies(navigateur, site.as_uri() + "/")
         with serveur(espace) as base:
             print("Espace famille sans données…")
             controler_pages(navigateur, base, "espace")

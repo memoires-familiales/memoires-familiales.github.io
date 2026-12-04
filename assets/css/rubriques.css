@@ -15,7 +15,7 @@
   background: var(--carton);
   color: var(--encre-douce);
   font-family: var(--sans);
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   line-height: 1.5;
   white-space: nowrap;
 }
@@ -38,7 +38,7 @@
 .champ-recherche { display: grid; gap: 0.35rem; max-width: 30rem; }
 .champ-recherche label, .formulaire label > span, .formulaire legend {
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -161,7 +161,7 @@
   cursor: pointer;
 }
 
-.liste-personnes button small { display: block; font-family: var(--sans); font-size: 0.78rem; color: var(--encre-douce); }
+.liste-personnes button small { display: block; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .liste-personnes button:hover { color: var(--cafe-fonce); }
 .liste-personnes button[aria-current="true"] { color: var(--cafe-fonce); font-style: italic; }
 
@@ -187,7 +187,7 @@
   flex-basis: 100%;
   text-align: center;
   font-family: var(--sans);
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -206,24 +206,24 @@
   cursor: pointer;
 }
 
-.carte-personne small { display: block; margin-top: 0.2rem; font-family: var(--sans); font-size: 0.78rem; color: var(--encre-douce); }
+.carte-personne small { display: block; margin-top: 0.2rem; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .carte-personne:hover { border-color: var(--cafe-fonce); }
 .carte-personne--centre { border: 2px solid var(--cafe-fonce); cursor: default; font-size: 1.1rem; }
 .carte-personne--vide { border-style: dashed; color: var(--encre-douce); cursor: default; font-style: italic; }
-.lien-union { align-self: center; font-family: var(--sans); font-size: 0.8rem; color: var(--encre-douce); }
+.lien-union { align-self: center; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 
 .fiche-personne { margin-top: 1.8rem; max-width: 40rem; }
 .fiche-personne h2 { margin: 0; font-size: 1.7rem; font-weight: normal; line-height: 1.2; }
 .fiche-personne .sous-nom { margin: 0.2rem 0 0; font-style: italic; color: var(--encre-douce); }
 .fiche-personne dl { margin: 1.2rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.2rem; }
-.fiche-personne dt { font-family: var(--sans); font-size: 0.82rem; color: var(--encre-douce); padding-top: 0.2rem; }
-.fiche-personne dd { margin: 0; }
+.fiche-personne dt { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); padding-top: 0.2rem; }
+.fiche-personne dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------- La voix ---------- */
 
 .groupe-chapitre { margin-top: 2.2rem; }
 .groupe-chapitre > h2 { margin: 0 0 0.8rem; font-size: 1.3rem; font-weight: normal; }
-.groupe-chapitre > h2 small { display: block; font-family: var(--sans); font-size: 0.8rem; color: var(--encre-douce); }
+.groupe-chapitre > h2 small { display: block; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 
 .extrait {
   display: grid;
@@ -237,7 +237,7 @@
 }
 
 .extrait h3 { margin: 0; font-size: 1.2rem; font-weight: normal; }
-.extrait .meta { font-family: var(--sans); font-size: 0.82rem; color: var(--encre-douce); }
+.extrait .meta { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .extrait p { margin: 0; line-height: 1.6; }
 .extrait audio { width: 100%; }
 
@@ -249,7 +249,7 @@
   border: 1px dashed var(--cafe);
   border-radius: 999px;
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -262,7 +262,7 @@
   border-bottom: 0.38rem solid transparent;
 }
 
-.extrait details summary { cursor: pointer; font-family: var(--sans); font-size: 0.88rem; color: var(--cafe-fonce); }
+.extrait details summary { cursor: pointer; font-family: var(--sans); font-size: 0.9375rem; color: var(--cafe-fonce); }
 .transcription {
   margin: 0.7rem 0 0;
   padding-left: 1rem;
@@ -277,7 +277,7 @@
 .filtres-voix { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1.2fr); gap: 0.8rem 1rem; max-width: 52rem; align-items: end; }
 .filtres-voix .champ { display: grid; gap: 0.35rem; }
 .filtres-voix .champ-recherche { max-width: none; }
-.filtres-voix label { font-family: var(--sans); font-size: 0.85rem; color: var(--encre-douce); }
+.filtres-voix label { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .filtres-voix select {
   width: 100%;
   padding: 0.55rem 0.6rem;
@@ -286,7 +286,7 @@
   background: var(--carton);
   color: var(--encre);
   font-family: var(--sans);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 .filtres-voix select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35); }
 @media (max-width: 46rem) { .filtres-voix { grid-template-columns: 1fr 1fr; } .filtres-voix .champ-recherche { grid-column: 1 / -1; } }
@@ -304,10 +304,10 @@
   border-left: 3px solid var(--stylo);
   background: rgba(52, 80, 110, 0.06);
 }
-.divergence strong { font-family: var(--sans); font-size: 0.82rem; font-weight: 600; color: var(--stylo); }
+.divergence strong { font-family: var(--sans); font-size: 0.9375rem; font-weight: 600; color: var(--stylo); }
 .divergence p { font-size: 0.95rem; }
 .extrait .note-extrait { font-style: italic; }
-.details-origine dl.origine { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.9rem; margin: 0.6rem 0 0.4rem; font-family: var(--sans); font-size: 0.84rem; }
+.details-origine dl.origine { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.9rem; margin: 0.6rem 0 0.4rem; font-family: var(--sans); font-size: 0.9375rem; }
 .details-origine dt { color: var(--encre-douce); }
 .details-origine dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 34rem) { .details-origine dl.origine { grid-template-columns: 1fr; } .details-origine dd { margin-bottom: 0.4rem; } }
@@ -324,10 +324,11 @@
   background: var(--carton);
   color: var(--encre);
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 
+.choix-type button { min-height: 2.3rem; }
 .choix-type button[aria-pressed="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--carton); }
 
 .grille-documents {
@@ -360,9 +361,9 @@
 .document__visuel img { width: 100%; height: 100%; object-fit: cover; }
 .document__texte { padding: 0.9rem 1rem 1.1rem; }
 .document h3 { margin: 0.35rem 0 0; font-size: 1.1rem; font-weight: normal; line-height: 1.3; }
-.document .meta { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 0.82rem; color: var(--encre-douce); }
+.document .meta { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .document details { margin-top: 0.6rem; }
-.document summary { cursor: pointer; font-family: var(--sans); font-size: 0.85rem; color: var(--cafe-fonce); }
+.document summary { cursor: pointer; font-family: var(--sans); font-size: 0.9375rem; color: var(--cafe-fonce); }
 .document details p { margin: 0.5rem 0 0; font-size: 0.98rem; line-height: 1.55; }
 
 /* ---------- Les films ---------- */
@@ -401,15 +402,15 @@
   left: 0.7rem;
   bottom: 0.6rem;
   font-family: var(--sans);
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
 }
 
 .film h2 { margin: 0; font-size: 1.4rem; font-weight: normal; }
-.film .meta { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 0.85rem; color: var(--encre-douce); }
+.film .meta { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .film p { margin: 0.7rem 0 0; }
 .sequences { margin: 0.9rem 0 0; padding: 0; list-style: none; }
 .sequences li { display: flex; align-items: baseline; gap: 0.8rem; padding: 0.35rem 0; border-bottom: 1px dotted var(--filet); }
-.sequences time { min-width: 3rem; font-family: var(--sans); font-size: 0.85rem; color: var(--encre-douce); }
+.sequences time { min-width: 3rem; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 
 /* ---------- Participer ---------- */
 
@@ -435,7 +436,7 @@
 .types-contribution label:has(input:checked) { border-color: var(--cafe-fonce); box-shadow: inset 0 0 0 1px var(--cafe-fonce); }
 .types-contribution input { margin-top: 0.3rem; accent-color: var(--cafe-fonce); }
 .types-contribution strong { display: block; font-weight: normal; font-size: 1.02rem; }
-.types-contribution small { display: block; font-size: 0.9rem; color: var(--encre-douce); line-height: 1.4; }
+.types-contribution small { display: block; font-size: 0.9375rem; color: var(--encre-douce); line-height: 1.4; }
 
 .message-pret {
   max-width: 38rem;
@@ -458,12 +459,12 @@
   white-space: pre-wrap;
 }
 
-.confirmation { margin: 0.6rem 0 0; font-family: var(--sans); font-size: 0.88rem; color: var(--stylo); }
+.confirmation { margin: 0.6rem 0 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--stylo); }
 
 .pot-de-miel { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
 
-.etiquette-champ { display: block; margin-bottom: 0.45rem; font-family: var(--sans); font-size: 0.85rem; color: var(--encre-douce); }
-.pieces-jointes .discret { margin: 0.5rem 0 0; font-size: 0.92rem; }
+.etiquette-champ { display: block; margin-bottom: 0.45rem; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
+.pieces-jointes .discret { margin: 0.5rem 0 0; font-size: 0.9375rem; }
 .pieces-jointes .bouton { display: inline-block; }
 .visuellement-cache:focus-visible + label { outline: 2px solid var(--stylo); outline-offset: 3px; }
 
@@ -478,12 +479,12 @@
   font-size: 0.98rem;
 }
 .liste-fichiers .nom-fichier { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
-.liste-fichiers .poids-fichier { font-family: var(--sans); font-size: 0.82rem; color: var(--encre-douce); }
-.liste-fichiers .total-fichiers { border-bottom: 0; font-family: var(--sans); font-size: 0.85rem; color: var(--encre-douce); }
+.liste-fichiers .poids-fichier { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
+.liste-fichiers .total-fichiers { border-bottom: 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .liste-fichiers .total-fichiers.trop { color: #8a2e1e; }
 
 .coordonnees { display: grid; gap: 0.9rem; }
-.coordonnees .discret { margin: -0.3rem 0 0; font-size: 0.92rem; }
+.coordonnees .discret { margin: -0.3rem 0 0; font-size: 0.9375rem; }
 .deux-colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.9rem; }
 .formulaire input[type="email"], .formulaire input[type="tel"] {
   width: 100%;
@@ -508,12 +509,12 @@
   background: var(--carton);
   color: #8a2e1e;
   font-family: var(--sans);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
 }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.2rem; }
 .bouton:disabled { opacity: 0.6; cursor: progress; }
-.note-envoi { margin: -0.4rem 0 0; font-size: 0.9rem; }
+.note-envoi { margin: -0.4rem 0 0; font-size: 0.9375rem; }
 
 .merci { max-width: 36rem; padding: 1rem 0 0; }
 .merci p { margin: 0 0 1rem; }
@@ -522,18 +523,18 @@
 /* ---------- Petits écrans ---------- */
 
 @media (max-width: 52rem) {
-  .arbre-grille { grid-template-columns: 1fr; gap: 1.2rem; }
+  .arbre-grille { grid-template-columns: minmax(0, 1fr); gap: 1.2rem; }
   .index-personnes { position: static; }
   .index-personnes summary {
     display: list-item;
     cursor: pointer;
     font-family: var(--sans);
-    font-size: 0.92rem;
+    font-size: 0.9375rem;
     color: var(--cafe-fonce);
   }
   .liste-personnes { max-height: 50vh; }
   .film { grid-template-columns: 1fr; gap: 1rem; }
-  .fiche-personne dl { grid-template-columns: 1fr; gap: 0.15rem; }
+  .fiche-personne dl { grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
   .fiche-personne dd { margin-bottom: 0.6rem; }
   .famille { padding: 1.2rem 0.6rem; }
   .carte-personne { min-width: 8rem; }
@@ -553,7 +554,7 @@
 .demande-acces .texte-demande p { margin: 0 0 0.8rem; }
 .formulaire .case-engagement { display: grid; grid-template-columns: auto 1fr; gap: 0.6rem; align-items: start; font-family: var(--sans); font-size: 0.95rem; }
 .case-engagement input { width: 1.15rem; height: 1.15rem; margin-top: 0.15rem; accent-color: var(--cafe-fonce); }
-.donnees-personnelles { margin: 1rem 0; font-family: var(--sans); font-size: 0.9rem; color: var(--encre-douce); }
+.donnees-personnelles { margin: 1rem 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .donnees-personnelles summary { cursor: pointer; color: var(--cafe-fonce); }
 .donnees-personnelles p { margin: 0.5rem 0 0; }
 .demande-acces .merci h2 { margin-top: 0; }
@@ -573,13 +574,13 @@
 
 /* Fiche d'un film, sur le modèle de celle d'une photo */
 .film__fiche { margin: 1rem 0 0; }
-.film__fiche dt { margin-top: 0.9rem; font-family: var(--sans); font-size: 0.8rem; color: var(--encre-douce); }
+.film__fiche dt { margin-top: 0.9rem; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .film__fiche dd { margin: 0.2rem 0 0; line-height: 1.55; }
 .film__fiche dd.a-completer { font-style: italic; color: var(--encre-douce); }
 .film__fiche .personnes { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.15rem; }
 .film__fiche a.lien-filtre { text-decoration: none; display: inline-block; }
 .film__fiche .inconnus { display: block; margin-top: 0.35rem; color: var(--encre-douce); font-size: 0.95rem; }
-.film__intertitre { margin: 1.3rem 0 0; font-family: var(--sans); font-size: 0.8rem; font-weight: normal; color: var(--encre-douce); }
+.film__intertitre { margin: 1.3rem 0 0; font-family: var(--sans); font-size: 0.9375rem; font-weight: normal; color: var(--encre-douce); }
 .film__intertitre + .sequences { margin-top: 0.3rem; }
 .film__corrections { margin-top: 1.2rem; }
 
@@ -711,7 +712,7 @@
   padding: 0 0.35em;
   border-left: 1px solid var(--cafe);
   font-family: var(--sans);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   font-style: normal;
   line-height: 1.2;
   text-indent: 0;
@@ -809,6 +810,8 @@
   .lecture-suite { grid-template-columns: minmax(0, 1fr); }
   .lecture-suite__suivant, .lecture-suite__fin { grid-column: 1; }
   .lecture__texte { font-size: 1.2rem; }
+  .lecture__voix .lecteur-audio__jouer { width: 3.25rem; height: 3.25rem; }
+  .lecture__voix .lecteur-audio__temps { font-size: 0.95rem; }
 }
 
 /* Ordinateur : trois colonnes */
@@ -871,4 +874,78 @@
   .lecture-acces form { font-size: 1.1rem; gap: 0.6rem; }
   .lecture-acces input { width: 5.5rem; min-height: 3.2rem; font-size: 1.1rem; border-radius: 0.7rem; border-width: 1.5px; }
   .lecture-acces form button { min-height: 3.2rem; padding: 0 1.1rem; border-radius: 0.7rem; border-width: 1.5px; font-weight: 600; }
+}
+
+/* ---------- Refonte, lot 4 : les autres pages sur tablette (barre du bas) ----------
+   Mêmes règles que l'accueil, les photos et la lecture : textes d'au moins 17 px, champs et boutons
+   de 52 px, filtres repliés derrière « Filtres » (la recherche reste visible), contenu d'abord. */
+
+@media (max-width: 74.99rem) {
+  /* Champs, étiquettes, boutons */
+  .champ-recherche { max-width: 36rem; min-width: 0; }
+  .champ-recherche input { min-width: 0; }
+  .champ-recherche label, .formulaire label > span, .formulaire legend, .etiquette-champ, .filtres-voix label { font-size: 1.0625rem; }
+  .champ-recherche input, .formulaire input[type="text"], .formulaire input[type="email"], .formulaire input[type="tel"],
+  .formulaire select, .filtres-voix select {
+    min-height: 3.25rem;
+    padding: 0.5rem 0.9rem;
+    border: 1.5px solid var(--filet);
+    border-radius: 0.7rem;
+    font-size: 1.125rem;
+  }
+  .formulaire textarea { padding: 0.75rem 0.9rem; border: 1.5px solid var(--filet); border-radius: 0.7rem; font-size: 1.125rem; }
+  .discret { font-size: 1.0625rem; }
+  .etiquette { max-width: 100%; font-size: 1rem; white-space: normal; }
+  .lien-filtre { min-height: 2.75rem; display: inline-flex; align-items: center; font-size: 1.0625rem; }
+
+  /* La voix */
+  .groupe-chapitre > h2 small { font-size: 1rem; }
+  .extrait .meta { font-size: 1rem; }
+  .extrait details summary, .document summary { display: flex; align-items: center; min-height: 2.75rem; font-size: 1.0625rem; list-style: none; }
+  /* (en flex, le petit triangle du navigateur disparaît : on le redessine) */
+  .extrait details summary::-webkit-details-marker, .document summary::-webkit-details-marker, .index-personnes summary::-webkit-details-marker { display: none; }
+  .extrait details summary::before, .document summary::before, .index-personnes summary::before {
+    content: "";
+    flex: none;
+    margin-right: 0.6em;
+    border-left: 0.5em solid currentColor;
+    border-block: 0.32em solid transparent;
+    transition: transform 0.15s;
+  }
+  .extrait details[open] > summary::before, .document details[open] > summary::before, .document[open] > summary::before,
+  .index-personnes[open] > summary::before { transform: rotate(90deg); }
+  .formulaire { max-width: 46rem; }
+  .extrait .lecteur-audio { max-width: none; }
+  .liens-croises { font-size: 1.0625rem; }
+
+  /* Archives */
+  .choix-type { gap: 0.6rem; }
+  .choix-type button { min-height: 2.9rem; padding: 0.3rem 1.1rem; border-width: 1.5px; font-size: 1.0625rem; }
+  .document .meta, .document .liens-document { font-size: 1.0625rem; }
+
+  /* Arbre */
+  .index-personnes summary { display: flex; align-items: center; min-height: 3rem; font-size: 1.0625rem; list-style: none; }
+  .liste-personnes button { min-height: 3rem; padding: 0.6rem 0.3rem; font-size: 1.125rem; }
+  .liste-personnes button small { font-size: 1rem; }
+  .rang__titre, .lien-union { font-size: 1rem; }
+  .carte-personne { min-height: 3.5rem; padding: 0.7rem 0.9rem; font-size: 1.125rem; }
+  .carte-personne small { font-size: 1rem; }
+  .carte-personne--centre { font-size: 1.2rem; }
+  .fiche-personne dt { font-size: 1.0625rem; }
+  .fiche-personne dd { font-size: 1.125rem; }
+
+  /* Films */
+  .film__fiche dt, .film__intertitre, .film .meta { font-size: 1.0625rem; }
+  .film__fiche dd { font-size: 1.125rem; }
+  .sequences li { padding: 0.6rem 0; }
+  .sequences time { font-size: 1.0625rem; }
+
+  /* Participer */
+  .types-contribution { gap: 0.8rem; }
+  .types-contribution label { gap: 0.8rem; padding: 1rem 1.1rem; border-width: 1.5px; border-radius: 0.8rem; }
+  .types-contribution input { flex: none; width: 1.5rem; height: 1.5rem; margin-top: 0.05rem; }
+  .types-contribution strong { font-size: 1.2rem; }
+  .types-contribution small { font-size: 1.0625rem; }
+  .liste-fichiers li { font-size: 1.0625rem; }
+  .liste-fichiers .poids-fichier, .liste-fichiers .total-fichiers, .pieces-jointes .discret, .coordonnees .discret, .confirmation { font-size: 1.0625rem; }
 }

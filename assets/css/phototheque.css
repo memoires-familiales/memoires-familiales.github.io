@@ -15,7 +15,7 @@
 .recherche label,
 .champ > span {
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -31,7 +31,7 @@
   font-size: 1rem;
 }
 
-.champ select { font-family: var(--sans); font-size: 0.92rem; }
+.champ select { font-family: var(--sans); font-size: 0.9375rem; }
 
 .recherche input:focus,
 .champ select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35); }
@@ -58,7 +58,7 @@
   background: transparent;
   color: var(--encre-douce);
   font-family: var(--sans);
-  font-size: 0.78rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 
@@ -98,7 +98,7 @@
   align-items: center;
   grid-column: 1 / -1;
   font-family: var(--sans);
-  font-size: 0.92rem;
+  font-size: 0.9375rem;
   color: var(--encre);
   cursor: pointer;
 }
@@ -120,7 +120,7 @@
   background: var(--carton);
   color: var(--encre);
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 
@@ -135,7 +135,7 @@
 .compte {
   margin: 1.3rem 0 0.9rem;
   font-family: var(--sans);
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -185,7 +185,7 @@
   border: 1px dashed var(--cafe);
   color: var(--encre-douce);
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   background: var(--carton);
 }
 
@@ -205,7 +205,7 @@
 .legende-v .v-lieu {
   display: block;
   color: var(--encre-douce);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
 }
 
 .legende-v .v-incertaine { font-style: italic; color: var(--encre-douce); }
@@ -239,7 +239,7 @@
   padding: 0.6rem 0.8rem 0.6rem 1.2rem;
   border-bottom: 1px solid var(--filet);
   font-family: var(--sans);
-  font-size: 0.85rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -261,7 +261,7 @@
 
 .fiche__nav button:hover:not(:disabled) { border-color: var(--encre); }
 .fiche__nav button:disabled { opacity: 0.4; cursor: default; }
-.fiche__nav .fiche__fermer { font-size: 0.88rem; }
+.fiche__nav .fiche__fermer { font-size: 0.9375rem; }
 
 .fiche__corps {
   display: grid;
@@ -301,7 +301,7 @@
   display: block;
   margin-top: 0.2rem;
   font-family: var(--sans);
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -313,7 +313,7 @@
 .fiche dt {
   margin-top: 1.05rem;
   font-family: var(--sans);
-  font-size: 0.8rem;
+  font-size: 0.9375rem;
   color: var(--encre-douce);
 }
 
@@ -340,7 +340,7 @@
 /* le bleu du stylo qui a écrit au dos des photos */
 .fiche .au-dos { color: var(--stylo); font-style: italic; }
 
-.fiche .technique { font-family: var(--sans); font-size: 0.82rem; color: var(--encre-douce); word-break: break-word; }
+.fiche .technique { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); word-break: break-word; }
 
 /* ---------- Petits écrans ---------- */
 
@@ -355,7 +355,7 @@
     background: var(--carton);
     color: var(--cafe-fonce);
     font-family: var(--sans);
-    font-size: 0.92rem;
+    font-size: 0.9375rem;
     cursor: pointer;
   }
 
@@ -412,7 +412,7 @@
   background: var(--carton);
   color: var(--encre);
   font-family: var(--sans);
-  font-size: 0.88rem;
+  font-size: 0.9375rem;
   cursor: pointer;
 }
 
@@ -422,13 +422,13 @@
 .correction__photo img { width: 5.5rem; height: auto; border: 4px solid var(--carton); box-shadow: 0 1px 3px rgba(40, 31, 23, 0.25); }
 .correction__photo p { margin: 0; }
 
-.correction .petit { font-family: var(--sans); font-size: 0.86rem; color: var(--encre-douce); }
+.correction .petit { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 
 .correction__ligne { padding: 0.85rem 0; border-top: 1px solid var(--filet); }
 .correction__tete { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
-.correction__titre { display: block; font-family: var(--sans); font-size: 0.86rem; color: var(--encre-douce); }
+.correction__titre { display: block; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .correction__actuel { display: block; margin-top: 0.15rem; }
-.correction__tete .bouton { flex: none; padding: 0.35rem 0.8rem; font-size: 0.88rem; }
+.correction__tete .bouton { flex: none; padding: 0.35rem 0.8rem; font-size: 0.9375rem; }
 .correction__saisie { margin-top: 0.6rem; }
 
 .correction input[type="text"],
@@ -443,7 +443,7 @@
   font: inherit;
   font-size: 1rem;
 }
-.correction select { font-family: var(--sans); font-size: 0.92rem; }
+.correction select { font-family: var(--sans); font-size: 0.9375rem; }
 .correction textarea { resize: vertical; margin-top: 0.4rem; }
 .correction input:focus,
 .correction textarea:focus,
@@ -474,7 +474,7 @@
   padding: 0.45rem 0.7rem;
   cursor: pointer;
 }
-.suggestions li small { flex: none; font-family: var(--sans); font-size: 0.78rem; color: var(--encre-douce); }
+.suggestions li small { flex: none; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .suggestions li[aria-selected="true"],
 .suggestions li:hover { background: var(--papier); }
 .suggestions li.nouveau span { font-style: italic; }
@@ -494,7 +494,7 @@
 .puce-personne:hover { border-color: var(--cafe-fonce); }
 .puce-personne[aria-pressed="true"] { border-color: var(--stylo); text-decoration: line-through; text-decoration-color: var(--stylo); }
 .correction__remplacement { display: grid; gap: 0.45rem; margin: 0.45rem 0 0.3rem 1rem; padding-left: 0.8rem; border-left: 2px solid var(--stylo); }
-.correction__remplacement .case { grid-column: auto; font-size: 0.86rem; }
+.correction__remplacement .case { grid-column: auto; font-size: 0.9375rem; }
 
 .correction__ajouts { display: grid; gap: 0.6rem; margin-top: 0.6rem; }
 .ajout-personne { display: grid; grid-template-columns: 1fr 1fr auto; gap: 0.45rem; align-items: start; }
@@ -505,17 +505,17 @@
   background: none;
   color: var(--cafe-fonce);
   font-family: var(--sans);
-  font-size: 0.86rem;
+  font-size: 0.9375rem;
   text-decoration: underline;
   cursor: pointer;
 }
 .correction__pied-personnes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; margin-top: 0.7rem; }
-.correction__pied-personnes .bouton { padding: 0.35rem 0.8rem; font-size: 0.88rem; }
+.correction__pied-personnes .bouton { padding: 0.35rem 0.8rem; font-size: 0.9375rem; }
 
 .correction__envoi { display: grid; gap: 0.35rem; padding-top: 0.9rem; border-top: 1px solid var(--filet); }
 .correction__envoi label { margin-top: 0.35rem; }
 .correction__boutons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
-.correction__erreur { margin: 0.5rem 0 0; color: #8a2f1d; font-family: var(--sans); font-size: 0.9rem; }
+.correction__erreur { margin: 0.5rem 0 0; color: #8a2f1d; font-family: var(--sans); font-size: 0.9375rem; }
 .correction__copie { display: grid; gap: 0.45rem; margin-top: 1.2rem; text-align: left; }
 .correction__classique { display: inline; margin: 0; }
 .correction__copie summary { cursor: pointer; margin-top: 0.3rem; }
@@ -536,24 +536,24 @@
 .propositions { list-style: none; margin: 0.2rem 0 0.5rem; padding: 0; display: grid; gap: 0.7rem; }
 .proposition { padding: 0.6rem 0.75rem; border: 1px solid var(--filet); border-radius: 3px; background: var(--carton); }
 .proposition--douteuse { border-left: 3px solid var(--stylo); }
-.proposition__tete { margin: 0 0 0.3rem; font-family: var(--sans); font-size: 0.84rem; color: var(--encre-douce); }
+.proposition__tete { margin: 0 0 0.3rem; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .proposition__doute { color: var(--stylo); }
 .proposition__lignes { margin: 0 0 0.5rem; padding-left: 1.1rem; }
 .proposition__lignes li { margin: 0.1rem 0; }
 .proposition__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem 0.6rem; }
-.proposition__actions .lien-filtre { font-family: var(--sans); font-size: 0.84rem; }
-.proposition .etiquette { font-family: var(--sans); font-size: 0.78rem; padding: 0.05rem 0.45rem; border: 1px solid var(--filet); border-radius: 999px; }
-.fiche .petit, .page-corrections .petit { font-family: var(--sans); font-size: 0.84rem; color: var(--encre-douce); }
+.proposition__actions .lien-filtre { font-family: var(--sans); font-size: 0.9375rem; }
+.proposition .etiquette { font-family: var(--sans); font-size: 0.9375rem; padding: 0.05rem 0.45rem; border: 1px solid var(--filet); border-radius: 999px; }
+.fiche .petit, .page-corrections .petit { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .outils-corrections { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin: 1rem 0; }
 .outils-corrections select { padding: 0.45rem 0.6rem; border: 1px solid var(--filet); border-radius: 3px; background: var(--carton); font-family: var(--sans); }
-.proposition__photo { margin: 0 0 0.25rem; font-family: var(--sans); font-size: 0.88rem; }
+.proposition__photo { margin: 0 0 0.25rem; font-family: var(--sans); font-size: 0.9375rem; }
 .page-corrections .propositions { max-width: var(--mesure); }
-.proposition__actions select { padding: 0.2rem 0.4rem; border: 1px solid var(--filet); border-radius: 3px; background: var(--papier); font-family: var(--sans); font-size: 0.84rem; }
+.proposition__actions select { padding: 0.2rem 0.4rem; border: 1px solid var(--filet); border-radius: 3px; background: var(--papier); font-family: var(--sans); font-size: 0.9375rem; }
 
 /* Statut d'une proposition, et suivi de ses propres propositions (participer/corrections.html#miennes) */
 .proposition .etiquette[data-statut="confirmée"], .proposition .etiquette[data-statut="appliquée"] { border-color: var(--cafe); color: var(--cafe-fonce); }
 .proposition .etiquette[data-statut="rejetée"] { border-style: dashed; color: var(--encre-douce); }
-.proposition__suivi { margin: 0.5rem 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--filet); background: var(--papier); font-family: var(--sans); font-size: 0.9rem; }
+.proposition__suivi { margin: 0.5rem 0; padding: 0.5rem 0.7rem; border-left: 3px solid var(--filet); background: var(--papier); font-family: var(--sans); font-size: 0.9375rem; }
 .proposition__suivi p { margin: 0; }
 .proposition__suivi p + p, .proposition__suivi ul { margin-top: 0.35rem; }
 .proposition__suivi[data-statut="confirmée"], .proposition__suivi[data-statut="appliquée"] { border-left-color: var(--cafe); }

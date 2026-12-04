@@ -74,7 +74,8 @@
     lieu: '<path d="M12 20.5s-6-5.6-6-10.5a6 6 0 0 1 12 0c0 4.9-6 10.5-6 10.5Z"/><circle cx="12" cy="10" r="2.2"/>',
     visage: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5"/>',
     lecture: '<path d="M8 5.5v13l10.5-6.5z"/>',
-    pause: '<path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/>'
+    pause: '<path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/>',
+    filtres: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
   };
 
   function icone(id) {
@@ -481,6 +482,40 @@
     Array.prototype.forEach.call(document.querySelectorAll("audio, video"), function (m) { if (m !== e.target && !m.paused) m.pause(); });
   }, true);
 
+  // Filtres repliés sur tablette et téléphone (refonte, lot 4). Dans un bloc [data-filtres-repliables],
+  // le champ marqué [data-toujours] (la recherche) reste visible ; les listes s'ouvrent avec le bouton
+  // « Filtres », qui dit combien sont choisies. Sur ordinateur, tout reste affiché et le bouton est masqué.
+  function replierFiltres() {
+   Array.prototype.forEach.call(document.querySelectorAll("[data-filtres-repliables]:not([data-replis-prets])"), function (boite, i) {
+    boite.setAttribute("data-replis-prets", "");
+    if (!boite.id) boite.id = "filtres-repliables-" + i;
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "bascule-replis";
+    bouton.setAttribute("aria-expanded", "false");
+    bouton.setAttribute("aria-controls", boite.id);
+    var garde = boite.querySelector(":scope > [data-toujours]");
+    if (garde) garde.insertAdjacentElement("afterend", bouton);
+    else boite.insertBefore(bouton, boite.firstChild);
+    function compter() {
+      var n = Array.prototype.filter.call(boite.querySelectorAll("select"), function (choix) {
+        return !choix.closest("[data-toujours]") && choix.selectedIndex > 0;
+      }).length;
+      var texte = document.createElement("span");
+      texte.textContent = n ? "Filtres (" + n + ")" : "Filtres";
+      bouton.replaceChildren(icone("filtres"), texte);
+    }
+    bouton.addEventListener("click", function () {
+      var ouvrir = bouton.getAttribute("aria-expanded") !== "true";
+      bouton.setAttribute("aria-expanded", String(ouvrir));
+      boite.classList.toggle("ouverts", ouvrir);
+    });
+    boite.addEventListener("change", compter);
+    compter();
+    setTimeout(compter, 800);   // les pages remplissent leurs listes (et l'adresse peut en choisir une) après le chargement
+   });
+  }
+
   // Outils partagés par les pages de rubrique
   window.SITE = {
     racine: racine,
@@ -565,4 +600,5 @@
       document.body.appendChild(script);
     });
   }
+  replierFiltres();   // après la vue famille, qui remplace le contenu de la page
 })();
