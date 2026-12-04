@@ -608,12 +608,18 @@
 .album:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
 .album[aria-pressed="true"] { border: 2px solid var(--cafe-fonce); box-shadow: 0 0 0 3px rgba(122, 90, 60, 0.18); }
 .albums__suite { margin: 0.9rem 0 0; }
-.photos-titre { margin: 0 0 0.6rem; font-size: 1.6rem; font-weight: normal; scroll-margin-top: 8rem; }
+.photos-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; margin: 0 0 0.6rem; scroll-margin-top: 8rem; }
+.photos-titre { margin: 0; font-size: 1.6rem; font-weight: normal; scroll-margin-top: 8rem; }
+/* Recherche détaillée : tous les critères sont là, sans bouton « Filtres » ni frise masquée */
+.phototheque--recherche .filtres { display: grid; }
+.phototheque--recherche .bascule-filtres { display: none; }
+.phototheque--recherche .frise { display: flex; }
+.phototheque--recherche .albums { margin-bottom: 0.6rem; }
 .photos-titre:focus { outline: none; }
 
 /* Tablette et téléphone : grands albums, filtres repliés derrière « Filtres », grandes vignettes */
 @media (max-width: 74.99rem) {
-  .albums__tris { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-flow: row; width: 100%; padding: 5px; border-radius: 1rem; }
+  .albums__tris { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-auto-flow: row; width: 100%; padding: 5px; border-radius: 1rem; }
   .albums__tris button { min-height: 3.6rem; padding: 0.3rem 0.5rem; border-radius: 0.75rem; font-size: 1.1rem; }
   .albums__intro { font-size: 1.1rem; }
   .albums__liste { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.1rem; }
@@ -621,7 +627,10 @@
   .album strong { padding: 0.8rem 1rem 0; font-size: 1.5rem; }
   .album small { padding: 0.25rem 1rem 0.9rem; font-size: 1.1rem; }
   .albums__suite .bouton, .suite .bouton, .vide .bouton { min-height: 3.4rem; padding: 0 1.3rem; font-size: 1.1rem; }
-  .photos-titre { margin-top: 0.4rem; font-size: 1.75rem; scroll-margin-top: 5.5rem; }
+  .photos-tete { margin-top: 0.4rem; }
+  .photos-titre { font-size: 1.75rem; scroll-margin-top: 5.5rem; }
+  .photos-tete .bouton { min-height: 3.1rem; font-size: 1.1rem; }
+  .phototheque--recherche .frise button { flex-basis: 3.6rem; min-height: 3rem; font-size: 1rem; }
 
   .outils { gap: 0.9rem; padding: 1rem 0 1.2rem; }
   .recherche { max-width: none; }
@@ -671,6 +680,7 @@
 }
 @media (max-width: 40rem) {
   .albums__tris { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .albums__tris button:last-child { grid-column: 1 / -1; }
   .album strong { font-size: 1.25rem; }
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

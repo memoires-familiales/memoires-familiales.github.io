@@ -32,6 +32,13 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - Tablette : le premier souvenir en grand, avec « Voir d'autres souvenirs » ; la tuile du livre, élargie, porte « Reprendre au chapitre N » (`localStorage` « memoires-lecture-livre », écrit par la page de lecture) ; puis Photos, La voix, Recettes, Films ; « Aussi dans le site » : Arbre, Archives, Participer, Mes propositions.
 - Ordinateur : les trois souvenirs côte à côte ; sur le côté, « Reprendre la lecture » et « Photos à préciser » (mêmes règles que les filtres de la photothèque : `?id=1`, `?sans-date=1`, `?sans-lieu=1`) ; huit tuiles.
 
+## Photos de famille (`phototheque/`)
+
+- Cinq onglets : Par personne, Par lieu, Par année, Photos à préciser, Recherche détaillée.
+- Dans les quatre premiers, seulement les albums et, dessous, les photos ; quand un album est choisi, la liste porte son nom, avec « Voir toutes les photos » pour revenir à l'ensemble. La recherche, la frise des décennies, les filtres et les pastilles des critères n'y apparaissent pas (choix de Samuel du 4/12/2026, pour simplifier).
+- « Recherche détaillée » : la recherche, la frise et tous les filtres, affichés directement (sans bouton « Filtres »). L'album choisi avant d'y passer devient le premier critère ; en revenant à un album, la recherche est mise de côté et retrouvée au retour dans l'onglet.
+- Arrivée avec un filtre dans l'adresse (lien d'une autre page) ou lien d'une fiche (personne, événement, chapitre) : on ouvre l'onglet qui montre ce filtre (`?id=1` → Photos à préciser, `?p=…` → Par personne, `?chap=…` ou `?q=…` → Recherche détaillée). Dans la recherche détaillée, un lien de fiche y reste.
+
 ## Lire le livre (`livre/lire.html`, `assets/js/lecture.js`, `assets/css/rubriques.css`)
 
 - Tablette et téléphone : une colonne. En haut, « Sommaire » et « Page du livre », puis la liste des chapitres sur toute la largeur. Sous le titre du chapitre, la carte « Écouter Mamili raconter ce chapitre » avec le gros lecteur. Texte à 21 px, aligné à gauche. En bas, deux grands boutons « Chapitre précédent / Chapitre suivant ».

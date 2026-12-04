@@ -382,33 +382,69 @@ def controler_lecteur_audio(navigateur, base):
 
 
 def controler_albums(navigateur, base):
-    """Page Photos : albums par personne, par lieu, par année et photos à préciser ; filtres repliés sur tablette."""
+    """Page Photos : albums par personne, par lieu, par année et photos à préciser ; la recherche, la frise
+    et les filtres n'apparaissent que dans l'onglet « Recherche détaillée »."""
     contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
     page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
     nom = "[albums, tablette]"
     verifier(page.locator("#albums").is_visible() and page.locator(".album").count() >= 2, f"{nom} albums par personne absents")
+    verifier(not page.locator("#outils").is_visible(), f"{nom} dans les albums, ni recherche ni filtres")
     for tri in ("lieu", "annee", "preciser"):
         page.click(f'[data-tri-albums="{tri}"]')
         verifier(page.locator(".album").count() >= 1, f"{nom} aucun album « {tri} »")
+        verifier(not page.locator("#outils").is_visible(), f"{nom} onglet « {tri} » : ni recherche ni filtres")
     verifier(page.locator("#albums-intro").is_visible(), f"{nom} l'explication des photos à préciser manque")
     page.click('[data-tri-albums="personne"]')
     total = page.inner_text("#compte")
+    titre_album = page.locator(".album strong").first.inner_text()
     page.locator(".album").first.click()
     page.wait_for_timeout(300)
     verifier(" sur " in page.inner_text("#compte") and page.get_attribute(".album >> nth=0", "aria-pressed") == "true" and "p=" in page.evaluate("location.search"),
              f"{nom} un album doit filtrer la liste et rester marqué")
+    verifier(page.inner_text("#photos-titre") == titre_album and page.locator("#photos-tout").is_visible(),
+             f"{nom} la liste doit porter le nom de l'album, avec « Voir toutes les photos »")
+    page.click("#photos-tout")
+    page.wait_for_timeout(300)
+    verifier(page.inner_text("#compte") == total and page.inner_text("#photos-titre") == "Toutes les photos",
+             f"{nom} « Voir toutes les photos » doit retirer l'album choisi")
+    page.locator(".album").first.click()
+    page.wait_for_timeout(300)
     page.locator(".album").first.click()
     page.wait_for_timeout(300)
     verifier(page.inner_text("#compte") == total, f"{nom} un second appui sur l'album doit retirer le filtre")
-    verifier(not page.locator("#frise").is_visible() and page.locator("#bascule-filtres").is_visible() and not page.locator("#filtres").is_visible(),
-             f"{nom} sur tablette, filtres repliés derrière « Filtres »")
-    page.click("#bascule-filtres")
-    verifier(page.locator("#filtres").is_visible(), f"{nom} « Filtres » doit ouvrir les filtres")
+    # Recherche détaillée : tous les critères, sans bouton « Filtres »
+    page.locator(".album").first.click()
+    page.wait_for_timeout(300)
+    page.click('[data-tri-albums="recherche"]')
+    page.wait_for_timeout(300)
+    verifier(page.locator("#q").is_visible() and page.locator("#frise").is_visible() and page.locator("#filtres").is_visible()
+             and not page.locator("#bascule-filtres").is_visible() and not page.locator("#albums-liste").is_visible(),
+             f"{nom} « Recherche détaillée » : recherche, frise et filtres visibles, sans albums")
+    verifier(page.locator("#actifs .pastille").count() == 1, f"{nom} l'album choisi doit devenir le premier critère de la recherche")
+    page.fill("#q", "Oran")
+    page.wait_for_timeout(400)
+    page.click('[data-tri-albums="lieu"]')
+    page.wait_for_timeout(300)
+    verifier(page.inner_text("#compte") == total and not page.locator("#outils").is_visible(),
+             f"{nom} en revenant aux albums, toutes les photos (la recherche est mise de côté)")
+    page.click('[data-tri-albums="recherche"]')
+    page.wait_for_timeout(300)
+    verifier(page.input_value("#q") == "Oran" and " sur " in page.inner_text("#compte"),
+             f"{nom} la recherche détaillée doit être retrouvée telle qu'on l'avait laissée")
     verifier(debordement(page) <= 1, f"{nom} la page déborde")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     page.close()
+    # Lien d'une autre page : l'onglet qui montre le filtre
+    page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html?id=1", attente=500)
+    verifier(page.get_attribute('[data-tri-albums="preciser"]', "aria-pressed") == "true" and page.inner_text("#photos-titre") == "Visages à reconnaître",
+             f"{nom} ?id=1 doit ouvrir « Photos à préciser », album « Visages à reconnaître »")
+    page.close()
+    page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html?q=Oran", attente=500)
+    verifier(page.get_attribute('[data-tri-albums="recherche"]', "aria-pressed") == "true" and page.input_value("#q") == "Oran",
+             f"{nom} ?q=Oran doit ouvrir la recherche détaillée")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
     contexte.close()
-
 
 def controler_taille_texte(navigateur, base, mode):
     contexte = navigateur.new_context(viewport=PETIT_TELEPHONE)

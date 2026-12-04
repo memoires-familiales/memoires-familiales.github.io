@@ -37,7 +37,8 @@
   <p class="avis" id="avis" hidden></p>
 
   <!-- Albums : quatre façons de ranger les photos (choix de Samuel du 4/12/2026). Un album applique
-       le filtre correspondant à la liste « Toutes les photos » ci-dessous. -->
+       le filtre correspondant à la liste de photos ci-dessous. Cinquième onglet, « Recherche détaillée » :
+       la recherche, la frise des décennies et tous les filtres, qui n'apparaissent que là (4/12/2026). -->
   <section class="albums" id="albums" aria-labelledby="albums-titre" hidden>
     <h2 class="visuellement-cache" id="albums-titre">Albums</h2>
     <div class="albums__tris" role="group" aria-label="Ranger les albums">
@@ -45,15 +46,19 @@
       <button type="button" data-tri-albums="lieu" aria-pressed="false">Par lieu</button>
       <button type="button" data-tri-albums="annee" aria-pressed="false">Par année</button>
       <button type="button" data-tri-albums="preciser" aria-pressed="false">Photos à préciser</button>
+      <button type="button" data-tri-albums="recherche" aria-pressed="false">Recherche détaillée</button>
     </div>
     <p class="albums__intro" id="albums-intro" hidden></p>
     <ul class="albums__liste" id="albums-liste" role="list"></ul>
     <p class="albums__suite" id="albums-suite" hidden><button type="button" class="bouton bouton--discret" id="albums-plus"></button></p>
   </section>
 
-  <h2 class="photos-titre" id="photos-titre" tabindex="-1">Toutes les photos</h2>
+  <div class="photos-tete">
+    <h2 class="photos-titre" id="photos-titre" tabindex="-1">Toutes les photos</h2>
+    <button type="button" class="bouton bouton--discret" id="photos-tout" hidden>Voir toutes les photos</button>
+  </div>
 
-  <section class="outils" aria-label="Rechercher et filtrer les photos">
+  <section class="outils" id="outils" aria-label="Rechercher et filtrer les photos">
     <div class="recherche">
       <label for="q">Rechercher</label>
       <input id="q" type="search" autocomplete="off" spellcheck="false"

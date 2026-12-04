@@ -373,7 +373,7 @@
 
   function boutonFiltre(libelle, action) {
     var b = el("button", { type: "button", classe: "lien-filtre", texte: libelle, title: "Voir toutes les photos : " + libelle });
-    b.addEventListener("click", function () { action(); fermerFiche(); miseAJour(); $("compte").focus(); });
+    b.addEventListener("click", function () { action(); suivreEtat(); fermerFiche(); miseAJour(); $("compte").focus(); });
     return b;
   }
 
@@ -534,9 +534,44 @@
 
   // Quatre façons de ranger : par personne, par lieu, par année, et les photos à préciser.
   // Chaque album applique un filtre de la photothèque ; il reste marqué tant que ce filtre est le seul actif.
+  // Cinquième onglet, « Recherche détaillée » : la recherche, la frise et tous les filtres n'apparaissent que là.
+  var ONGLETS = ["personne", "lieu", "annee", "preciser", "recherche"];
   var triAlbums = "personne";
   try { triAlbums = sessionStorage.getItem("memoires-tri-albums") || "personne"; } catch (e) { /* par défaut */ }
+  if (ONGLETS.indexOf(triAlbums) < 0) triAlbums = "personne";
   var albumsEtendus = false;
+  var etatRecherche = null;   // la recherche détaillée en cours, retrouvée quand on revient sur son onglet
+
+  // Quel onglet montre ce filtre ? null s'il n'y a aucun filtre ; « recherche » s'il ne correspond à aucun album.
+  function typeEtat(e) {
+    var parts = [];
+    if (e.q) parts.push("recherche");
+    if (e.evenement || e.chapitre) parts.push("recherche");
+    if (e.personnes.length) parts.push(e.personnes.length === 1 ? "personne" : "recherche");
+    if (e.lieu) parts.push(e.lieu.indexOf("pays:") === 0 ? "lieu" : "recherche");
+    if (e.dec) parts.push(e.dec === "sans" ? "recherche" : "annee");
+    var aPreciser = (e.identifier ? 1 : 0) + (e.sansDate ? 1 : 0) + (e.sansLieu ? 1 : 0);
+    if (aPreciser) parts.push(aPreciser === 1 ? "preciser" : "recherche");
+    if (!parts.length) return null;
+    return parts.length === 1 ? parts[0] : "recherche";
+  }
+  function changerOnglet(onglet) {
+    triAlbums = onglet;
+    try { sessionStorage.setItem("memoires-tri-albums", onglet); } catch (e) { /* sans mémoire */ }
+  }
+  // Filtre posé hors des onglets (lien d'une fiche) : on passe à l'onglet qui le montre,
+  // sauf si l'on est déjà dans la recherche détaillée, où tous les critères sont visibles.
+  function suivreEtat() {
+    if (triAlbums === "recherche") return;
+    var t = typeEtat(etat);
+    if (t) changerOnglet(t);
+  }
+  function viderEtat() {
+    var tri = etat.tri;
+    etat = etatVide();
+    etat.tri = tri;
+    $("q").value = "";
+  }
   var ecranLarge = window.matchMedia ? window.matchMedia("(min-width: 75rem)") : { matches: true };
 
   function nomCourt(nom) {
@@ -607,7 +642,25 @@
     Array.prototype.forEach.call(section.querySelectorAll("[data-tri-albums]"), function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-tri-albums") === triAlbums));
     });
+    var recherche = triAlbums === "recherche";
+    var page = section.closest("main");
+    if (page) page.classList.toggle("phototheque--recherche", recherche);
+    $("outils").hidden = !recherche;
+    $("albums-liste").hidden = recherche;
+    var filtreActif = typeEtat(etat) !== null;
+    if (recherche) {
+      $("albums-intro").hidden = true;
+      $("albums-suite").hidden = true;
+      $("photos-titre").textContent = "Toutes les photos";
+      $("photos-tout").hidden = true;
+      section.hidden = !photos.length;
+      return;
+    }
     var albums = albumsDuTri();
+    // Titre de la liste : l'album choisi, ou toutes les photos
+    var choisi = albums.filter(function (a) { return memeFiltre(etat, a.etat); })[0];
+    $("photos-titre").textContent = choisi ? choisi.titre : filtreActif ? "Photos choisies" : "Toutes les photos";
+    $("photos-tout").hidden = !filtreActif;
     var normal = ecranLarge.matches ? 12 : 6;
     var limite = triAlbums === "personne" && !albumsEtendus ? normal : albums.length;
     var intro = $("albums-intro");
@@ -632,6 +685,7 @@
         etat = actif ? etatVide() : JSON.parse(JSON.stringify(a.etat));
         etat.tri = tri;
         $("q").value = "";
+        etatRecherche = null;
         miseAJour();
         if (!actif) {
           $("photos-titre").scrollIntoView({ block: "start", behavior: "smooth" });
@@ -653,12 +707,31 @@
   if ($("albums")) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-tri-albums]"), function (b) {
       b.addEventListener("click", function () {
-        triAlbums = b.getAttribute("data-tri-albums");
+        var onglet = b.getAttribute("data-tri-albums");
+        if (onglet === triAlbums) return;
+        var t = typeEtat(etat);
+        if (onglet === "recherche") {
+          // on reprend la recherche détaillée laissée en cours (sinon, l'album choisi devient le premier critère)
+          if (!t && etatRecherche) { etat = etatRecherche; $("q").value = etat.q; }
+        } else if (t && t !== onglet) {
+          // un filtre que cet onglet ne sait pas montrer : on le met de côté et on repart de toutes les photos
+          if (triAlbums === "recherche") etatRecherche = JSON.parse(JSON.stringify(etat));
+          viderEtat();
+        }
         albumsEtendus = false;
-        try { sessionStorage.setItem("memoires-tri-albums", triAlbums); } catch (e) { /* sans mémoire */ }
-        rendreAlbums();
+        changerOnglet(onglet);
+        miseAJour();
       });
     });
+    $("photos-tout").addEventListener("click", function () {
+      viderEtat();
+      etatRecherche = null;
+      miseAJour();
+      $("photos-titre").focus({ preventScroll: true });
+    });
+    // Arrivée avec un filtre dans l'adresse (lien d'une autre page) : l'onglet qui le montre
+    var typeDepart = typeEtat(etat);
+    if (typeDepart) changerOnglet(typeDepart);
     $("albums-plus").addEventListener("click", function () { albumsEtendus = !albumsEtendus; rendreAlbums(); });
     if (ecranLarge.addEventListener) ecranLarge.addEventListener("change", rendreAlbums);
     albumsPrets = true;
