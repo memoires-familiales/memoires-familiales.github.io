@@ -7,6 +7,7 @@
 <meta name="description" content="Le site qui prolonge le livre de Mamili et rassemble les souvenirs de la famille.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-title" content="Mamili">
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/accueil.css">
 </head>
@@ -44,6 +45,68 @@
     </ul>
   </nav>
 </main>
+
+<!-- Accueil de l'espace famille (et du site ouvert depuis le disque) : souvenirs tirés au hasard,
+     reprise de la lecture, rubriques. Mis en place par assets/js/accueil.js. -->
+<template data-rubrique-famille>
+<main class="accueil accueil--famille">
+  <h1 class="visuellement-cache">Mémoires de Mamili</h1>
+  <div class="accueil-une">
+    <section class="accueil-fil" aria-labelledby="accueil-fil-titre">
+      <div class="accueil-section-tete">
+        <h2 id="accueil-fil-titre">Au fil des souvenirs</h2>
+        <a class="accueil-lien" href="au-fil/index.html">Voir tout le fil</a>
+      </div>
+      <div class="accueil-fil__cartes" id="accueil-fil" aria-live="polite"></div>
+    </section>
+    <aside class="accueil-cote" aria-label="Pour continuer">
+      <article class="accueil-carte" id="accueil-reprendre" hidden></article>
+      <article class="accueil-carte" id="accueil-preciser" hidden></article>
+    </aside>
+  </div>
+  <section class="accueil-rubriques" aria-labelledby="accueil-tout-titre">
+    <h2 class="accueil-section-titre" id="accueil-tout-titre">Tout le site</h2>
+    <ul class="accueil-tuiles" role="list">
+      <li class="accueil-tuiles__livre">
+        <div class="accueil-tuile accueil-tuile--livre">
+          <a class="accueil-tuile__lien" href="livre/index.html" data-icone="livre"><span><strong>Le livre de Mamili</strong><small data-compte="chapitres">Le texte, chapitre par chapitre</small></span></a>
+          <a class="bouton bouton--discret accueil-tuile__reprendre" id="accueil-reprendre-livre" href="livre/lire.html">Lire le livre</a>
+        </div>
+      </li>
+      <li><a class="accueil-tuile" href="phototheque/index.html" data-icone="phototheque"><span><strong>Photos de famille</strong><small data-compte="photos">La photothèque</small></span></a></li>
+      <li><a class="accueil-tuile" href="voix/index.html" data-icone="voix"><span><strong>La voix de Mamili</strong><small data-compte="voix">Ses enregistrements</small></span></a></li>
+      <li><a class="accueil-tuile" href="recettes/index.html" data-icone="recettes"><span><strong>Recettes de famille</strong><small data-compte="recettes">Les carnets de recettes</small></span></a></li>
+      <li><a class="accueil-tuile" href="films/index.html" data-icone="films"><span><strong>Films de famille</strong><small data-compte="films">Les films numérisés</small></span></a></li>
+      <li class="seulement-ordinateur"><a class="accueil-tuile" href="arbre/index.html" data-icone="arbre"><span><strong>Arbre généalogique</strong><small>Toute la famille</small></span></a></li>
+      <li class="seulement-ordinateur"><a class="accueil-tuile" href="archives/index.html" data-icone="archives"><span><strong>Archives familiales</strong><small>Documents et lettres</small></span></a></li>
+      <li class="seulement-ordinateur"><a class="accueil-tuile" href="participer/index.html" data-icone="participer"><span><strong>Participer</strong><small>Proposer une correction</small></span></a></li>
+    </ul>
+  </section>
+  <section class="accueil-aussi seulement-tablette" aria-labelledby="accueil-aussi-titre">
+    <h2 class="accueil-section-titre" id="accueil-aussi-titre">Aussi dans le site</h2>
+    <ul role="list">
+      <li><a href="arbre/index.html" data-icone="arbre">Arbre généalogique</a></li>
+      <li><a href="archives/index.html" data-icone="archives">Archives familiales</a></li>
+      <li><a href="participer/index.html" data-icone="participer">Participer</a></li>
+      <li><a href="participer/corrections.html#miennes" data-icone="propositions">Mes propositions</a></li>
+    </ul>
+  </section>
+  <p class="accueil-note">Ces photos, enregistrements et documents sont réservés à la famille. Merci de ne pas les diffuser.</p>
+</main>
+<script data-src="data/demo/photos.js"></script>
+<script data-src="prive/photos.js"></script>
+<script data-src="data/demo/voix.js"></script>
+<script data-src="prive/voix.js"></script>
+<script data-src="data/demo/livre.js"></script>
+<script data-src="prive/livre.js"></script>
+<script data-src="prive/livre-extraits.js"></script>
+<script data-src="prive/recettes.js"></script>
+<script data-src="data/demo/films.js"></script>
+<script data-src="prive/films.js"></script>
+<script data-src="prive/identites.js"></script>
+<script data-src="assets/js/identites.js"></script>
+<script data-src="assets/js/accueil.js"></script>
+</template>
 
 <footer class="pied">
   <p>Mémoires familiales</p>

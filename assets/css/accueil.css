@@ -104,7 +104,6 @@
   text-underline-offset: 0.2em;
 }
 
-[data-page="accueil"] .menu-bouton { min-height: 2.75rem; font-size: 1rem; }
 [data-page="accueil"] .pied { margin-top: 2.75rem; }
 
 @media (max-width: 54rem) {
@@ -114,4 +113,146 @@
 @media (max-width: 35rem) {
   .accueil__rubriques { grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
   .accueil__rubrique { min-height: 3.85rem; padding-block: 0.55rem; }
+}
+
+/* ---------- Accueil de l'espace famille (assets/js/accueil.js) ----------
+   Ordinateur : trois souvenirs côte à côte, « Reprendre » et « Photos à préciser » sur le côté,
+   huit petites tuiles. Tablette et téléphone : un grand souvenir, la tuile du livre élargie avec
+   « Reprendre », quatre tuiles, puis « Aussi dans le site ». */
+
+.accueil--famille { max-width: var(--large); padding: 1.6rem 1.25rem 1rem; }
+
+.accueil-section-tete { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 0 0 0.75rem; }
+.accueil-section-tete h2, .accueil-section-titre { margin: 0; font-size: 1.6rem; font-weight: normal; line-height: 1.2; }
+.accueil-section-titre { margin: 2.2rem 0 0.8rem; }
+.accueil-lien { display: inline-flex; align-items: center; min-height: 2.5rem; font: 600 1rem/1.2 var(--sans); white-space: nowrap; }
+
+.accueil-une { display: grid; grid-template-columns: minmax(0, 1fr) 19rem; gap: 1.6rem; align-items: start; }
+.accueil-fil__cartes { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 0.9rem; align-items: stretch; }
+
+.souvenir {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--filet);
+  border-radius: 0.8rem;
+  background: var(--carton);
+}
+.souvenir__visuel { display: block; }
+.souvenir__visuel img { width: 100%; height: 11.5rem; object-fit: cover; }
+.souvenir__corps { flex: 1; display: flex; flex-direction: column; gap: 0.35rem; padding: 0.8rem 0.95rem 0.9rem; }
+.souvenir__genre { display: flex; align-items: center; gap: 0.4rem; margin: 0; font: 600 0.95rem/1.2 var(--sans); color: var(--cafe-fonce); }
+.souvenir__genre .icone { width: 1.05rem; height: 1.05rem; }
+.souvenir--voix .souvenir__genre { color: var(--stylo); }
+.souvenir__titre { margin: 0; font-size: 1.25rem; font-weight: normal; line-height: 1.25; }
+.souvenir__texte, .souvenir__infos { margin: 0; font: 0.98rem/1.45 var(--sans); color: var(--encre-douce); }
+.souvenir__citation { margin: 0.15rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--cafe); font-size: 1.05rem; font-style: italic; line-height: 1.5; }
+.souvenir .lecteur-audio { margin: 0.3rem 0 0; padding: 0.3rem 0.7rem 0.3rem 0.3rem; }
+.souvenir .lecteur-audio__jouer { width: 2.75rem; height: 2.75rem; background: var(--stylo); }
+.souvenir .lecteur-audio__temps { min-width: 0; font-size: 0.95rem; }
+.souvenir__actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: auto 0 0; padding-top: 0.5rem; }
+.souvenir__actions .bouton { display: inline-flex; align-items: center; min-height: 2.5rem; border-radius: 0.55rem; }
+.souvenir__une, .souvenir__explication, .souvenir__suite { display: none !important; }
+
+.accueil-cote { display: grid; gap: 0.9rem; }
+.accueil-carte { display: flex; flex-direction: column; gap: 0.45rem; padding: 0.9rem 1rem; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); }
+.accueil-reprendre { display: flex; align-items: center; gap: 0.75rem; }
+.accueil-reprendre img { flex: none; width: 4rem; height: 4rem; object-fit: cover; border-radius: 0.5rem; }
+.accueil-reprendre small { display: block; font: 0.92rem/1.3 var(--sans); color: var(--encre-douce); }
+.accueil-reprendre b { display: block; font-size: 1.1rem; font-weight: normal; line-height: 1.3; }
+.accueil-carte .souvenir__actions { padding-top: 0.2rem; }
+.accueil-preciser { margin: 0; padding: 0; list-style: none; }
+.accueil-preciser li + li { border-top: 1px solid var(--filet); }
+.accueil-preciser a { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; color: var(--encre); font: 1rem/1.2 var(--sans); text-decoration: none; }
+.accueil-preciser a:hover span:nth-child(2) { text-decoration: underline; }
+.accueil-preciser .icone { width: 1.15rem; height: 1.15rem; color: var(--cafe-fonce); }
+.accueil-preciser__nombre { margin-left: auto; color: var(--encre-douce); font-variant-numeric: tabular-nums; }
+
+.accueil-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; margin: 0; padding: 0; list-style: none; }
+.accueil-tuiles > li { display: flex; min-width: 0; }
+.accueil-tuile {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+  min-height: 4.4rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--filet);
+  border-radius: 0.7rem;
+  background: var(--carton);
+  color: var(--encre);
+  text-decoration: none;
+}
+a.accueil-tuile:hover, .accueil-tuile--livre:hover { border-color: var(--cafe); }
+a.accueil-tuile:hover strong, .accueil-tuile__lien:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
+.accueil-tuile__lien { flex: 1; display: flex; align-items: center; gap: 0.75rem; min-width: 0; color: inherit; text-decoration: none; }
+.accueil-tuile .icone { width: 2.6rem; height: 2.6rem; padding: 0.55rem; border-radius: 50%; background: #efe4d2; color: var(--cafe-fonce); }
+.accueil-tuile > span, .accueil-tuile__lien > span { min-width: 0; overflow-wrap: anywhere; }
+.accueil-tuile strong { display: block; font-size: 1.15rem; font-weight: normal; line-height: 1.2; }
+.accueil-tuile small { display: block; margin-top: 0.15rem; font: 0.95rem/1.25 var(--sans); color: var(--encre-douce); }
+.accueil-tuile__reprendre { display: none; }
+
+.accueil-aussi ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem 1rem; margin: 0; padding: 0; list-style: none; }
+.accueil-aussi a { display: flex; align-items: center; gap: 0.8rem; min-height: 3.9rem; padding: 0.4rem 1rem; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); color: var(--encre); font-size: 1.3rem; line-height: 1.2; text-decoration: none; }
+.accueil-aussi .icone { width: 1.6rem; height: 1.6rem; color: var(--cafe-fonce); }
+
+.accueil-note { margin: 1.8rem 0 0; font: 0.95rem/1.45 var(--sans); color: var(--encre-douce); }
+.seulement-tablette { display: none; }
+[data-page="accueil"] .pied { margin-top: 2rem; }
+
+/* Tablette et téléphone (barre du bas) : un seul grand souvenir, tuiles et textes plus grands */
+@media (max-width: 74.99rem) {
+  .accueil--famille { padding-top: 1.3rem; }
+  .seulement-ordinateur { display: none !important; }
+  .seulement-tablette { display: block; }
+  .accueil-une { grid-template-columns: minmax(0, 1fr); }
+  .accueil-cote { display: none; }
+  .accueil-section-tete { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .accueil-fil__cartes { grid-template-columns: minmax(0, 1fr); }
+  .souvenir:not(:first-child) { display: none; }
+  .souvenir:first-child { display: grid; grid-template-columns: 46% minmax(0, 1fr); border: 1.5px solid var(--cafe); border-radius: 1.2rem; }
+  .souvenir:first-child:not(.souvenir--photo), .souvenir:first-child.sans-visuel { grid-template-columns: minmax(0, 1fr); }
+  .souvenir:first-child .souvenir__visuel img { height: 100%; min-height: 18rem; }
+  .souvenir:first-child .souvenir__corps { gap: 0.5rem; padding: 1.3rem 1.4rem 1.4rem; }
+  .souvenir:first-child .souvenir__une { display: block !important; margin: 0; font: 500 1.1rem/1.3 var(--sans); color: var(--encre-douce); }
+  .souvenir:first-child .souvenir__genre { display: none; }
+  .souvenir:first-child .souvenir__titre { font-size: 1.75rem; line-height: 1.15; }
+  .souvenir:first-child .souvenir__texte { font-size: 1.1rem; }
+  .souvenir:first-child .souvenir__explication { display: block !important; margin: 0; font: 1.05rem/1.45 var(--sans); color: var(--encre-douce); }
+  .souvenir:first-child .souvenir__actions { gap: 0.75rem; padding-top: 0.8rem; }
+  .souvenir:first-child .souvenir__actions .bouton { min-height: 3.6rem; padding: 0 1.4rem; border-radius: 0.85rem; font-size: 1.15rem; }
+  .souvenir:first-child .souvenir__suite { display: inline-flex !important; }
+  .souvenir:first-child .lecteur-audio__jouer { width: 3.25rem; height: 3.25rem; }
+
+  .accueil-section-titre { font-size: 1.35rem; font-family: var(--sans); font-weight: 600; color: var(--encre-douce); margin-top: 1.8rem; }
+  .accueil-rubriques .accueil-section-titre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .accueil-rubriques { margin-top: 1.3rem; }
+  .accueil-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+  .accueil-tuiles__livre { grid-column: 1 / -1; }
+  .accueil-tuile { min-height: 7.4rem; gap: 1.1rem; padding: 1rem 1.25rem; border: 1.5px solid var(--cafe); border-radius: 1rem; }
+  .accueil-tuile__lien { gap: 1.1rem; }
+  .accueil-tuile .icone { width: 4rem; height: 4rem; padding: 0.95rem; }
+  .accueil-tuile strong { font-size: 1.55rem; }
+  .accueil-tuile small { margin-top: 0.35rem; font-size: 1.12rem; }
+  .accueil-tuile__reprendre { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 3.6rem; padding: 0 1.3rem; border-width: 1.5px; border-radius: 0.85rem; font-size: 1.15rem; }
+  .accueil-note { font-size: 1.05rem; }
+}
+
+@media (min-width: 62rem) and (max-width: 74.99rem) {
+  .accueil-tuiles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .accueil-tuiles__livre { grid-column: span 2; }
+}
+
+@media (max-width: 40rem) {
+  .souvenir:first-child { grid-template-columns: minmax(0, 1fr); }
+  .souvenir:first-child .souvenir__visuel img { min-height: 0; height: 15rem; }
+  .accueil-tuiles { grid-template-columns: minmax(0, 1fr); }
+  .accueil-tuile--livre { flex-direction: column; align-items: stretch; }
+  .accueil-tuile { min-height: 5.5rem; }
+  .accueil-tuile .icone { width: 3.2rem; height: 3.2rem; padding: 0.75rem; }
+  .accueil-tuile strong { font-size: 1.35rem; }
+  .accueil-tuile small { font-size: 1rem; }
+  .accueil-aussi ul { grid-template-columns: minmax(0, 1fr); }
 }

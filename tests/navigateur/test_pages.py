@@ -11,6 +11,8 @@ Trois façons d'ouvrir le site, sans aucune donnée de la famille :
   3. le site public servi en local : aucune donnée chargée, bouton « Demander un accès ».
 Sur ordinateur et sur téléphone : aucune erreur JavaScript, menu complet, pas de défilement
 horizontal, et les boutons A− / A+ (taille gardée d'une page à l'autre, rien ne déborde).
+Sur tablette (iPad 10,2 pouces) : barre du bas, panneau « Tout le site », accueil de la famille
+et lecteur audio.
 """
 import contextlib
 import functools
@@ -35,6 +37,8 @@ PAGES = [
 ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "Ferrer",
            "archives/index.html": "Ferrer", "films/index.html": "Ferrer", "livre/lire.html": "Ferrer"}
 ECRANS = {"ordinateur": {"width": 1280, "height": 800}, "telephone": {"width": 390, "height": 844}}
+# iPad 10,2 pouces (celui de Mamie Jo) : barre du bas, grands boutons
+TABLETTE = {"width": 810, "height": 1080}
 # Grand texte : sur un téléphone un peu plus étroit, pour garder une marge (les polices diffèrent
 # d'un système à l'autre : ce qui tient de justesse ici peut déborder ailleurs)
 PETIT_TELEPHONE = {"width": 360, "height": 780}
@@ -114,7 +118,8 @@ def controler_pages(navigateur, base, mode):
             page, erreurs, requetes = ouvrir(contexte, base + chemin)
             nom = f"[{mode}, {ecran}] {chemin}"
             verifier(not erreurs, f"{nom} : erreurs JavaScript {erreurs}")
-            verifier(page.locator("#menu-principal > li").count() >= 9, f"{nom} : menu incomplet")
+            # Au fil (9e rubrique) n'existe que là où les données sont lisibles : pas sur le site public
+            verifier(page.locator("#menu-principal > li").count() >= (8 if mode == "public" else 9), f"{nom} : menu incomplet")
             verifier(page.locator(".lecture button").count() == 2, f"{nom} : boutons A− / A+ absents")
             verifier(debordement(page) <= 1, f"{nom} : la page déborde de {debordement(page)} px")
             texte = page.inner_text("main") if page.locator("main").count() else ""
@@ -194,6 +199,101 @@ def controler_lecture(navigateur, base):
     contexte.close()
 
 
+def controler_navigation(navigateur, base, mode):
+    """Barre du bas et panneau « Tout le site » sur tablette, menu complet et outils sur ordinateur."""
+    barre_attendue = ["Accueil", "Photos de famille", "Films de famille", "Tout le site"] if mode == "public" \
+        else ["Accueil", "Photos de famille", "Au fil des souvenirs", "Films de famille", "Tout le site"]
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
+    nom = f"[{mode}, tablette]"
+    verifier(page.locator(".barre-onglets").is_visible(), f"{nom} barre du bas absente")
+    textes = [" ".join(t.split()) for t in page.locator(".barre-onglets > ul > li").all_inner_texts()]
+    verifier(textes == barre_attendue, f"{nom} barre du bas : {textes}")
+    verifier(not page.locator("#menu-principal").is_visible(), f"{nom} le menu complet ne doit pas s'afficher sur tablette")
+    hauteurs = page.evaluate("[...document.querySelectorAll('.barre-onglets a, .barre-onglets button, .lecture button, .bandeau__chercher')].filter(e => e.offsetParent).map(e => e.getBoundingClientRect().height)")
+    verifier(hauteurs and min(hauteurs) >= 44, f"{nom} boutons du haut et du bas trop petits pour le doigt : {hauteurs}")
+    page.locator(".barre-onglets button").click()
+    verifier(page.locator("#tout-le-site").is_visible() and page.locator("#tout-le-site a").count() >= (9 if mode == "public" else 12),
+             f"{nom} « Tout le site » doit ouvrir la liste complète")
+    page.keyboard.press("Escape")
+    verifier(page.locator("#tout-le-site").is_hidden(), f"{nom} Échap doit refermer « Tout le site »")
+    page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+    page.wait_for_timeout(200)
+    bas = page.evaluate("[document.querySelector('.pied').getBoundingClientRect().bottom, document.querySelector('.barre-onglets').getBoundingClientRect().top]")
+    verifier(bas[0] <= bas[1] + 1, f"{nom} le bas de page est caché par la barre : {bas}")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+    contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+    page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
+    nom = f"[{mode}, ordinateur]"
+    verifier(page.locator("#menu-principal").is_visible() and not page.locator(".barre-onglets").is_visible(),
+             f"{nom} menu complet attendu, sans barre du bas")
+    menu = [" ".join(t.split()) for t in page.locator("#menu-principal > li").all_inner_texts()]
+    verifier(menu[:2] == ["Accueil", "Photos de famille"] and "Le livre" in menu and "La voix de Mamili" in menu, f"{nom} menu : {menu}")
+    verifier(page.locator(".bandeau__liens a", has_text="Participer").is_visible(), f"{nom} « Participer » absent du haut de page")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
+def controler_accueil(navigateur, base, mode):
+    """Accueil de l'espace famille : souvenirs tirés au hasard, reprise de la lecture, nombres par rubrique."""
+    contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+    page, erreurs, _ = ouvrir(contexte, base + "index.html", attente=600)
+    nom = f"[{mode}, accueil]"
+    if mode == "public":
+        verifier(page.locator(".accueil--famille").count() == 0, f"{nom} le site public ne doit pas montrer l'accueil de la famille")
+        page.close()
+        contexte.close()
+        return
+    verifier(page.locator(".accueil--famille").count() == 1, f"{nom} accueil de la famille absent")
+    verifier(page.locator(".accueil-note").is_visible(), f"{nom} avertissement « réservé à la famille » absent")
+    if mode == "exemples":
+        verifier(page.locator(".souvenir").count() >= 2, f"{nom} les souvenirs du fil manquent")
+        verifier(page.locator(".souvenir--photo img").count() == 1, f"{nom} la photo du souvenir manque")
+        verifier("photo" in page.inner_text("[data-compte='photos']"), f"{nom} nombre de photos absent")
+        verifier(page.locator("#accueil-reprendre").is_visible(), f"{nom} « Reprendre la lecture » absent (ordinateur)")
+        page.evaluate("localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: 3, position: 0.4}))")
+        page.close()
+        contexte.close()
+        contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+        page, erreurs2, _ = ouvrir(contexte, base + "index.html", attente=600)
+        erreurs += erreurs2
+        verifier(page.locator(".souvenir").first.is_visible() and not page.locator(".souvenir").nth(1).is_visible(),
+                 f"{nom} sur tablette, un seul souvenir en grand")
+        verifier(page.locator(".souvenir__suite").first.is_visible(), f"{nom} « Voir d’autres souvenirs » absent (tablette)")
+        verifier(not page.locator("#accueil-reprendre").is_visible() and page.locator(".accueil-tuile__reprendre").is_visible(),
+                 f"{nom} sur tablette, « Reprendre » va dans la tuile du livre")
+        page.evaluate("localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: 3, position: 0.4}))")
+        page.reload()
+        page.wait_for_timeout(500)
+        verifier(page.inner_text(".accueil-tuile__reprendre") == "Reprendre au chapitre 3", f"{nom} la tuile du livre doit proposer le chapitre 3")
+        verifier(debordement(page) <= 1, f"{nom} la page déborde sur tablette")
+    else:
+        verifier(page.locator(".vide-rubrique").count() == 1, f"{nom} sans données, un message doit remplacer les souvenirs")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
+def controler_lecteur_audio(navigateur, base):
+    """Les enregistrements, même ajoutés après coup, reçoivent le lecteur fait pour le doigt."""
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
+    page.evaluate("""() => { const a = document.createElement('audio'); a.controls = true; a.preload = 'none';
+      a.src = 'absent.mp3'; a.setAttribute('data-duree', '1:05'); document.querySelector('main').appendChild(a); }""")
+    page.wait_for_timeout(200)
+    verifier(page.locator("audio[controls]").count() == 0, "[lecteur audio] des commandes du navigateur restent affichées")
+    verifier(page.locator(".lecteur-audio").count() >= 1 and page.inner_text(".lecteur-audio__temps >> nth=-1") == "0:00 / 1:05",
+             "[lecteur audio] le lecteur doit remplacer les commandes et afficher la durée")
+    taille = page.evaluate("document.querySelector('.lecteur-audio__jouer').getBoundingClientRect().height")
+    verifier(taille >= 48, f"[lecteur audio] bouton de lecture trop petit ({taille} px)")
+    verifier(not erreurs, f"[lecteur audio] erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
 def controler_taille_texte(navigateur, base, mode):
     contexte = navigateur.new_context(viewport=PETIT_TELEPHONE)
     page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
@@ -246,16 +346,24 @@ def main():
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
         controler_taille_texte(navigateur, site.as_uri() + "/", "exemples")
+        print("Navigation, accueil, lecteur audio…")
+        controler_navigation(navigateur, site.as_uri() + "/", "exemples")
+        controler_accueil(navigateur, site.as_uri() + "/", "exemples")
+        controler_lecteur_audio(navigateur, site.as_uri() + "/")
         with serveur(espace) as base:
             print("Espace famille sans données…")
             controler_pages(navigateur, base, "espace")
             print("Taille du texte (A− / A+)…")
             controler_taille_texte(navigateur, base, "espace")
+            controler_navigation(navigateur, base, "espace")
+            controler_accueil(navigateur, base, "espace")
         with serveur(site) as base:
             print("Site public…")
             controler_pages(navigateur, base, "public")
             page, erreurs, _ = ouvrir(navigateur.new_context(), base + "index.html")
             verifier(page.locator("[data-lien-inscription]").first.is_visible(), "site public : bouton « Demander un accès » absent")
+            controler_navigation(navigateur, base, "public")
+            controler_accueil(navigateur, base, "public")
         navigateur.close()
     print(f"{nb_controles} contrôles dans le navigateur, {len(echecs)} échec(s).")
     return 1 if echecs else 0

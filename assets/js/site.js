@@ -36,17 +36,21 @@
   }
   appliquerTaille();
 
+  // Rubriques du site, dans l'ordre du menu sur ordinateur. Sur tablette et téléphone, les quatre
+  // premières (« barre ») forment la barre du bas avec « Tout le site » ; les autres sont dans le panneau.
+  // Choix de Samuel du 4/12/2026 : Accueil, Photos de famille, Au fil des souvenirs (au milieu),
+  // Films de famille, Tout le site.
   var RUBRIQUES = [
-    { id: "accueil", titre: "Accueil", chemin: "index.html" },
-    { id: "phototheque", titre: "Photothèque", chemin: "phototheque/index.html" },
+    { id: "accueil", titre: "Accueil", chemin: "index.html", barre: true },
+    { id: "phototheque", titre: "Photos de famille", court: "Photos", chemin: "phototheque/index.html", barre: true },
+    { id: "au-fil", titre: "Au fil des souvenirs", court: "Au fil", chemin: "au-fil/index.html", barre: true, fil: true },
+    { id: "films", titre: "Films de famille", court: "Films", chemin: "films/index.html", barre: true },
     { id: "livre", titre: "Le livre", chemin: "livre/index.html" },
+    { id: "voix", titre: "La voix de Mamili", chemin: "voix/index.html" },
     { id: "recettes", titre: "Recettes", chemin: "recettes/index.html" },
     { id: "arbre", titre: "L'arbre", chemin: "arbre/index.html" },
-    { id: "voix", titre: "La voix de Mamili", chemin: "voix/index.html" },
-    { id: "archives", titre: "Archives", chemin: "archives/index.html" },
-    { id: "films", titre: "Films", chemin: "films/index.html" },
-    { id: "participer", titre: "Participer", chemin: "participer/index.html" }
-  ];
+    { id: "archives", titre: "Archives", chemin: "archives/index.html" }
+  ].filter(function (r) { return !r.fil || FIL_DISPONIBLE; });
 
   // Pictogrammes au trait (24 × 24), dessinés pour le site
   var ICONES = {
@@ -63,7 +67,14 @@
     famille: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/>',
     participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>',
     propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>',
-    "au-fil": '<path d="M3.5 7.5h3c4.5 0 6.5 9 11 9h3"/><path d="M3.5 16.5h3c1.7 0 3-1.3 4-3M13.5 10.5c1-1.7 2.3-3 4-3h3"/><path d="m18 5 2.5 2.5L18 10M18 14l2.5 2.5L18 19"/>'
+    "au-fil": '<path d="M3.5 7.5h3c4.5 0 6.5 9 11 9h3"/><path d="M3.5 16.5h3c1.7 0 3-1.3 4-3M13.5 10.5c1-1.7 2.3-3 4-3h3"/><path d="m18 5 2.5 2.5L18 10M18 14l2.5 2.5L18 19"/>',
+    tout: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
+    fermer: '<path d="m6 6 12 12M18 6 6 18"/>',
+    calendrier: '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+    lieu: '<path d="M12 20.5s-6-5.6-6-10.5a6 6 0 0 1 12 0c0 4.9-6 10.5-6 10.5Z"/><circle cx="12" cy="10" r="2.2"/>',
+    visage: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5"/>',
+    lecture: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    pause: '<path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/>'
   };
 
   function icone(id) {
@@ -82,6 +93,7 @@
   }
   var nav = document.querySelector("[data-nav]");
   if (!nav) return;
+  var bandeau = nav.closest(".bandeau");
 
   if (page === "accueil") {
     var lienRecherche = document.querySelector("[data-lien-recherche]");
@@ -93,40 +105,137 @@
     });
   }
 
-  var bouton = document.createElement("button");
-  bouton.type = "button";
-  bouton.className = "menu-bouton";
-  bouton.setAttribute("aria-expanded", "false");
-  bouton.setAttribute("aria-controls", "menu-principal");
-  bouton.textContent = "Menu";
-
-  var liste = document.createElement("ul");
-  liste.id = "menu-principal";
-  function entreeMenu(r) {
-    var li = document.createElement("li");
+  function lien(r, classe) {
     var a = document.createElement("a");
-    a.href = racine + r.chemin;
-    a.appendChild(icone(r.id));
-    a.appendChild(document.createTextNode(r.titre));
+    a.href = /^(https?:)?\//.test(r.chemin) ? r.chemin : racine + r.chemin;
+    if (classe) a.className = classe;
+    a.appendChild(icone(r.icone || r.id));
+    var titre = document.createElement("span");
+    titre.className = "titre-long";
+    titre.textContent = r.titre;
+    a.appendChild(titre);
+    if (r.court) {
+      var court = document.createElement("span");
+      court.className = "titre-court";
+      court.textContent = r.court;
+      a.appendChild(court);
+    }
     a.setAttribute("data-rubrique", r.id);
     if (r.id === pageActive()) a.setAttribute("aria-current", "page");
-    li.appendChild(a);
+    return a;
+  }
+  function entree(r, classe) {
+    var li = document.createElement("li");
+    if (classe) li.className = classe;
+    li.appendChild(lien(r));
     return li;
   }
-  RUBRIQUES.forEach(function (r) {
-    liste.appendChild(entreeMenu(r));
-    // Dans l'espace famille : le fil au hasard, après les rubriques (le menu tient ainsi sur deux lignes)
-    if (r.id === "films" && FIL_DISPONIBLE) {
-      liste.appendChild(entreeMenu({ id: "au-fil", titre: "Au fil", chemin: "au-fil/index.html" }));
-    }
-    // Dans l'espace famille : suivi de ses propositions de correction (participer/corrections.html#miennes)
-    if (r.id === "participer" && ESPACE_FAMILLE) {
-      liste.appendChild(entreeMenu({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" }));
-    }
+
+  // Outils : participer, ses propositions, la recherche, puis la sortie (déconnexion ou espace famille)
+  var OUTILS = [{ id: "participer", titre: "Participer", chemin: "participer/index.html" }];
+  if (ESPACE_FAMILLE) OUTILS.push({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" });
+  var SORTIE = ESPACE_FAMILLE ? { id: "deconnexion", icone: "famille", titre: "Se déconnecter", chemin: "/cdn-cgi/access/logout" }
+    : ADRESSE_ESPACE_FAMILLE ? { id: "espace", icone: "famille", titre: "Espace famille", chemin: ADRESSE_ESPACE_FAMILLE } : null;
+
+  // 1. Menu complet (ordinateur) : les rubriques sur une ligne, sous le nom du site
+  var liste = document.createElement("ul");
+  liste.id = "menu-principal";
+  RUBRIQUES.forEach(function (r) { liste.appendChild(entree(r, r.fil ? "menu-fil" : "")); });
+  nav.textContent = "";
+  nav.classList.add("bandeau__menu");
+  nav.appendChild(liste);
+
+  // 2. Outils du haut (ordinateur) : participer, propositions, sortie
+  var outils = document.createElement("div");
+  outils.className = "bandeau__outils";
+  var listeOutils = document.createElement("ul");
+  listeOutils.className = "bandeau__liens";
+  OUTILS.concat(SORTIE ? [SORTIE] : []).forEach(function (o) { listeOutils.appendChild(entree(o, o === SORTIE ? "lien-espace" : "")); });
+  outils.appendChild(listeOutils);
+
+  // 3. Barre du bas (tablette et téléphone) et panneau « Tout le site »
+  var barre = document.createElement("nav");
+  barre.className = "barre-onglets";
+  barre.setAttribute("aria-label", "Rubriques principales");
+  var listeBarre = document.createElement("ul");
+  RUBRIQUES.filter(function (r) { return r.barre; }).forEach(function (r) {
+    listeBarre.appendChild(entree(r, r.fil ? "barre-onglets__fil" : ""));
   });
+  var liTout = document.createElement("li");
+  var boutonTout = document.createElement("button");
+  boutonTout.type = "button";
+  boutonTout.setAttribute("aria-expanded", "false");
+  boutonTout.setAttribute("aria-controls", "tout-le-site");
+  boutonTout.appendChild(icone("tout"));
+  var titreTout = document.createElement("span");
+  titreTout.className = "titre-long";
+  titreTout.textContent = "Tout le site";
+  boutonTout.appendChild(titreTout);
+  liTout.appendChild(boutonTout);
+  listeBarre.appendChild(liTout);
+  barre.appendChild(listeBarre);
+
+  var panneau = document.createElement("div");
+  panneau.className = "tout-le-site";
+  panneau.id = "tout-le-site";
+  panneau.setAttribute("role", "dialog");
+  panneau.setAttribute("aria-modal", "true");
+  panneau.setAttribute("aria-labelledby", "tout-le-site-titre");
+  panneau.hidden = true;
+  var tetePanneau = document.createElement("div");
+  tetePanneau.className = "tout-le-site__tete";
+  var titrePanneau = document.createElement("h2");
+  titrePanneau.id = "tout-le-site-titre";
+  titrePanneau.textContent = "Tout le site";
+  var fermerPanneau = document.createElement("button");
+  fermerPanneau.type = "button";
+  fermerPanneau.className = "tout-le-site__fermer";
+  fermerPanneau.appendChild(icone("fermer"));
+  fermerPanneau.appendChild(document.createTextNode("Fermer"));
+  tetePanneau.appendChild(titrePanneau);
+  tetePanneau.appendChild(fermerPanneau);
+  panneau.appendChild(tetePanneau);
+  var listePanneau = document.createElement("ul");
+  listePanneau.className = "tout-le-site__liste";
+  RUBRIQUES.forEach(function (r) { listePanneau.appendChild(entree({ id: r.id, titre: r.titre, chemin: r.chemin })); });
+  if (RECHERCHE_DISPONIBLE) listePanneau.appendChild(entree({ id: "recherche", titre: "Rechercher dans le site", chemin: "recherche/index.html" }));
+  panneau.appendChild(listePanneau);
+  var titreOutils = document.createElement("h3");
+  titreOutils.textContent = "Participer et compte";
+  panneau.appendChild(titreOutils);
+  var listePanneauOutils = document.createElement("ul");
+  listePanneauOutils.className = "tout-le-site__liste tout-le-site__liste--outils";
+  OUTILS.concat(SORTIE ? [SORTIE] : []).forEach(function (o) { listePanneauOutils.appendChild(entree(o, o === SORTIE ? "lien-espace" : "")); });
+  panneau.appendChild(listePanneauOutils);
+
+  document.body.appendChild(barre);
+  document.body.appendChild(panneau);
+  document.body.classList.add("avec-barre");
+
+  var dernierFocus = null;
+  function ouvrirPanneau() {
+    dernierFocus = document.activeElement;
+    panneau.hidden = false;
+    boutonTout.setAttribute("aria-expanded", "true");
+    document.documentElement.classList.add("panneau-ouvert");
+    fermerPanneau.focus();
+  }
+  function fermer() {
+    if (panneau.hidden) return;
+    panneau.hidden = true;
+    boutonTout.setAttribute("aria-expanded", "false");
+    document.documentElement.classList.remove("panneau-ouvert");
+    if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
+  }
+  boutonTout.addEventListener("click", function () { if (panneau.hidden) ouvrirPanneau(); else fermer(); });
+  fermerPanneau.addEventListener("click", fermer);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") fermer(); });
+  // Un panneau resté ouvert ne doit pas réapparaître au retour sur la page (bouton Précédent)
+  window.addEventListener("pageshow", function (e) { if (e.persisted) fermer(); });
+
   // Rubrique en cours après un changement d'affichage sans rechargement (page des corrections)
   function marquerRubrique() {
-    Array.prototype.forEach.call(liste.querySelectorAll("a[data-rubrique]"), function (a) {
+    Array.prototype.forEach.call(document.querySelectorAll("a[data-rubrique]"), function (a) {
       if (a.getAttribute("data-rubrique") === pageActive()) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
     });
@@ -136,37 +245,9 @@
   if (INSCRIPTIONS_OUVERTES && !ESPACE_FAMILLE) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-lien-inscription]"), function (n) { n.hidden = false; });
   }
-
-  if (ADRESSE_ESPACE_FAMILLE && !ESPACE_FAMILLE) {
-    var liFamille = document.createElement("li");
-    liFamille.className = "lien-espace";
-    var aFamille = document.createElement("a");
-    aFamille.href = ADRESSE_ESPACE_FAMILLE;
-    aFamille.appendChild(icone("famille"));
-    aFamille.appendChild(document.createTextNode("Espace famille"));
-    liFamille.appendChild(aFamille);
-    liste.appendChild(liFamille);
-  }
-
-  // Dans l'espace famille : déconnexion de Cloudflare Access (le lien « Site public » a été
-  // retiré le 1/12/2026 pour faire de la place à « Au fil »)
   if (ESPACE_FAMILLE) {
     Array.prototype.forEach.call(document.querySelectorAll("[data-lien-public]"), function (n) { n.remove(); });
-    [["/cdn-cgi/access/logout", "Se déconnecter", "famille"]].forEach(function (l) {
-      var li = document.createElement("li");
-      li.className = "lien-espace";
-      var a = document.createElement("a");
-      a.href = l[0];
-      a.appendChild(icone(l[2]));
-      a.appendChild(document.createTextNode(l[1]));
-      li.appendChild(a);
-      liste.appendChild(li);
-    });
   }
-
-  nav.textContent = "";
-  nav.appendChild(bouton);
-  nav.appendChild(liste);
 
   // Journal des visites (dates et heures seulement, conservées douze mois) : au plus un signal
   // toutes les deux minutes par onglet ; le serveur regroupe les pages d'une même visite.
@@ -180,10 +261,12 @@
     } catch (e) { /* stockage indisponible : pas de signal */ }
   }
 
+  // Administration : seulement pour le responsable (vérifié par le serveur), dans les outils et le panneau
   if (ESPACE_FAMILLE && location.protocol === "https:" && window.fetch) {
-    var entreeAdmin = entreeMenu({ id: "administration", titre: "Administration", chemin: "administration/" });
+    var admin = { id: "administration", titre: "Administration", chemin: "administration/" };
+    var entreesAdmin = [entree(admin), entree(admin)];
     var verificationAdmin;
-    function verifierMenuAdmin() {
+    var verifierMenuAdmin = function () {
       verificationAdmin = new AbortController();
       var signal = verificationAdmin.signal;
       window.fetch("/api/corrections/etat", {
@@ -192,21 +275,32 @@
         return r.ok ? r.json() : null;
       }).then(function (etat) {
         if (!signal.aborted && etat?.responsable === true) {
-          liste.insertBefore(entreeAdmin, liste.querySelector(".lien-espace"));
+          listeOutils.insertBefore(entreesAdmin[0], listeOutils.querySelector(".lien-espace"));
+          listePanneauOutils.insertBefore(entreesAdmin[1], listePanneauOutils.querySelector(".lien-espace"));
         }
       }).catch(function () { /* L’entrée reste masquée si le rôle n’est pas vérifiable. */ });
-    }
+    };
     verifierMenuAdmin();
     window.addEventListener("pagehide", function () {
       verificationAdmin.abort();
-      entreeAdmin.remove();
+      entreesAdmin.forEach(function (n) { n.remove(); });
     });
     window.addEventListener("pageshow", function (e) {
       if (e.persisted) verifierMenuAdmin();
     });
   }
 
-  var bandeau = nav.closest(".bandeau");
+  // Ligne du haut : le nom du site, puis la recherche, A− / A+ et les outils
+  var nomSite = document.querySelector(".bandeau__nom");
+  var haut = document.createElement("div");
+  haut.className = "bandeau__haut";
+  if (bandeau) {
+    bandeau.insertBefore(haut, bandeau.firstChild);
+    if (nomSite) haut.appendChild(nomSite);
+    haut.appendChild(outils);
+  }
+
+  // Recherche : champ complet sur ordinateur, bouton « Chercher » sur tablette et téléphone
   if (bandeau && RECHERCHE_DISPONIBLE && page !== "recherche") {
     var recherche = document.createElement("form");
     var champ = document.createElement("input");
@@ -233,11 +327,16 @@
       location.href = adresseRecherche + (termes ? "#" + new URLSearchParams({ q: termes }) : "");
     });
     bandeau.classList.add("bandeau--recherche");
-    bandeau.appendChild(recherche);
+    outils.insertBefore(recherche, outils.firstChild);
+    var chercher = document.createElement("a");
+    chercher.className = "bandeau__chercher";
+    chercher.href = adresseRecherche;
+    chercher.appendChild(icone("recherche"));
+    chercher.appendChild(document.createTextNode("Chercher"));
+    haut.appendChild(chercher);
   }
 
   // Dans l'espace famille, le nom du site porte la mention « Espace famille »
-  var nomSite = document.querySelector(".bandeau__nom");
   if (ESPACE_FAMILLE && nomSite && !nomSite.querySelector(".mention-espace")) {
     var mention = document.createElement("span");
     mention.className = "mention-espace";
@@ -245,9 +344,8 @@
     nomSite.appendChild(mention);
   }
 
-  // Boutons A− / A+ : sous le nom du site sur ordinateur, à côté sur tablette, à côté de la
-  // recherche sur téléphone (assets/css/site.css, « Confort de lecture »)
-  if (bandeau && nomSite && !bandeau.querySelector(".lecture")) {
+  // Boutons A− / A+ : dans les outils du haut sur ordinateur, à côté de « Chercher » sur tablette
+  if (bandeau && !bandeau.querySelector(".lecture")) {
     var groupeLecture = document.createElement("div");
     groupeLecture.className = "lecture";
     groupeLecture.setAttribute("role", "group");
@@ -277,37 +375,91 @@
       groupeLecture.setAttribute("data-taille", String(TAILLES[tailleTexte]));
     };
     etatBoutonsLecture();
-    // Sur ordinateur, les boutons se rangent sous le nom du site, pour laisser toute la place au menu
-    var identite = document.createElement("div");
-    identite.className = "bandeau__identite";
-    nomSite.parentNode.insertBefore(identite, nomSite);
-    identite.appendChild(nomSite);
-    identite.appendChild(groupeLecture);
+    outils.insertBefore(groupeLecture, listeOutils);
   }
-
-  function fermer() {
-    bouton.setAttribute("aria-expanded", "false");
-    liste.classList.remove("ouvert");
-  }
-
-  bouton.addEventListener("click", function () {
-    var ouvert = bouton.getAttribute("aria-expanded") === "true";
-    bouton.setAttribute("aria-expanded", String(!ouvert));
-    liste.classList.toggle("ouvert", !ouvert);
-  });
-  document.addEventListener("keydown", function (e) { if (e.key === "Escape") fermer(); });
-  document.addEventListener("click", function (e) { if (!nav.contains(e.target)) fermer(); });
 
   // Une ombre légère sous la barre quand la page défile
   function ombre() { if (bandeau) bandeau.classList.toggle("defile", window.scrollY > 4); }
   window.addEventListener("scroll", ombre, { passive: true });
   ombre();
 
+  // Lecteur audio fait pour le doigt : gros bouton, barre épaisse, temps lisible. Il remplace les
+  // commandes du navigateur sur tous les enregistrements, y compris ceux ajoutés après coup.
+  function temps(s) {
+    if (!isFinite(s) || s < 0) return "0:00";
+    s = Math.floor(s);
+    return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  }
+  function ameliorerAudio(audio) {
+    if (audio.getAttribute("data-lecteur") || !audio.hasAttribute("controls")) return;
+    audio.setAttribute("data-lecteur", "1");
+    audio.removeAttribute("controls");
+    var boite = document.createElement("div");
+    boite.className = "lecteur-audio";
+    var jouer = document.createElement("button");
+    jouer.type = "button";
+    jouer.className = "lecteur-audio__jouer";
+    jouer.setAttribute("aria-label", "Écouter");
+    jouer.appendChild(icone("lecture"));
+    var piste = document.createElement("input");
+    piste.type = "range";
+    piste.className = "lecteur-audio__piste";
+    piste.min = "0"; piste.max = "1000"; piste.step = "1"; piste.value = "0";
+    piste.setAttribute("aria-label", "Position dans l’enregistrement");
+    var affichage = document.createElement("span");
+    affichage.className = "lecteur-audio__temps";
+    var dureeConnue = audio.getAttribute("data-duree") || "";
+    affichage.textContent = dureeConnue ? "0:00 / " + dureeConnue : "0:00";
+    boite.appendChild(jouer);
+    boite.appendChild(piste);
+    boite.appendChild(affichage);
+    audio.insertAdjacentElement("afterend", boite);
+    function maj() {
+      var d = audio.duration;
+      var p = isFinite(d) && d > 0 ? audio.currentTime / d : 0;
+      piste.value = String(Math.round(p * 1000));
+      piste.style.setProperty("--avance", (p * 100).toFixed(1) + "%");
+      affichage.textContent = temps(audio.currentTime) + (isFinite(d) && d > 0 ? " / " + temps(d) : dureeConnue ? " / " + dureeConnue : "");
+      piste.setAttribute("aria-valuetext", affichage.textContent);
+    }
+    function etat() {
+      var enCours = !audio.paused && !audio.ended;
+      boite.classList.toggle("en-cours", enCours);
+      jouer.setAttribute("aria-label", enCours ? "Mettre en pause" : "Écouter");
+      jouer.replaceChild(icone(enCours ? "pause" : "lecture"), jouer.firstChild);
+    }
+    jouer.addEventListener("click", function () {
+      if (audio.paused) { var essai = audio.play(); if (essai && essai.catch) essai.catch(function () { etat(); }); }
+      else audio.pause();
+    });
+    piste.addEventListener("input", function () {
+      if (isFinite(audio.duration) && audio.duration > 0) audio.currentTime = audio.duration * Number(piste.value) / 1000;
+    });
+    ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (t) { audio.addEventListener(t, maj); });
+    ["play", "pause", "ended"].forEach(function (t) { audio.addEventListener(t, etat); });
+  }
+  function ameliorerDans(noeud) {
+    if (!noeud || noeud.nodeType !== 1) return;
+    if (noeud.tagName === "AUDIO") ameliorerAudio(noeud);
+    else Array.prototype.forEach.call(noeud.querySelectorAll("audio[controls]"), ameliorerAudio);
+  }
+  ameliorerDans(document.body);
+  if ("MutationObserver" in window) {
+    new MutationObserver(function (mutations) {
+      mutations.forEach(function (m) { Array.prototype.forEach.call(m.addedNodes, ameliorerDans); });
+    }).observe(document.body, { childList: true, subtree: true });
+  }
+  // Une seule lecture à la fois dans toute la page (voix et films)
+  document.addEventListener("play", function (e) {
+    Array.prototype.forEach.call(document.querySelectorAll("audio, video"), function (m) { if (m !== e.target && !m.paused) m.pause(); });
+  }, true);
+
   // Outils partagés par les pages de rubrique
   window.SITE = {
     racine: racine,
     marquerRubrique: marquerRubrique,
     icone: icone,
+    temps: temps,
     ancre: function () {
       try { return document.getElementById(decodeURIComponent(location.hash.slice(1))); }
       catch (e) { return null; }
@@ -350,6 +502,7 @@
       var avis = document.getElementById("avis");
       if (!avis) return;
       if (donnees && donnees.mode === "public") { avis.hidden = true; return; }
+      if (ESPACE_FAMILLE && donnees && donnees.mode === "prive") { avis.hidden = true; return; }
       avis.textContent = donnees && donnees.mode === "prive" ? window.SITE.texteDonneesFamille : texteDemo;
       avis.hidden = false;
     },
@@ -378,7 +531,7 @@
     document.querySelector("main").replaceWith(vue);
     Array.prototype.forEach.call(sources, function (source) {
       var chemin = source.getAttribute("data-src");
-      if (ESPACE_FAMILLE && chemin.indexOf("../data/demo/") === 0) return;
+      if (ESPACE_FAMILLE && /(^|\/)data\/demo\//.test(chemin)) return;
       var script = document.createElement("script");
       script.async = false;
       script.src = chemin;

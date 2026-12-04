@@ -1,0 +1,40 @@
+# Ergonomie : iPad, téléphone et ordinateur
+
+Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maquettes iPad et ordinateur - espace famille » (Drive, dossier « 01 - Suivi et passation »). Elle est développée sur la branche `refonte` et montrée sur l'aperçu privé `apercu.espace-famille.pages.dev` (branche `apercu` du dépôt privé) avant d'être publiée.
+
+## Pour qui
+
+- **Tablette et téléphone** (moins de 75 rem, soit 1 200 px) : d'abord Mamie Jo, sur un iPad 10,2 pouces (810 × 1 080 points). Grands boutons, peu de choix à la fois, rien de caché derrière un menu.
+- **Ordinateur** (75 rem et plus) : les membres plus à l'aise. Plus d'éléments par écran, en plus petit, faits pour la souris.
+
+## Règles
+
+- Sur tablette, rien d'écrit sous 17 px (1,0625 rem) dans les pages refaites ; tout ce qui se touche fait au moins 48 points de haut (44 au minimum). Sur ordinateur, textes de 15 à 20 px et boutons de 40 px.
+- Texte du livre aligné à gauche sur tablette (lot 3).
+- L'avertissement « réservé à la famille » n'apparaît plus qu'en bas de l'accueil de l'espace famille (`SITE.avis` le masque ailleurs pour les données privées). Les avis d'exemples fictifs et de données locales restent.
+
+## Navigation (`assets/js/site.js`, `assets/css/site.css`)
+
+- La liste `RUBRIQUES` donne l'ordre du menu. `barre: true` : entrée de la barre du bas ; `court` : intitulé sur téléphone ; `fil: true` : seulement là où les données sont lisibles (pas sur le site public).
+- **Ordinateur** : ligne du haut (nom du site, recherche, A− / A+, Participer, Mes propositions, Se déconnecter ou Espace famille, Administration pour le responsable), puis le menu complet : Accueil, Photos de famille, Au fil des souvenirs, Films de famille, Le livre, La voix de Mamili, Recettes, L'arbre, Archives.
+- **Tablette et téléphone** : en haut, le nom, A− / A+ et « Chercher » (vers la page de recherche) ; en bas, une barre fixe : Accueil, Photos de famille, Au fil des souvenirs (au milieu, pastille de couleur), Films de famille, Tout le site. « Tout le site » ouvre un panneau plein écran avec toutes les rubriques, la recherche, Participer, Mes propositions et la sortie (Échap ou « Fermer » le referme).
+- Le bas des pages est décalé de la hauteur de la barre (`body.avec-barre`).
+- L'icône de l'écran d'accueil de l'iPad est `apple-touch-icon.png`, propre au dépôt privé. Le mode « application plein écran » n'est pas activé : sur iOS, il aurait ses propres cookies, et la connexion Cloudflare Access (code reçu par courriel) y serait pénible. Le site s'ouvre donc dans Safari, qui garde son bouton Retour.
+
+## Lecteur audio
+
+`site.js` remplace les commandes du navigateur de tout `<audio controls>`, y compris ceux ajoutés après le chargement : bouton rond (3,25 rem), barre épaisse qu'on peut déplacer, temps écoulé et durée (attribut `data-duree` facultatif, affiché avant le chargement). Une seule lecture à la fois dans la page.
+
+## Accueil de l'espace famille (`index.html`, gabarit `data-rubrique-famille`, `assets/js/accueil.js`, `assets/css/accueil.css`)
+
+- Le site public garde son accueil (connexion, demande d'accès, rubriques).
+- « Au fil des souvenirs » : une photo (favorites et photos datées avec des personnes d'abord), un extrait de la voix de Mamili et un passage du livre, tirés au hasard à chaque visite.
+- Tablette : le premier souvenir en grand, avec « Voir d'autres souvenirs » ; la tuile du livre, élargie, porte « Reprendre au chapitre N » (`localStorage` « memoires-lecture-livre », écrit par la page de lecture) ; puis Photos, La voix, Recettes, Films ; « Aussi dans le site » : Arbre, Archives, Participer, Mes propositions.
+- Ordinateur : les trois souvenirs côte à côte ; sur le côté, « Reprendre la lecture » et « Photos à préciser » (mêmes règles que les filtres de la photothèque : `?id=1`, `?sans-date=1`, `?sans-lieu=1`) ; huit tuiles.
+
+## Lots
+
+1. Socle et accueil (fait sur `refonte`).
+2. Photos : albums par personne, par lieu, par année, et « Photos à préciser ».
+3. Lecture et sommaire du livre (page de la piste A ; sur ordinateur, sommaire à gauche, voix et photos à droite).
+4. Autres pages mises au même style : voix, recettes, films, Au fil, arbre, archives, participer, recherche.
