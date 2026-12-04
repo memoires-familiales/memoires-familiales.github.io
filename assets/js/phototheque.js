@@ -547,10 +547,11 @@
     if (donnees.mode === "demo") {
       avis.textContent = "Les photos et les personnes de cet aperçu sont fictives. Les photographies de la famille seront réservées à la famille.";
       avis.hidden = false;
+    } else if (window.SITE && window.SITE.espaceFamille) {
+      // Dans l'espace famille, l'avertissement « réservé à la famille » est en bas de l'accueil seulement
+      avis.hidden = true;
     } else {
-      avis.textContent = window.SITE && window.SITE.espaceFamille
-        ? window.SITE.texteDonneesFamille
-        : "Vous consultez la photothèque complète, chargée depuis le dossier « prive » de cet ordinateur. Ces données ne sont pas publiées.";
+      avis.textContent = "Vous consultez la photothèque complète, chargée depuis le dossier « prive » de cet ordinateur. Ces données ne sont pas publiées.";
       avis.hidden = false;
     }
     $("compte").setAttribute("tabindex", "-1");
