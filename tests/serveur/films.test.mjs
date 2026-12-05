@@ -21,15 +21,13 @@ async function octetsDe(corps) {
   return new Uint8Array(await new Response(corps).arrayBuffer());
 }
 
-function plage(entetes, taille) {
-  const valeur = entetes?.get?.("Range");
-  if (!valeur) return null;
-  const m = /^bytes=(\d*)-(\d*)$/.exec(valeur.trim());
-  if (!m || (m[1] === "" && m[2] === "")) return null;
-  if (m[1] === "") return { suffix: Number(m[2]) };
-  const offset = Number(m[1]);
-  if (offset >= taille) throw new Error("range not satisfiable (essai)");
-  return m[2] === "" ? { offset } : { offset, length: Math.min(Number(m[2]), taille - 1) - offset + 1 };
+// Comme R2 : plage explicite { offset, length } / { offset } / { suffix }, erreur au-delà de la fin.
+function plage(r, taille) {
+  if (!r) return null;
+  if (typeof r.get === "function") throw new Error("plage attendue sous forme d'objet (essai)");
+  if (r.suffix !== undefined) return { suffix: r.suffix };
+  if (r.offset >= taille) throw new Error("range not satisfiable (essai)");
+  return r.length === undefined ? { offset: r.offset } : { offset: r.offset, length: Math.min(r.length, taille - r.offset) };
 }
 
 export function r2() {
@@ -55,7 +53,9 @@ export function r2() {
         const fin = "suffix" in p ? o.octets.length : (p.length === undefined ? o.octets.length : debut + p.length);
         morceau = o.octets.slice(debut, fin);
       }
-      return { ...d, range: p || undefined, body: new Response(morceau).body };
+      // Forme observée en production : tous les champs présents, les inutiles à undefined.
+      const range = p ? { offset: p.offset, length: p.length, suffix: p.suffix } : undefined;
+      return { ...d, range, body: new Response(morceau).body };
     },
     async list({ cursor, limit = 1000 } = {}) {
       const cles = [...objets.keys()].sort();
@@ -152,6 +152,13 @@ test("lecture : plages (Range) pour l'avance rapide et la lecture sur iPhone", a
   const fin = await lire("VHS001-S001.mp4", { entetes: { Range: "bytes=-3" } });
   assert.equal(fin.texte, "789");
   assert.equal(fin.entetes.get("Content-Range"), "bytes 7-9/10");
+  const multiple = await lire("VHS001-S001.mp4", { entetes: { Range: "bytes=0-1,4-5" } });
+  assert.equal(multiple.statut, 200);
+  assert.equal(multiple.texte, "0123456789");
+  const longue = await lire("VHS001-S001.mp4", { entetes: { Range: "bytes=8-100" } });
+  assert.equal(longue.texte, "89");
+  assert.equal(longue.entetes.get("Content-Range"), "bytes 8-9/10");
+  assert.equal((await lire("VHS001-S001.mp4", { entetes: { Range: "bytes=5-2" } })).statut, 416);
   const dehors = await lire("VHS001-S001.mp4", { entetes: { Range: "bytes=50-" } });
   assert.equal(dehors.statut, 416);
   assert.equal(dehors.entetes.get("Content-Range"), "bytes */10");

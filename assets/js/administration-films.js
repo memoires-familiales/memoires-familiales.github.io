@@ -37,6 +37,7 @@
     return api("liste").then(function (j) {
       presents = new Set(j.films.map(function (f) { return f.cle; }));
       liste.textContent = "";
+      message.textContent = "";
       if (!j.films.length) { liste.appendChild(el("p", {}, "Aucun film en ligne pour l’instant.")); return; }
       var table = el("table", { class: "table-membres" });
       var tete = el("tr");
