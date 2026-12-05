@@ -64,11 +64,6 @@
     if (!l) return "";
     return typeof l === "string" ? l : [l.precis, l.ville, l.pays].filter(Boolean).join(", ");
   }
-  // « Rosalie LLERENA LUQUE (Mamili) » → « Mamili » ; le nom complet reste au survol
-  function nomCourt(nom) {
-    var m = /\(([^)]+)\)\s*$/.exec(nom);
-    return m ? m[1].split(/\s*;\s*/)[0] : nom;
-  }
   function personnes(noms, inconnus) {
     noms = noms || [];
     inconnus = inconnus || 0;
@@ -79,7 +74,7 @@
     var morceaux = ["Avec "];
     montres.forEach(function (n, i) {
       if (i) morceaux.push(i === montres.length - 1 && !autres ? " et " : ", ");
-      morceaux.push(el("a", { href: S.lienPhotos({ p: n }), title: "Voir les photos : " + n, texte: nomCourt(n) }));
+      morceaux.push(el("a", { href: S.lienPhotos({ p: n }), title: "Voir les photos de " + S.nomComplet(n), texte: S.nomComplet(n) }));
     });
     if (autres) morceaux.push(" et " + S.pluriel(autres, "autre personne", "autres personnes"));
     return el("p", { classe: "fil-carte__personnes" }, morceaux);
@@ -213,7 +208,7 @@
         media ? image(S.racine + media, r.photo ? "Le plat : " + r.titre : "Fiche manuscrite : " + r.titre, fiche) : null,
         el("div", { classe: "fil-carte__corps" }, [
           el("h2", { classe: "fil-carte__titre" }, [lien(fiche, r.titre)]),
-          infos([noms.length ? "De " + noms.map(nomCourt).join(", ") : "", r.origine && r.origine !== "À confirmer" ? r.origine : "", r.portions]),
+          infos([noms.length ? "De " + noms.map(S.nomComplet).join(", ") : "", r.origine && r.origine !== "À confirmer" ? r.origine : "", r.portions]),
           ingredients.length ? el("p", { classe: "fil-carte__texte" }, [el("span", { classe: "fil-carte__mention", texte: "Ingrédients : " }), couper(ingredients.slice(0, 6).join(", ") + (ingredients.length > 6 ? "…" : ""), 220)]) : null,
           r.note ? el("p", { classe: "fil-carte__texte fil-carte__texte--discret", texte: couper(r.note, 200) }) : null,
           liens([lien(fiche, "Voir la recette")])

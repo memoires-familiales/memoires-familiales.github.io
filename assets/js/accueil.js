@@ -36,12 +36,8 @@
     t = fin > n * 0.6 ? t.slice(0, fin) : t.slice(0, t.lastIndexOf(" "));
     return t.replace(/[\s,;:.]+$/, "") + "…";
   }
-  function nomCourt(nom) {
-    var m = /\(([^)]+)\)\s*$/.exec(nom);
-    return m ? m[1].split(/\s*;\s*/)[0] : nom;
-  }
   function listeNoms(noms) {
-    noms = noms.map(nomCourt);
+    noms = noms.map(S.nomComplet);   // « Prénom NOM (surnom) », jamais le surnom seul
     if (noms.length > 4) return noms.slice(0, 4).join(", ") + " et " + S.pluriel(noms.length - 4, "autre personne", "autres personnes");
     return noms.length < 2 ? (noms[0] || "") : noms.slice(0, -1).join(", ") + " et " + noms[noms.length - 1];
   }

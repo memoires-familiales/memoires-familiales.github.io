@@ -388,6 +388,9 @@ def controler_albums(navigateur, base):
     page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
     nom = "[albums, tablette]"
     verifier(page.locator("#albums").is_visible() and page.locator(".album").count() >= 2, f"{nom} albums par personne absents")
+    titres = page.locator(".album strong").all_inner_texts()
+    verifier("Antoinette Ferrer (Mamie Toinette)" in titres and "Mamie Toinette" not in titres,
+             f"{nom} les albums doivent porter « Prénom NOM (surnom) », jamais le surnom seul : {titres[:6]}")
     verifier(not page.locator("#outils").is_visible(), f"{nom} dans les albums, ni recherche ni filtres")
     for tri in ("lieu", "annee", "preciser"):
         page.click(f'[data-tri-albums="{tri}"]')
