@@ -182,8 +182,6 @@ incertaines dans `note_transcription`, garder la mention « Source gallica.bnf.f
       "id": "…", "titre": "…", "date": { "libelle": "été 1956", "annee": 1956 }, "lieu": "…",
       "evenement": "Mariage de …", "inconnus": 2,
       "support": "Super 8", "duree": "3 min 40", "statut": "à numériser | numérisé",
-      "description": "…",
-      "sequences": [{ "debut": "0:00", "titre": "…" }],
       "personnes": ["…"], "chapitre": { "numero": 7, "titre": "…" },
       "fichier": "prive/films/….mp4", "affiche": "prive/films/….jpg"
     }
@@ -191,15 +189,22 @@ incertaines dans `note_transcription`, garder la mention « Source gallica.bnf.f
 }
 ```
 
-Format de consultation conseillé : MP4 (H.264/AAC). Quand `fichier` est présent, cliquer sur une séquence place la lecture à son début.
+Format de consultation conseillé : MP4 (H.264/AAC).
 `affiche` (facultatif) : image montrée avant la lecture (sans elle, l'écran reste noir sur iPhone).
 
-**Fiche d'un film** (depuis le 1/12/2026), sur le modèle de celle d'une photo : Date, Lieu, Événement,
-« Dans le film » (personnes, écrites comme dans la photothèque et affichées sous leur nom retenu par
-`assets/js/identites.js`, chaque nom ouvrant ses photos ; `inconnus` = nombre de personnes à identifier),
-Dans le livre, Support et durée. Date, lieu, événement et personnes restent affichés quand ils manquent
-(« Non renseigné », « Personnes à identifier ») pour inviter à compléter. Puis les séquences et
-**« Proposer une correction »** : la même fenêtre que pour les photos (`assets/js/correction-photo.js`,
+**Description et séquences : données internes** (choix de Samuel, 6/12/2026). Les films sont des extraits courts,
+regardés surtout sur téléphone : la page ne montre ni description ni séquences, la recherche ne les lit pas et
+« Au fil » non plus, même si `description` ou `sequences` se trouvent encore dans les données. Elles se rangent
+dans le référentiel Excel de la vidéothèque (colonne « Description »), pas dans `prive/films.js`.
+Contrôlé par `controler_films` (`tests/navigateur/test_pages.py`) : les films d'exemple gardent exprès une
+description et des séquences, qui ne doivent jamais apparaître.
+
+**Fiche d'un film** (depuis le 1/12/2026, allégée le 6/12/2026), sur le modèle de celle d'une photo : sous le
+titre, Date, Lieu, Événement, « Dans le film » (personnes, écrites comme dans la photothèque et affichées sous
+leur nom retenu par `assets/js/identites.js`, chaque nom ouvrant ses photos ; `inconnus` = nombre de personnes
+à identifier) et, s'il y a lieu, Dans le livre. Support et durée ne s'affichent plus (le lecteur donne la durée).
+Date, lieu, événement et personnes restent affichés quand ils manquent (« Non renseigné », « Personnes à
+identifier ») pour inviter à compléter. Puis **« Proposer une correction »** : la même fenêtre que pour les photos (`assets/js/correction-photo.js`,
 `ouvrir(film, photosEtFilms, { type: "film" })`), qui charge `prive/photos.js` à la première ouverture
 pour suggérer noms, lieux et événements ; la proposition est enregistrée avec `film` {id, titre}
 (`GET /api/corrections?film=<id>`), s'affiche sous le film, sur `participer/corrections.html` et dans

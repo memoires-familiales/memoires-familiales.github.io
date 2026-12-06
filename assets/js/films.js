@@ -1,6 +1,9 @@
-/* Les films de famille : un écran par film, sa fiche (comme celle d'une photo) et ses séquences.
-   La fiche donne la date, le lieu, l'événement et les personnes ; chacun peut proposer une
-   correction (assets/js/correction-photo.js, partagé avec la photothèque). */
+/* Les films de famille : un écran par film et sa fiche (comme celle d'une photo).
+   La fiche donne le titre, la date, le lieu, l'événement et les personnes ; chacun peut proposer une
+   correction (assets/js/correction-photo.js, partagé avec la photothèque).
+   Description et séquences sont des données internes (référentiel de la vidéothèque) : jamais
+   affichées, même si elles se trouvent dans les données (choix de Samuel, 6/12/2026 : des films
+   courts, regardés surtout sur téléphone). */
 (function () {
   // Corrections acceptées par la modération appliquées aux données avant tout (corrections-validees.js)
   var V = window.CorrectionsValidees;
@@ -12,10 +15,6 @@
   var C = window.CorrectionPhoto;
 
   S.avis(films, "Ces films sont des exemples fictifs, sans image : ils montrent comment la page sera organisée. Les films de la famille seront réservés à la famille.");
-
-  function secondes(t) {
-    return String(t || "0").split(":").reduce(function (acc, x) { return acc * 60 + (parseInt(x, 10) || 0); }, 0);
-  }
 
   function nomsAffiches(f) {
     return I ? I.noms(f.personnes) : (f.personnes || []).filter(Boolean);
@@ -72,13 +71,6 @@
       el("span", { classe: "ecran__statut", texte: f.statut === "à numériser" ? "Bobine à numériser" : "Film à venir" })
     ]);
 
-    var sequences = el("ol", { classe: "sequences", "aria-label": "Séquences du film" });
-    (f.sequences || []).forEach(function (s) {
-      var titre = video ? el("button", { type: "button", classe: "lien-effacer", texte: s.titre }) : el("span", { texte: s.titre });
-      if (video) titre.addEventListener("click", function () { video.currentTime = secondes(s.debut); video.play(); });
-      sequences.appendChild(el("li", null, [el("time", { texte: s.debut }), titre]));
-    });
-
     // La fiche, comme pour une photo
     var dl = el("dl", { classe: "film__fiche" });
     ligne(dl, "Date", f.date && f.date.libelle, "Non renseignée");
@@ -92,7 +84,6 @@
     if (f.inconnus) blocPersonnes.push(el("span", { classe: "inconnus", texte: (noms.length ? "et " : "") + S.pluriel(f.inconnus, "personne à identifier", "personnes à identifier") }));
     ligne(dl, "Dans le film", blocPersonnes, "Personnes à identifier");
     if (f.chapitre) ligne(dl, "Dans le livre", el("a", { href: S.racine + "livre/index.html#chapitre-" + f.chapitre.numero, texte: "Chapitre " + f.chapitre.numero + ". " + f.chapitre.titre }));
-    ligne(dl, "Support et durée", [f.support, f.duree].filter(Boolean).join(", "));
 
     var corrections = null;
     if (C && films.mode !== "demo") {
@@ -105,10 +96,7 @@
       ecran,
       el("div", null, [
         el("h2", { texte: f.titre }),
-        f.description ? el("p", { texte: f.description }) : null,
         dl,
-        (f.sequences || []).length ? el("h3", { classe: "film__intertitre", texte: "Séquences" }) : null,
-        (f.sequences || []).length ? sequences : null,
         corrections
       ])
     ]));

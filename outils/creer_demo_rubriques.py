@@ -180,17 +180,20 @@ ARCHIVES = {
     ],
 }
 
+# description et sequences : données internes, que la page ne doit jamais montrer (contrôlé par
+# tests/navigateur/test_pages.py, controler_films) ; elles restent ici exprès.
 FILMS = {
     "films": [
         {"id": "f01", "titre": "Vacances à la plage", "date": {"libelle": "été 1956", "annee": 1956},
-         "lieu": "Mohammédia, Maroc", "support": "Super 8", "duree": "3 min 40", "statut": "à numériser",
+         "lieu": "Mohammédia, Maroc", "evenement": "Congés payés", "support": "Super 8", "duree": "3 min 40", "statut": "à numériser",
+         "affiche": "data/demo/images/miniatures/D0005.jpg",
          "description": "Une journée à la plage avec les enfants et Hélène.",
          "sequences": [{"debut": "0:00", "titre": "L'arrivée à la plage"},
                        {"debut": "1:10", "titre": "Les enfants dans les vagues"},
                        {"debut": "2:30", "titre": "Le pique-nique"}],
          "personnes": [L, P, H], "chapitre": {"numero": 7, "titre": "Les enfants grandissent"}},
         {"id": "f02", "titre": "Le mariage de Lucienne et Pierre", "date": {"libelle": "20 avril 1968", "annee": 1968},
-         "lieu": "Montpellier, France", "support": "Super 8", "duree": "6 min", "statut": "à numériser",
+         "lieu": "Montpellier, France", "evenement": "Mariage de Lucienne et Pierre", "support": "Super 8", "duree": "6 min", "statut": "à numériser",
          "description": "La sortie de la mairie, puis le repas.",
          "sequences": [{"debut": "0:00", "titre": "La sortie de la mairie"},
                        {"debut": "2:15", "titre": "Les photos de groupe"},

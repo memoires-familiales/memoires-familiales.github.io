@@ -197,9 +197,8 @@
         video,
         el("div", { classe: "fil-carte__corps" }, [
           el("h2", { classe: "fil-carte__titre", texte: f.titre }),
-          infos([f.date && f.date.libelle, lieuTexte(f.lieu), f.duree]),
+          infos([f.date && f.date.libelle, lieuTexte(f.lieu), f.evenement]),
           personnes(noms, f.inconnus),
-          f.description ? el("p", { classe: "fil-carte__texte", texte: couper(f.description, 260) }) : null,
           liens([lien(fiche, "Voir la fiche du film")])
         ])
       ]);

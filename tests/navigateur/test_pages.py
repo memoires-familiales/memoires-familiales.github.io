@@ -138,6 +138,37 @@ def controler_pages(navigateur, base, mode):
         contexte.close()
 
 
+def controler_films(navigateur, base):
+    """Films (exemples) : la fiche montre titre, date, lieu, événement et personnes ; la description et les
+    séquences sont des données internes, jamais affichées ni cherchées (choix de Samuel, 6/12/2026)."""
+    internes = ["Une journée à la plage", "L'arrivée à la plage", "Le pique-nique", "La sortie de la mairie, puis"]
+    for ecran, taille in ECRANS.items():
+        contexte = navigateur.new_context(viewport=taille)
+        page, erreurs, _ = ouvrir(contexte, base + "films/index.html")
+        nom = f"[films, {ecran}]"
+        texte = page.inner_text("main")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+        verifier(page.locator("article.film").count() == 2, f"{nom} les deux films d'exemple doivent s'afficher")
+        for attendu in ("Vacances à la plage", "été 1956", "Mohammédia, Maroc", "Congés payés", "Lieu", "Événement"):
+            verifier(attendu in texte, f"{nom} « {attendu} » absent de la fiche")
+        for interne in internes + ["Séquences", "Support et durée", "Super 8"]:
+            verifier(interne not in texte, f"{nom} « {interne} » ne doit pas s'afficher")
+        verifier(page.locator(".film ol, .film h3").count() == 0, f"{nom} plus de liste de séquences")
+        contexte.close()
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"])
+    page, erreurs, _ = ouvrir(contexte, base + "au-fil/index.html?genre=films", attente=600)
+    texte = page.inner_text("main")
+    verifier(not erreurs and "Vacances à la plage" in texte, "[au fil, films] les cartes des films doivent s'afficher")
+    verifier(not [i for i in internes if i in texte], "[au fil, films] la description ne doit pas s'afficher")
+    page, erreurs, _ = ouvrir(contexte, base + "recherche/index.html#q=pique-nique", attente=800)
+    verifier(not page.locator('.resultat-recherche a[href*="films/"]').count(),
+             "[recherche] une séquence de film ne doit pas être cherchée")
+    page, erreurs, _ = ouvrir(contexte, base + "recherche/index.html#q=Congés", attente=800)
+    verifier(page.locator('.resultat-recherche a[href*="films/"]').count() >= 1,
+             "[recherche] l'événement d'un film doit être cherché")
+    contexte.close()
+
+
 def controler_recherche(navigateur, base):
     contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
     page, erreurs, _ = ouvrir(contexte, base + "recherche/index.html#q=Ferrer", attente=800)
@@ -495,6 +526,7 @@ def main():
         print("Site sur disque avec les exemples fictifs…")
         controler_pages(navigateur, site.as_uri() + "/", "exemples")
         controler_recherche(navigateur, site.as_uri() + "/")
+        controler_films(navigateur, site.as_uri() + "/")
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
         controler_mise_en_page_lecture(navigateur, site.as_uri() + "/")
