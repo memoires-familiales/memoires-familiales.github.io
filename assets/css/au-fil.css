@@ -77,7 +77,24 @@
   max-height: 75vh;
   object-fit: contain;
 }
-.fil-carte__visuel--film { background: #1d1813; }
+.fil-carte__visuel--film { position: relative; background: #1d1813; }
+/* Film lancé tout seul, son coupé : grand bouton bien visible (iPad de Mamie Jo, téléphone) */
+.fil-son {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.6rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+  background: rgba(29, 24, 19, 0.78);
+  color: #fff;
+  font-family: var(--sans);
+  font-size: 1rem;
+  cursor: pointer;
+}
+.fil-son:hover, .fil-son:focus-visible { background: rgba(29, 24, 19, 0.95); }
+.fil-son[hidden] { display: none; }
 .fil-carte__visuel--film video { display: block; width: 100%; max-height: 75vh; background: #1d1813; }
 
 .fil-carte__corps { padding: 0.9rem 1rem 1rem; }

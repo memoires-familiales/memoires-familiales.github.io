@@ -169,6 +169,66 @@ def controler_films(navigateur, base):
     contexte.close()
 
 
+# Lecteur vidéo simulé : les films d'exemple reçoivent un fichier, play()/pause() ne font que changer l'état
+LECTEUR_SIMULE = """(() => {
+  let films;
+  Object.defineProperty(window, 'FILMS', { configurable: true, get() { return films; },
+    set(v) { ((v && v.films) || []).forEach(f => { f.fichier = 'essai-film.mp4'; }); films = v; } });
+  const P = HTMLMediaElement.prototype;
+  Object.defineProperty(P, 'paused', { configurable: true, get() { return this._lit !== true; } });
+  Object.defineProperty(P, 'ended', { configurable: true, get() { return false; } });
+  P.load = function () {};
+  P.play = function () { if (!this._lit) { this._lit = true; this.dispatchEvent(new Event('play')); } return Promise.resolve(); };
+  P.pause = function () { if (this._lit) { this._lit = false; this.dispatchEvent(new Event('pause')); } };
+})();"""
+
+
+def controler_lecture_auto(navigateur, base):
+    """Au fil, films (choix de Samuel, 6/12/2026) : un film démarre seul, son coupé, quand il est à l'écran ;
+    « Activer le son » ; pause quand il sort de l'écran ou que la page passe en arrière-plan, reprise au retour."""
+    nom = "[au fil, lecture automatique]"
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"])
+    contexte.add_init_script(LECTEUR_SIMULE)
+    page, erreurs, _ = ouvrir(contexte, base + "au-fil/index.html?genre=films", attente=600)
+    etat = "() => [...document.querySelectorAll('.fil-carte video')].map(v => ({ lit: !v.paused, muet: v.muted, bouton: !(v.parentElement.querySelector('.fil-son') || { hidden: true }).hidden }))"
+    verifier(page.locator(".fil-carte video").count() == 2, f"{nom} les deux films doivent avoir un lecteur")
+    page.evaluate("document.body.appendChild(Object.assign(document.createElement('div'), { style: 'height:3000px' }))")
+    page.evaluate("document.querySelectorAll('.fil-carte video')[0].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    v = page.evaluate(etat)
+    verifier(v[0]["lit"] and v[0]["muet"] and v[0]["bouton"], f"{nom} le film à l'écran doit démarrer seul, son coupé, avec « Activer le son » : {v}")
+    verifier(sum(x["lit"] for x in v) == 1, f"{nom} un seul film à la fois : {v}")
+    page.locator(".fil-son:visible").first.click()
+    page.wait_for_timeout(150)
+    v = page.evaluate(etat)
+    verifier(v[0]["lit"] and not v[0]["muet"] and not v[0]["bouton"], f"{nom} « Activer le son » doit rétablir le son : {v}")
+    page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+    page.wait_for_timeout(400)
+    v = page.evaluate(etat)
+    verifier(not any(x["lit"] for x in v), f"{nom} un film sorti de l'écran doit se mettre en pause : {v}")
+    page.evaluate("document.querySelectorAll('.fil-carte video')[1].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    v = page.evaluate(etat)
+    verifier(v[1]["lit"] and not v[1]["muet"], f"{nom} le film suivant démarre avec le son une fois le son activé : {v}")
+    page.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
+    v = page.evaluate(etat)
+    verifier(not any(x["lit"] for x in v), f"{nom} pause quand la page passe en arrière-plan : {v}")
+    page.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(150)
+    v = page.evaluate(etat)
+    verifier(v[1]["lit"], f"{nom} reprise au retour sur la page : {v}")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    contexte.close()
+    # Moins d'animations demandées : pas de démarrage automatique
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"], reduced_motion="reduce")
+    contexte.add_init_script(LECTEUR_SIMULE)
+    page, erreurs, _ = ouvrir(contexte, base + "au-fil/index.html?genre=films", attente=600)
+    page.evaluate("document.querySelectorAll('.fil-carte video')[0].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    verifier(not any(x["lit"] for x in page.evaluate(etat)), f"{nom} pas de démarrage seul quand l'appareil demande moins d'animations")
+    contexte.close()
+
+
 def controler_recherche(navigateur, base):
     contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
     page, erreurs, _ = ouvrir(contexte, base + "recherche/index.html#q=Ferrer", attente=800)
@@ -527,6 +587,7 @@ def main():
         controler_pages(navigateur, site.as_uri() + "/", "exemples")
         controler_recherche(navigateur, site.as_uri() + "/")
         controler_films(navigateur, site.as_uri() + "/")
+        controler_lecture_auto(navigateur, site.as_uri() + "/")
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
         controler_mise_en_page_lecture(navigateur, site.as_uri() + "/")

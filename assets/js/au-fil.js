@@ -189,9 +189,11 @@
     },
     films: function (f) {
       var fiche = S.racine + "films/index.html#" + encodeURIComponent(f.id);
-      var video = f.fichier
-        ? el("div", { classe: "fil-carte__visuel fil-carte__visuel--film" }, [el("video", { controls: "", preload: "none", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null })])
+      var lecteur = f.fichier ? el("video", { controls: "", preload: "none", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null }) : null;
+      var video = lecteur
+        ? el("div", { classe: "fil-carte__visuel fil-carte__visuel--film" }, [lecteur, lecture.boutonSon(lecteur)])
         : image(S.racine + f.affiche, "", fiche);
+      if (lecteur) lecture.suivre(lecteur);
       var noms = I ? I.noms(f.personnes || []) : (f.personnes || []);
       return carte("films", [
         video,
@@ -390,6 +392,72 @@
     retenir();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
+
+  // Films : lecture automatique quand la vidéo est bien à l'écran (aux trois cinquièmes), pause dès qu'elle en
+  // sort ou que la page passe en arrière-plan (choix de Samuel, 6/12/2026 : plus vivant, et aucun film oublié
+  // qui continuerait en fond). Le son est coupé au démarrage, seule façon que les navigateurs permettent ;
+  // « Activer le son » le rétablit, et les films suivants démarrent alors avec le son quand le navigateur
+  // l'accepte (sinon sans le son, et le bouton revient). Pas de démarrage automatique pendant l'écoute d'un
+  // extrait de la voix, ni pour un film déjà vu jusqu'au bout, ni quand l'appareil demande moins d'animations
+  // ou d'économiser les données : la pause en sortant de l'écran reste.
+  var lecture = (function () {
+    var vues = "IntersectionObserver" in window;
+    var auto = vues && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches)
+      && !(navigator.connection && navigator.connection.saveData);
+    var avecSon = false;
+    var observateur = vues ? new IntersectionObserver(function (entrees) {
+      entrees.forEach(function (e) {
+        var v = e.target;
+        v._enVue = e.isIntersecting && e.intersectionRatio >= 0.6;
+        if (!v.isConnected) { observateur.unobserve(v); v._enVue = false; }
+        if (v._enVue) lancer(v);
+        else if (!v.paused) v.pause();
+      });
+    }, { threshold: [0, 0.6] }) : null;
+
+    function couper(v, oui) { v._muetPrevu = oui; v.muted = oui; }
+    function ecouteEnCours() {
+      return Array.prototype.some.call(zone.querySelectorAll("audio"), function (a) { return !a.paused; });
+    }
+    function lancer(v) {
+      if (!auto || !v.paused || v.ended || ecouteEnCours()) return;
+      couper(v, !avecSon);
+      var essai = v.play();
+      if (essai && essai.catch) essai.catch(function () {
+        // refusé avec le son : on réessaie sans, si le film est toujours à l'écran
+        if (v.muted || !v._enVue || !v.paused) return;
+        couper(v, true);
+        var muet = v.play();
+        if (muet && muet.catch) muet.catch(function () { /* le bouton de lecture reste disponible */ });
+      });
+    }
+    function suivre(v) {
+      if (observateur) observateur.observe(v);
+    }
+    function boutonSon(v) {
+      var b = el("button", { type: "button", classe: "fil-son", texte: "Activer le son", hidden: "" });
+      function maj() { b.hidden = !v.muted; }
+      b.addEventListener("click", function () {
+        avecSon = true;
+        couper(v, false);
+        if (v.paused && !v.ended) { var p = v.play(); if (p && p.catch) p.catch(function () { /* lecture refusée */ }); }
+        maj();
+      });
+      v.addEventListener("volumechange", function () {
+        // son coupé ou remis avec les commandes du lecteur : le choix vaut pour les films suivants
+        if (v.muted !== v._muetPrevu) { avecSon = !v.muted; v._muetPrevu = v.muted; }
+        maj();
+      });
+      return b;
+    }
+    document.addEventListener("visibilitychange", function () {
+      Array.prototype.forEach.call(zone.querySelectorAll("video"), function (v) {
+        if (document.hidden && !v.paused) { v._pauseCachee = true; v.pause(); }
+        else if (!document.hidden && v._pauseCachee) { v._pauseCachee = false; if (v._enVue) lancer(v); }
+      });
+    });
+    return { suivre: suivre, boutonSon: boutonSon };
+  })();
 
   // Une seule lecture à la fois (voix et films)
   zone.addEventListener("play", function (e) {
