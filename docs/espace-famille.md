@@ -105,7 +105,12 @@ du kit), sans frais de sortie ; au-delà, environ 0,015 $ par Go et par mois.
   revalidations (304), avec `Cache-Control: private, max-age=604800`.
 - **Envoi** : page `/administration/films` (onglet « Films »), administrateur seulement. Choisir les films dans
   `04-Films-valides/<cassette>/<version>/` : chacun part sous son nom court (`VHS001-S001.mp4`), par morceaux de
-  50 Mio (envoi en plusieurs parties de R2, sous la limite de 100 Mo par requête). API
+  10 Mio (envoi en plusieurs parties de R2, 5 Mio au moins par morceau, sous la limite de 100 Mo par requête).
+  Depuis le 6/12/2026, la barre avance en continu (Mo envoyés, débit, temps restant, pour chaque film et pour
+  l'ensemble), un morceau qui échoue est renvoyé jusqu'à 3 fois (après 2, 5 puis 15 s), l'écran reste allumé
+  pendant l'envoi (verrou d'écran du navigateur) et la page demande confirmation avant d'être quittée. Un film
+  déjà en ligne est laissé tel quel : on peut donc envoyer d'abord des copies préparées (nom court), puis tout le
+  dossier d'export. Contrôle `controler_envoi_films` (`tests/navigateur/test_pages.py`, API simulée). API
   `functions/api/films/[[chemin]].js` : `liste`, `debut`, `partie`, `fin`, `abandon`, écriture seulement depuis le
   site lui-même (en-tête `Origin`). Un film déjà en ligne n'est **jamais remplacé** (409) et l'API ne permet
   **aucune suppression** : pour retirer ou remplacer un film, passer par le tableau de bord Cloudflare (R2 →

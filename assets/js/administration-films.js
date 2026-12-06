@@ -1,7 +1,14 @@
-// Page /administration/films : envoi des films vers Cloudflare R2 par morceaux de 50 Mio.
+// Page /administration/films : envoi des films vers Cloudflare R2 par morceaux de 10 Mio.
+// La barre avance en continu (octets envoyés), avec le débit et le temps restant, pour chaque film et pour
+// l'ensemble ; un morceau qui échoue (connexion coupée, erreur passagère) est renvoyé jusqu'à 3 fois ;
+// l'écran reste allumé pendant l'envoi quand le navigateur le permet (6/12/2026 : une connexion lente
+// laissait la barre à 0 % plusieurs minutes, on croyait l'envoi bloqué).
 (function () {
   "use strict";
-  var PARTIE = 50 * 1024 * 1024;
+  var PARTIE = 10 * 1024 * 1024;                 // R2 : 5 Mio au moins par morceau (sauf le dernier)
+  var ESSAIS = [2000, 5000, 15000];              // attentes avant chaque nouvel essai d'un morceau
+  var lot = { total: 0, envoye: 0, debut: 0, films: 0, fait: 0 };
+  var resumeLot = null, verrouEcran = null;
   var message = document.getElementById("message-films");
   var liste = document.getElementById("liste-films-r2");
   var envois = document.getElementById("envois-films");
@@ -33,6 +40,57 @@
   function postJSON(chemin, corps) {
     return api(chemin, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
   }
+  function duree(s) {
+    if (!isFinite(s) || s < 0) return "";
+    if (s < 60) return "moins d’une minute";
+    var m = Math.round(s / 60);
+    return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + String(m % 60).padStart(2, "0");
+  }
+  function debit(octets, depuis) {
+    var s = (Date.now() - depuis) / 1000;
+    return s > 2 ? octets / s : 0;
+  }
+  function ligneDebit(envoye, total, depuis) {
+    var v = debit(envoye, depuis);
+    var morceaux = [taille(envoye) + " sur " + taille(total)];
+    if (v) morceaux.push((v / 1048576).toFixed(2).replace(".", ",") + " Mo/s", "reste " + duree((total - envoye) / v));
+    return morceaux.join(" · ");
+  }
+  function majLot() {
+    if (!resumeLot) return;
+    resumeLot.textContent = "Film " + Math.min(lot.fait + 1, lot.films) + " sur " + lot.films + " · " + ligneDebit(lot.envoye, lot.total, lot.debut);
+  }
+  // Un morceau envoyé par XMLHttpRequest, pour suivre les octets partis (fetch ne le permet pas)
+  function envoyerMorceau(chemin, morceau, surProgres) {
+    return new Promise(function (ok, ko) {
+      var x = new XMLHttpRequest();
+      x.open("PUT", "/api/films/" + chemin);
+      x.withCredentials = true;
+      x.upload.onprogress = function (e) { surProgres(e.loaded); };
+      x.onload = function () {
+        var j = {};
+        try { j = JSON.parse(x.responseText); } catch (e) { /* réponse vide */ }
+        if (x.status >= 200 && x.status < 300) return ok(j);
+        var err = new Error(j.message || ("Erreur " + x.status));
+        err.definitif = x.status >= 400 && x.status < 500 && x.status !== 408 && x.status !== 429;
+        ko(err);
+      };
+      x.onerror = x.ontimeout = function () { ko(new Error("Connexion interrompue")); };
+      x.send(morceau);
+    });
+  }
+  function attendre(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
+  function garderEcranAllume(oui) {
+    try {
+      if (oui && !verrouEcran && navigator.wakeLock) {
+        navigator.wakeLock.request("screen").then(function (v) { verrouEcran = v; v.addEventListener("release", function () { verrouEcran = null; }); }).catch(function () {});
+      } else if (!oui && verrouEcran) { verrouEcran.release(); verrouEcran = null; }
+    } catch (e) { /* navigateur sans verrou d'écran */ }
+  }
+  // Le verrou tombe quand l'onglet passe en arrière-plan : on le reprend au retour si l'envoi continue
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && lot.fait < lot.films) garderEcranAllume(true);
+  });
   function charger() {
     return api("liste").then(function (j) {
       presents = new Set(j.films.map(function (f) { return f.cle; }));
@@ -70,7 +128,16 @@
     ligne.appendChild(etat);
     if (presents.has(cle)) { etat.textContent = "Déjà en ligne : laissé tel quel."; barre.value = 100; return Promise.resolve(); }
     var upload, parties = [], nombre = Math.max(1, Math.ceil(fichier.size / PARTIE));
+    var acquis = 0, depuis = Date.now(), dejaLot = lot.envoye;
+    barre.max = fichier.size;
     etat.textContent = "Envoi…";
+    function montrer(enCours) {
+      var envoye = acquis + enCours;
+      barre.value = envoye;
+      etat.textContent = "Envoi… " + Math.floor(100 * envoye / fichier.size) + " % · " + ligneDebit(envoye, fichier.size, depuis);
+      lot.envoye = dejaLot + envoye;
+      majLot();
+    }
     return postJSON("debut", { cle: cle }).then(function (j) {
       upload = j.upload;
       var n = 0;
@@ -78,11 +145,19 @@
         if (n >= nombre) return Promise.resolve();
         var numero = ++n;
         var morceau = fichier.slice((numero - 1) * PARTIE, Math.min(fichier.size, numero * PARTIE));
-        return api("partie?cle=" + encodeURIComponent(cle) + "&upload=" + encodeURIComponent(upload) + "&n=" + numero,
-          { method: "PUT", body: morceau }).then(function (p) {
+        var chemin = "partie?cle=" + encodeURIComponent(cle) + "&upload=" + encodeURIComponent(upload) + "&n=" + numero;
+        function essai(k) {
+          return envoyerMorceau(chemin, morceau, montrer).catch(function (e) {
+            if (e.definitif || k >= ESSAIS.length) throw e;
+            montrer(0);
+            etat.textContent = e.message + " : nouvel essai dans " + Math.round(ESSAIS[k] / 1000) + " s…";
+            return attendre(ESSAIS[k]).then(function () { return essai(k + 1); });
+          });
+        }
+        return essai(0).then(function (p) {
           parties.push({ partNumber: p.n, etag: p.etag });
-          barre.value = Math.round(100 * numero / nombre);
-          etat.textContent = "Envoi… " + barre.value + " %";
+          acquis += morceau.size;
+          montrer(0);
           return suivante();
         });
       }
@@ -90,26 +165,37 @@
     }).then(function () {
       return postJSON("fin", { cle: cle, upload: upload, parties: parties });
     }).then(function (r) {
+      barre.value = barre.max;
       etat.textContent = "En ligne (" + taille(r.taille) + ").";
       presents.add(cle);
     }).catch(function (e) {
-      etat.textContent = "Échec : " + e.message;
+      lot.envoye = dejaLot + fichier.size;          // compté comme traité pour le temps restant
+      etat.textContent = "Échec : " + e.message + ". Rechoisissez ce film pour réessayer.";
       if (upload) postJSON("abandon", { cle: cle, upload: upload }).catch(function () {});
     });
   }
   choix.addEventListener("change", function () {
     var fichiers = Array.prototype.slice.call(choix.files);
     choix.value = "";
+    var nouveaux = fichiers.filter(function (f) { return !presents.has(cleDepuisNom(f.name)); });
+    lot = { total: nouveaux.reduce(function (t, f) { return t + f.size; }, 0), envoye: 0, debut: Date.now(), films: fichiers.length, fait: 0 };
+    if (!resumeLot) { resumeLot = el("p", { class: "resume", role: "status" }); envois.parentNode.insertBefore(resumeLot, envois); }
+    majLot();
+    garderEcranAllume(true);
     var chaine = Promise.resolve();
     fichiers.forEach(function (f) {
       var ligne = el("li");
       envois.appendChild(ligne);
-      chaine = chaine.then(function () { return envoyer(f, ligne); });
+      chaine = chaine.then(function () { return envoyer(f, ligne); }).then(function () { lot.fait++; majLot(); });
     });
-    chaine.then(charger);
+    chaine.then(function () {
+      garderEcranAllume(false);
+      resumeLot.textContent = "Terminé : " + lot.films + " fichier(s) traité(s). Vérifiez les lignes ci-dessous (« En ligne » ou « Déjà en ligne »).";
+      return charger();
+    });
   });
   window.addEventListener("beforeunload", function (e) {
-    if (envois.querySelector(".etat-envoi") && /Envoi…/.test(envois.textContent)) { e.preventDefault(); e.returnValue = ""; }
+    if (lot.films && lot.fait < lot.films) { e.preventDefault(); e.returnValue = ""; }
   });
   charger();
 })();

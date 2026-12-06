@@ -229,6 +229,67 @@ def controler_lecture_auto(navigateur, base):
     contexte.close()
 
 
+PAGE_ENVOI_FILMS = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Films</title>
+<p><input id="fichiers-films" type="file" multiple></p><ol id="envois-films"></ol><div id="liste-films-r2"></div>
+<p id="message-films">Chargement…</p>
+<script>window.__textes = []; new MutationObserver(() => document.querySelectorAll('.etat-envoi').forEach(e => window.__textes.push(e.textContent)))
+  .observe(document.documentElement, { subtree: true, childList: true, characterData: true });</script>
+<script src="assets/js/administration-films.js"></script></html>"""
+
+
+def controler_envoi_films(navigateur):
+    """Administration des films (6/12/2026) : morceaux de 10 Mio, avancée en octets et temps restant, nouvel
+    essai d'un morceau après une coupure, film déjà en ligne laissé tel quel. API R2 simulée."""
+    nom = "[administration, envoi des films]"
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "assets/js").mkdir(parents=True)
+        shutil.copy2(RACINE / "assets/js/administration-films.js", d / "assets/js/administration-films.js")
+        (d / "index.html").write_text(PAGE_ENVOI_FILMS, encoding="utf-8")
+        with serveur(d) as base:
+            contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+            page = contexte.new_page()
+            erreurs, morceaux, appels = [], [], []
+            page.on("pageerror", lambda e: erreurs.append(str(e)))
+            coupure = {"faite": False}
+
+            def api(route):
+                action = route.request.url.split("/api/films/")[1].split("?")[0]
+                appels.append(action)
+                if action == "liste":
+                    return route.fulfill(json={"films": [{"cle": "DVD001-S003.mp4", "taille": 100, "date": None}]})
+                if action == "debut":
+                    return route.fulfill(json={"cle": "DVD001-S005.mp4", "upload": "u1"})
+                if action == "partie":
+                    n = int(route.request.url.split("&n=")[1])
+                    if n == 2 and not coupure["faite"]:
+                        coupure["faite"] = True
+                        return route.abort("connectionreset")
+                    morceaux.append((n, len(route.request.post_data_buffer or b"")))
+                    return route.fulfill(json={"n": n, "etag": f"e{n}"})
+                if action == "fin":
+                    return route.fulfill(json={"cle": "DVD001-S005.mp4", "taille": 25 * 1048576})
+                return route.fulfill(json={})
+            page.route("**/api/films/**", api)
+            page.goto(base + "index.html")
+            page.wait_for_timeout(300)
+            page.set_input_files("#fichiers-films", [
+                {"name": "DVD001-M001-S003_00-01-40_00-04-35.mp4", "mimeType": "video/mp4", "buffer": b"x" * 1000},
+                {"name": "DVD001-S005.mp4", "mimeType": "video/mp4", "buffer": b"\0" * (25 * 1048576)},
+            ])
+            page.wait_for_function("document.body.textContent.includes('Terminé')", timeout=30000)
+            texte = page.inner_text("body")
+            textes = page.evaluate("window.__textes")
+            verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+            verifier("Déjà en ligne" in texte, f"{nom} un film déjà en ligne doit être laissé tel quel")
+            verifier("En ligne (25 Mo)" in texte, f"{nom} le film doit finir « En ligne » : {texte[-300:]}")
+            verifier(sorted(morceaux) == [(1, 10485760), (2, 10485760), (3, 5242880)], f"{nom} morceaux de 10 Mio attendus : {morceaux}")
+            verifier(any("nouvel essai" in t for t in textes), f"{nom} la coupure doit annoncer un nouvel essai")
+            verifier(any("Mo sur 25 Mo" in t for t in textes), f"{nom} l'avancée doit se lire en Mo envoyés : {textes[-3:]}")
+            verifier(appels.count("debut") == 1 and appels.count("fin") == 1 and "abandon" not in appels, f"{nom} appels : {appels}")
+            contexte.close()
+
+
 def controler_recherche(navigateur, base):
     contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
     page, erreurs, _ = ouvrir(contexte, base + "recherche/index.html#q=Ferrer", attente=800)
@@ -588,6 +649,7 @@ def main():
         controler_recherche(navigateur, site.as_uri() + "/")
         controler_films(navigateur, site.as_uri() + "/")
         controler_lecture_auto(navigateur, site.as_uri() + "/")
+        controler_envoi_films(navigateur)
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
         controler_mise_en_page_lecture(navigateur, site.as_uri() + "/")
