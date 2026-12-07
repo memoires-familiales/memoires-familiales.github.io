@@ -117,6 +117,26 @@ du kit), sans frais de sortie ; au-delà, environ 0,015 $ par Go et par mois.
   `films-famille`). Aucun secret R2 n'est nécessaire : l'envoi passe par la session Access de l'administrateur.
 - **Publication** : ajouter le film dans `prive/films.js` du dépôt privé avec `"fichier": "prive/videos/VHS001-S001.mp4"`
   (voir `docs/rubriques.md`, « Les films »).
+- **Sur la télévision** (demande de Samuel du 7/12/2026) : sous chaque film (page Films, cartes d'« Au fil »), un
+  bouton « Regarder sur la télé » ouvre le choix AirPlay de Safari (Apple TV, télévision compatible AirPlay) ou le
+  choix Chromecast de Chrome. Il n'apparaît que lorsqu'une télévision est disponible sur le réseau.
+  - Pourquoi des liens signés : c'est la télévision qui lit le film, elle-même, sans le cookie de Cloudflare Access ;
+    `/prive/videos/` lui serait refusé. `site.js` demande donc à `/api/tele` (famille connectée,
+    `functions/api/tele.js`) un lien `/tele/<clé>?e=<expiration>&s=<signature>` pour chaque film de la page et le
+    donne à la vidéo avant le début du film (le bouton AirPlay du lecteur s'en sert aussi). `functions/tele/[[chemin]].js`
+    vérifie la signature (HMAC-SHA256 sur la clé du film et l'expiration, `functions/_lib/tele.js`), valable
+    12 heures pour un seul film, puis lit le film dans R2 comme `/prive/videos/` (lecture commune `servirFilm`).
+  - **Réglages Cloudflare nécessaires** (sans eux, aucun bouton n'apparaît et `/tele/` refuse tout) :
+    1. variable chiffrée **`CLE_TELE`** du projet Pages `espace-famille` (Settings → Variables and Secrets, type
+       « Secret », en production ; au moins 32 caractères tirés au hasard, jamais écrits ailleurs). La changer
+       invalide tous les liens en cours ;
+    2. dans Cloudflare Zero Trust → Access → Applications, une application pour le seul chemin
+       **`espace-famille.pages.dev/tele`** avec une règle **Bypass** (tout le monde) : Access laisse passer la
+       télévision, la signature fait foi. Le reste du site reste protégé par l'application principale.
+  - Un film regardé sur la télévision n'est jamais mis en pause par « Au fil » (sortie de l'écran, iPad mis en veille)
+    et aucun autre film n'y démarre seul pendant ce temps.
+  - Contrôles : `tests/serveur/tele.test.mjs` (signature, expiration, film d'à côté, plages, R2 simulé) et
+    `controler_tele` (`tests/navigateur/test_pages.py`, AirPlay et API simulés).
 
 ## Gestion des membres et demandes d’accès (cadrage N01 du 30/11/2026)
 

@@ -93,7 +93,7 @@
     }
 
     zone.appendChild(el("article", { classe: "film", id: f.id }, [
-      ecran,
+      el("div", { classe: "film__media" }, [ecran]),   // le bouton « Regarder sur la télé » se place sous l'écran
       el("div", null, [
         el("h2", { texte: f.titre }),
         dl,

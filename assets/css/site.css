@@ -519,3 +519,26 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
   .lien-effacer { min-height: 2.75rem; font-size: 1.0625rem; }
   .pied { font-size: 1.0625rem; }
 }
+
+/* Regarder un film sur la télévision (AirPlay, Chromecast), bouton ajouté par site.js sous la vidéo */
+.bouton-tele {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 2.75rem;
+  margin-top: 0.6rem;
+  padding: 0.4rem 1.1rem 0.4rem 0.9rem;
+  border: 1.5px solid var(--cafe-fonce);
+  border-radius: 999px;
+  background: var(--carton);
+  color: var(--cafe-fonce);
+  font: 600 1rem/1.2 var(--sans);
+  cursor: pointer;
+}
+.bouton-tele svg { flex: none; width: 1.4rem; height: 1.4rem; }
+.bouton-tele:hover { background: #efe4d2; }
+.bouton-tele[aria-pressed="true"] { background: var(--cafe-fonce); color: var(--carton); }
+.fil-carte .bouton-tele { margin: 0.8rem 1rem 0; }
+@media (max-width: 74.99rem) {
+  .bouton-tele { min-height: 3.1rem; font-size: 1.0625rem; }
+}

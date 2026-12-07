@@ -265,10 +265,10 @@ def ecrire_site(sortie, a_copier, vides, code_seulement):
         if not (sortie / nom).exists():
             (sortie / nom).write_text(contenu, encoding="utf-8")
     # Seules l’API, l’administration, la provenance de la voix et les films rangés dans R2
-    # (/prive/videos/*) passent par Pages Functions.
+    # (/prive/videos/*, et /tele/* pour la lecture sur la télévision) passent par Pages Functions.
     if any(r.startswith("functions/") for r in a_copier):
         (sortie / "_routes.json").write_text(json.dumps({
-            "version": 1, "include": ["/api/*", "/administration", "/administration/*", "/" + PROVENANCE_VOIX, "/prive/videos/*"],
+            "version": 1, "include": ["/api/*", "/administration", "/administration/*", "/" + PROVENANCE_VOIX, "/prive/videos/*", "/tele/*"],
             "exclude": []
         }, separators=(",", ":")) + "\n", encoding="utf-8")
     return trop_gros

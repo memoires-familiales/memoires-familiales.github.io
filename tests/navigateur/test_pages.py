@@ -218,6 +218,18 @@ def controler_lecture_auto(navigateur, base):
     v = page.evaluate(etat)
     verifier(v[1]["lit"], f"{nom} reprise au retour sur la page : {v}")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    # Film regardé sur la télévision (AirPlay) : il continue quand on fait défiler ou qu'on quitte la page,
+    # et aucun autre film ne démarre seul par-dessus (7/12/2026)
+    page.evaluate("document.querySelectorAll('.fil-carte video')[1].pause(); document.querySelectorAll('.fil-carte video')[0].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    page.evaluate("const v = document.querySelectorAll('.fil-carte video')[0]; Object.defineProperty(v, 'webkitCurrentPlaybackTargetIsWireless', { configurable: true, get: () => true }); if (v.paused) v.play()")
+    page.evaluate("document.querySelectorAll('.fil-carte video')[1].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    v = page.evaluate(etat)
+    verifier(v[0]["lit"] and not v[1]["lit"], f"{nom} un film sur la télévision continue et aucun autre ne démarre seul : {v}")
+    page.evaluate("Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange'))")
+    v = page.evaluate(etat)
+    verifier(v[0]["lit"], f"{nom} un film sur la télévision continue quand l'iPad passe à autre chose : {v}")
     contexte.close()
     # Moins d'animations demandées : pas de démarrage automatique
     contexte = navigateur.new_context(viewport=ECRANS["telephone"], reduced_motion="reduce")
@@ -235,6 +247,98 @@ PAGE_ENVOI_FILMS = """<!doctype html><html lang="fr"><meta charset="utf-8"><titl
 <script>window.__textes = []; new MutationObserver(() => document.querySelectorAll('.etat-envoi').forEach(e => window.__textes.push(e.textContent)))
   .observe(document.documentElement, { subtree: true, childList: true, characterData: true });</script>
 <script src="assets/js/administration-films.js"></script></html>"""
+
+
+PAGE_TELE = """<!doctype html><html lang="fr"><meta charset="utf-8"><title>Films</title>
+<link rel="stylesheet" href="assets/css/site.css"><body data-racine="" data-page="films"><nav data-nav></nav><main class="page">
+<article class="film"><div class="film__media"><div class="ecran"><video controls preload="none" playsinline src="prive/videos/VHS001-S001.mp4"></video></div></div><div>Fiche</div></article>
+<article class="film"><div class="film__media"><div class="ecran"><video controls preload="none" playsinline src="prive/videos/VHS001-S002.mp4"></video></div></div><div>Fiche</div></article>
+</main><script src="assets/js/site.js"></script></body></html>"""
+
+AIRPLAY_SIMULE = """window.WebKitPlaybackTargetAvailabilityEvent = function () {};
+HTMLMediaElement.prototype.webkitShowPlaybackTargetPicker = function () {
+  window.__choix = (window.__choix || []).concat([this.getAttribute('src')]);
+};"""
+
+
+def controler_tele(navigateur):
+    """Films : bouton « Regarder sur la télé » (AirPlay), seulement dans l'espace famille, quand une télévision
+    est disponible et que le lien signé existe ; la vidéo reçoit ce lien avant l'ouverture du choix (7/12/2026)."""
+    nom = "[films, télévision]"
+    with tempfile.TemporaryDirectory() as tmp:
+        d = Path(tmp)
+        (d / "assets/js").mkdir(parents=True)
+        (d / "assets/css").mkdir(parents=True)
+        (d / "assets/js/site.js").write_text("window.ESPACE_FAMILLE = true;\n" + (RACINE / "assets/js/site.js").read_text(encoding="utf-8"), encoding="utf-8")
+        shutil.copy2(RACINE / "assets/css/site.css", d / "assets/css/site.css")
+        (d / "index.html").write_text(PAGE_TELE, encoding="utf-8")
+        with serveur(d) as base:
+            for reponse_api in ("liens", "non réglé"):
+                contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+                contexte.add_init_script(AIRPLAY_SIMULE)
+                demandes = []
+
+                def api(mode, route):
+                    demandes.append(route.request.url)
+                    if mode != "liens":
+                        return route.fulfill(status=503, json={"erreur": "non réglé"})
+                    cles = [c.split("=", 1)[1] for c in route.request.url.split("?", 1)[1].split("&")]
+                    return route.fulfill(json={"expire": 2000000000, "liens": {c: "/tele/" + c + "?e=2000000000&s=essai" for c in cles}})
+                contexte.route("**/api/tele?*", functools.partial(api, reponse_api))
+                contexte.route("**/tele/**", lambda route: route.fulfill(status=404, body=""))
+                contexte.route("**/prive/videos/**", lambda route: route.fulfill(status=404, body=""))
+                page = contexte.new_page()
+                erreurs = []
+                page.on("pageerror", lambda e: erreurs.append(str(e)))
+                page.goto(base + "index.html")
+                if reponse_api == "liens":
+                    try:
+                        page.wait_for_function("document.querySelector('video').getAttribute('src').startsWith('/tele/')", timeout=5000)
+                    except Exception:
+                        pass   # le contrôle ci-dessous le signale
+                page.wait_for_timeout(400)
+                bouton = page.locator(".bouton-tele").first
+                verifier(page.locator(".bouton-tele").count() == 2 and not bouton.is_visible(),
+                         f"{nom} [{reponse_api}] un bouton par film, caché tant qu'aucune télévision n'est disponible")
+                verifier(len(demandes) == 1 and "f=VHS001-S001.mp4" in demandes[0] and "f=VHS001-S002.mp4" in demandes[0],
+                         f"{nom} [{reponse_api}] une seule demande de liens pour les films de la page : {demandes}")
+                page.evaluate("""document.querySelectorAll('video').forEach(v => {
+                  const e = new Event('webkitplaybacktargetavailabilitychanged'); e.availability = 'available'; v.dispatchEvent(e); })""")
+                if reponse_api == "non réglé":
+                    verifier(not bouton.is_visible() and page.get_attribute("video", "src") == "prive/videos/VHS001-S001.mp4",
+                             f"{nom} sans lien signé (secret non réglé), pas de bouton et la vidéo garde son adresse")
+                else:
+                    verifier(bouton.is_visible() and bouton.inner_text().strip() == "Regarder sur la télé",
+                             f"{nom} télévision disponible : le bouton « Regarder sur la télé » apparaît")
+                    verifier(page.get_attribute("video", "src").startswith("/tele/VHS001-S001.mp4?e="),
+                             f"{nom} la vidéo doit recevoir son lien « télé » avant le début du film")
+                    hauteur = bouton.bounding_box()["height"]
+                    verifier(hauteur >= 48, f"{nom} bouton trop petit pour l'iPad ({hauteur} px)")
+                    bouton.click()
+                    choix = page.evaluate("window.__choix || []")
+                    verifier(choix == ["/tele/VHS001-S001.mp4?e=2000000000&s=essai"],
+                             f"{nom} l'appui doit ouvrir le choix de la télévision avec le lien signé : {choix}")
+                    page.evaluate("""(() => { const v = document.querySelector('video');
+                      Object.defineProperty(v, 'webkitCurrentPlaybackTargetIsWireless', { configurable: true, get: () => true });
+                      v.dispatchEvent(new Event('webkitcurrentplaybacktargetiswirelesschanged')); })()""")
+                    verifier(bouton.get_attribute("aria-pressed") == "true" and "Sur la télé" in bouton.inner_text(),
+                             f"{nom} pendant la lecture sur la télévision, le bouton le dit et permet de changer ou d'arrêter")
+                    est_sous_ecran = page.evaluate("(() => { const b = document.querySelector('.bouton-tele'); return b.previousElementSibling.classList.contains('ecran') && b.parentElement.classList.contains('film__media'); })()")
+                    verifier(est_sous_ecran, f"{nom} le bouton doit se placer sous l'écran du film")
+                verifier(not erreurs, f"{nom} [{reponse_api}] erreurs JavaScript {erreurs}")
+                contexte.close()
+            # Hors de l'espace famille (site public, fichiers sur disque) : jamais de bouton ni de demande
+            (d / "assets/js/site.js").write_text((RACINE / "assets/js/site.js").read_text(encoding="utf-8"), encoding="utf-8")
+            contexte = navigateur.new_context(viewport=TABLETTE)
+            contexte.add_init_script(AIRPLAY_SIMULE)
+            demandes = []
+            contexte.route("**/api/tele?*", lambda route: (demandes.append(1), route.fulfill(json={}))[1])
+            contexte.route("**/prive/videos/**", lambda route: route.fulfill(status=404, body=""))
+            page = contexte.new_page()
+            page.goto(base + "index.html")
+            page.wait_for_timeout(300)
+            verifier(page.locator(".bouton-tele").count() == 0 and not demandes, f"{nom} site public : ni bouton ni demande de lien")
+            contexte.close()
 
 
 def controler_envoi_films(navigateur):
@@ -650,6 +754,7 @@ def main():
         controler_films(navigateur, site.as_uri() + "/")
         controler_lecture_auto(navigateur, site.as_uri() + "/")
         controler_envoi_films(navigateur)
+        controler_tele(navigateur)
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
         controler_mise_en_page_lecture(navigateur, site.as_uri() + "/")

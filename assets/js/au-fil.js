@@ -411,7 +411,7 @@
         v._enVue = e.isIntersecting && e.intersectionRatio >= 0.6;
         if (!v.isConnected) { observateur.unobserve(v); v._enVue = false; }
         if (v._enVue) lancer(v);
-        else if (!v.paused) v.pause();
+        else if (!v.paused && !surLaTele(v)) v.pause();   // un film regardé sur la télévision continue
       });
     }, { threshold: [0, 0.6] }) : null;
 
@@ -419,8 +419,10 @@
     function ecouteEnCours() {
       return Array.prototype.some.call(zone.querySelectorAll("audio"), function (a) { return !a.paused; });
     }
+    function surLaTele(v) { return !!(S.surLaTele && S.surLaTele(v)); }
     function lancer(v) {
       if (!auto || !v.paused || v.ended || ecouteEnCours()) return;
+      if (Array.prototype.some.call(zone.querySelectorAll("video"), surLaTele)) return;   // un film passe sur la télévision
       couper(v, !avecSon);
       var essai = v.play();
       if (essai && essai.catch) essai.catch(function () {
@@ -452,7 +454,7 @@
     }
     document.addEventListener("visibilitychange", function () {
       Array.prototype.forEach.call(zone.querySelectorAll("video"), function (v) {
-        if (document.hidden && !v.paused) { v._pauseCachee = true; v.pause(); }
+        if (document.hidden && !v.paused && !surLaTele(v)) { v._pauseCachee = true; v.pause(); }
         else if (!document.hidden && v._pauseCachee) { v._pauseCachee = false; if (v._enVue) lancer(v); }
       });
     });

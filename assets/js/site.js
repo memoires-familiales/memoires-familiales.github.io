@@ -70,6 +70,7 @@
     "au-fil": '<path d="M3.5 7.5h3c4.5 0 6.5 9 11 9h3"/><path d="M3.5 16.5h3c1.7 0 3-1.3 4-3M13.5 10.5c1-1.7 2.3-3 4-3h3"/><path d="m18 5 2.5 2.5L18 10M18 14l2.5 2.5L18 19"/>',
     tout: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
     fermer: '<path d="m6 6 12 12M18 6 6 18"/>',
+    tele: '<path d="M6.5 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1.5"/><path d="m12 14 5 6H7z"/>',
     calendrier: '<rect x="4" y="5.5" width="16" height="14" rx="1.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
     lieu: '<path d="M12 20.5s-6-5.6-6-10.5a6 6 0 0 1 12 0c0 4.9-6 10.5-6 10.5Z"/><circle cx="12" cy="10" r="2.2"/>',
     visage: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5"/>',
@@ -466,10 +467,106 @@
     ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (t) { audio.addEventListener(t, maj); });
     ["play", "pause", "ended"].forEach(function (t) { audio.addEventListener(t, etat); });
   }
+  // Regarder un film sur la télévision (7/12/2026) : AirPlay (Apple TV, télévision compatible) avec Safari,
+  // Chromecast avec Chrome. C'est la télévision qui lit le film, sans la session de la famille : la page
+  // demande donc à /api/tele un lien daté et signé pour chaque film (functions/_lib/tele.js) et le donne
+  // à la vidéo avant que le film commence (le bouton AirPlay du lecteur s'en sert aussi). Le bouton
+  // « Regarder sur la télé » n'apparaît que si une télévision est disponible sur le réseau et que ce lien
+  // existe : espace famille seulement, secret CLE_TELE réglé dans Cloudflare.
+  var TELE = { liens: {}, expire: 0, attente: [], minuterie: 0 };
+  function surLaTele(v) {
+    return v.webkitCurrentPlaybackTargetIsWireless === true || !!(v.remote && v.remote.state === "connected");
+  }
+  // Clé du film dans R2 : prive/videos/<clé> ; le film de Toulouse (prive/films/1997-08-23-toulouse.mp4,
+  // fichier de l'espace famille) a aussi sa copie dans R2 sous le même nom.
+  function cleFilm(v) {
+    var m = /(?:^|\/)prive\/(?:videos|films)\/([^?#\/]+\.(?:mp4|m4v))$/.exec(v.getAttribute("src") || "");
+    return m ? decodeURIComponent(m[1]) : "";
+  }
+  // Donne à la vidéo son lien « télé », en gardant l'endroit où l'on en était
+  function donnerLien(v) {
+    var lien = TELE.liens[v._cleTele];
+    if (!lien || v.getAttribute("src") === lien) return;
+    var temps = v.currentTime, enCours = !v.paused;
+    v.setAttribute("src", lien);
+    if (temps || enCours) v.addEventListener("loadedmetadata", function () {
+      if (temps) v.currentTime = temps;
+      if (enCours) { var p = v.play(); if (p && p.catch) p.catch(function () { /* lecture refusée */ }); }
+    }, { once: true });
+  }
+  function chargerLiensTele(tous) {
+    var videos = tous ? Array.prototype.slice.call(document.querySelectorAll("video[data-film]")) : TELE.attente.splice(0);
+    var cles = [];
+    videos.forEach(function (v) { if (v._cleTele && cles.indexOf(v._cleTele) < 0 && (tous || !TELE.liens[v._cleTele])) cles.push(v._cleTele); });
+    function appliquer() {
+      videos.forEach(function (v) {
+        if (v.paused && !v.currentTime && !surLaTele(v)) donnerLien(v);
+        if (v._majTele) v._majTele();
+      });
+    }
+    if (!cles.length) { appliquer(); return; }
+    fetch("/api/tele?" + cles.slice(0, 200).map(function (c) { return "f=" + encodeURIComponent(c); }).join("&"), { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        if (!d || !d.liens) return;
+        Object.keys(d.liens).forEach(function (c) { TELE.liens[c] = d.liens[c]; });
+        TELE.expire = d.expire || 0;
+        appliquer();
+      })
+      .catch(function () { /* pas de lien : le bouton reste caché */ });
+  }
+  function preparerTele(v) {
+    if (v._tele || !ESPACE_FAMILLE || !window.fetch) return;
+    var cle = cleFilm(v);
+    if (!cle) return;
+    v._tele = true;
+    v._cleTele = cle;
+    v.setAttribute("data-film", cle);
+    v.setAttribute("x-webkit-airplay", "allow");
+    var bouton = document.createElement("button");
+    bouton.type = "button";
+    bouton.className = "bouton-tele";
+    bouton.hidden = true;
+    var texte = document.createElement("span");
+    bouton.appendChild(icone("tele"));
+    bouton.appendChild(texte);
+    (v.closest(".ecran, .fil-carte__visuel") || v).insertAdjacentElement("afterend", bouton);
+    var disponible = false;
+    function maj() {
+      var tele = surLaTele(v);
+      bouton.hidden = !(disponible || tele) || !TELE.liens[cle];
+      bouton.setAttribute("aria-pressed", String(tele));
+      texte.textContent = tele ? "Sur la télé : changer ou arrêter" : "Regarder sur la télé";
+    }
+    v._majTele = maj;
+    if (window.WebKitPlaybackTargetAvailabilityEvent) {
+      v.addEventListener("webkitplaybacktargetavailabilitychanged", function (e) { disponible = e.availability === "available"; maj(); });
+      v.addEventListener("webkitcurrentplaybacktargetiswirelesschanged", maj);
+    } else if (v.remote && v.remote.watchAvailability) {
+      v.remote.watchAvailability(function (oui) { disponible = oui; maj(); }).catch(function () { /* aucune télévision détectable ici */ });
+      ["connecting", "connect", "disconnect"].forEach(function (t) { v.remote.addEventListener(t, maj); });
+    }
+    bouton.addEventListener("click", function () {
+      donnerLien(v);   // dans le même geste : le choix de la télévision doit suivre l'appui
+      if (v.webkitShowPlaybackTargetPicker) v.webkitShowPlaybackTargetPicker();
+      else if (v.remote && v.remote.prompt) v.remote.prompt().catch(function () { /* choix annulé */ });
+    });
+    maj();
+    TELE.attente.push(v);
+    clearTimeout(TELE.minuterie);
+    TELE.minuterie = setTimeout(function () { chargerLiensTele(false); }, 30);
+  }
+  // Liens valables 12 heures : au retour sur une page restée ouverte, on les renouvelle à temps
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && TELE.expire && TELE.expire * 1000 - Date.now() < 3600 * 1000) chargerLiensTele(true);
+  });
+
   function ameliorerDans(noeud) {
     if (!noeud || noeud.nodeType !== 1) return;
     if (noeud.tagName === "AUDIO") ameliorerAudio(noeud);
     else Array.prototype.forEach.call(noeud.querySelectorAll("audio[controls]"), ameliorerAudio);
+    if (noeud.tagName === "VIDEO") preparerTele(noeud);
+    else Array.prototype.forEach.call(noeud.querySelectorAll("video"), preparerTele);
   }
   ameliorerDans(document.body);
   if ("MutationObserver" in window) {
@@ -518,6 +615,7 @@
 
   // Outils partagés par les pages de rubrique
   window.SITE = {
+    surLaTele: surLaTele,
     racine: racine,
     marquerRubrique: marquerRubrique,
     icone: icone,
