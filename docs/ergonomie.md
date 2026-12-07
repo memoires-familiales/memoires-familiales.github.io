@@ -44,6 +44,13 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - « Recherche détaillée » : la recherche, la frise et tous les filtres, affichés directement (sans bouton « Filtres »). L'album choisi avant d'y passer devient le premier critère ; en revenant à un album, la recherche est mise de côté et retrouvée au retour dans l'onglet.
 - Arrivée avec un filtre dans l'adresse (lien d'une autre page) ou lien d'une fiche (personne, événement, chapitre) : on ouvre l'onglet qui montre ce filtre (`?id=1` → Photos à préciser, `?p=…` → Par personne, `?chap=…` ou `?q=…` → Recherche détaillée). Dans la recherche détaillée, un lien de fiche y reste.
 
+## Films de famille (`films/`, `assets/js/films.js`)
+
+- Mêmes albums que la page Photos (demande de Samuel du 7/12/2026) : Par personne, Par lieu, Par année (ouvert d'abord : la plupart des films sont datés), Par événement, Films à préciser (personnes à identifier, date à retrouver, lieu à retrouver). Couverture : l'affiche d'un film de l'album, différente d'un album à l'autre quand c'est possible.
+- Un album filtre la liste (les autres films sont seulement masqués, lecteurs et liens « télé » gardés) ; la liste porte son nom, « N sur M films » et « Voir tous les films ». Changer d'onglet repart de tous les films. L'adresse garde le filtre : `?p=`, `?lieu=`, `?annee=`, `?ev=`, `?preciser=personnes|date|lieu` ; un film visé par `#id` (lien d'« Au fil ») reste toujours visible.
+- Les métadonnées s'ajoutent petit à petit : un onglet sans album le dit (« Les personnes ne sont pas encore indiquées… ») et, dans l'espace famille, renvoie à « Proposer une correction » ; les autres onglets disent combien de films manquent de l'information.
+- Contrôle : `controler_films_albums` (`tests/navigateur/test_pages.py`, exemples).
+
 ## Lire le livre (`livre/lire.html`, `assets/js/lecture.js`, `assets/css/rubriques.css`)
 
 - Tablette et téléphone : une colonne. En haut, « Sommaire » et « Page du livre », puis la liste des chapitres sur toute la largeur. Sous le titre du chapitre, la carte « Écouter Mamili raconter ce chapitre » avec le gros lecteur. Texte à 21 px, aligné à gauche. En bas, deux grands boutons « Chapitre précédent / Chapitre suivant ».

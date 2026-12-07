@@ -542,6 +542,61 @@ def controler_filtres_replies(navigateur, base):
         contexte.close()
 
 
+def controler_films_albums(navigateur, base):
+    """Films (exemples) : albums par personne, lieu, année, événement et à préciser, comme les photos
+    (demande de Samuel du 7/12/2026) ; un album filtre la liste, l'adresse garde le filtre."""
+    for ecran, taille in (("tablette", TABLETTE), ("ordinateur", ECRANS["ordinateur"])):
+        nom = f"[films, albums, {ecran}]"
+        contexte = navigateur.new_context(viewport=taille, has_touch=ecran == "tablette")
+        page, erreurs, _ = ouvrir(contexte, base + "films/index.html", attente=500)
+        onglets = page.locator("[data-tri-films]").all_inner_texts()
+        verifier(onglets == ["Par personne", "Par lieu", "Par année", "Par événement", "Films à préciser"], f"{nom} onglets : {onglets}")
+        verifier(page.get_attribute('[data-tri-films="annee"]', "aria-pressed") == "true", f"{nom} « Par année » ouvert d'abord")
+        annees = page.locator("#albums-films-liste .album strong").all_inner_texts()
+        verifier(annees == ["1956", "1968"], f"{nom} albums par année : {annees}")
+        verifier(page.inner_text("#films-titre") == "Tous les films" and page.locator("article.film:visible").count() == 2,
+                 f"{nom} sans album choisi, tous les films")
+        page.locator("#albums-films-liste .album").first.click()
+        page.wait_for_timeout(300)
+        verifier(page.locator("article.film:visible").count() == 1 and page.inner_text("#films-titre") == "1956"
+                 and page.locator("#films-tout").is_visible() and "annee=1956" in page.evaluate("location.search"),
+                 f"{nom} l'album 1956 ne garde que son film, porte son nom et se note dans l'adresse")
+        verifier("1 sur 2 films" in page.inner_text("#films-compte"), f"{nom} nombre de films : {page.inner_text('#films-compte')}")
+        page.click("#films-tout")
+        page.wait_for_timeout(200)
+        verifier(page.locator("article.film:visible").count() == 2 and "annee" not in page.evaluate("location.search"),
+                 f"{nom} « Voir tous les films » remet tous les films")
+        page.click('[data-tri-films="personne"]')
+        personnes = page.locator("#albums-films-liste .album strong").all_inner_texts()
+        verifier("Antoinette Ferrer (Mamie Toinette)" in personnes and "Lucienne Ferrer" in personnes,
+                 f"{nom} albums par personne, noms complets : {personnes}")
+        page.locator('#albums-films-liste .album:has-text("Antoinette Ferrer")').click()
+        page.wait_for_timeout(200)
+        verifier(page.locator("article.film:visible").count() == 1, f"{nom} l'album d'une personne ne garde que ses films")
+        page.click('[data-tri-films="lieu"]')
+        page.wait_for_timeout(200)
+        verifier(page.locator("article.film:visible").count() == 2 and page.locator("#albums-films-liste .album").count() == 2,
+                 f"{nom} changer d'onglet repart de tous les films ; deux lieux")
+        page.click('[data-tri-films="evenement"]')
+        evenements = page.locator("#albums-films-liste .album strong").all_inner_texts()
+        verifier(evenements == ["Congés payés", "Mariage de Lucienne et Pierre"], f"{nom} albums par événement, dans l'ordre des dates : {evenements}")
+        page.click('[data-tri-films="preciser"]')
+        verifier("rien à préciser" in page.inner_text("#albums-films-intro"), f"{nom} films complets : rien à préciser")
+        verifier(debordement(page) <= 1, f"{nom} la page déborde")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+        page.close()
+        # lien d'une autre page
+        page, erreurs, _ = ouvrir(contexte, base + "films/index.html?lieu=Montpellier%2C%20France", attente=500)
+        verifier(page.get_attribute('[data-tri-films="lieu"]', "aria-pressed") == "true" and page.locator("article.film:visible").count() == 1
+                 and page.inner_text("#films-titre") == "Montpellier, France", f"{nom} ?lieu= ouvre l'onglet et l'album du lieu")
+        page.close()
+        page, erreurs, _ = ouvrir(contexte, base + "films/index.html?lieu=Montpellier%2C%20France#f01", attente=500)
+        verifier(page.locator("#f01").is_visible(), f"{nom} un film visé par l'adresse (#f01) reste visible")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+        page.close()
+        contexte.close()
+
+
 def controler_navigation(navigateur, base, mode):
     """Barre du bas et panneau « Tout le site » sur tablette, menu complet et outils sur ordinateur."""
     barre_attendue = ["Accueil", "Photos de famille", "Films de famille", "Tout le site"] if mode == "public" \
@@ -767,6 +822,7 @@ def main():
         controler_accueil(navigateur, site.as_uri() + "/", "exemples")
         controler_lecteur_audio(navigateur, site.as_uri() + "/")
         controler_albums(navigateur, site.as_uri() + "/")
+        controler_films_albums(navigateur, site.as_uri() + "/")
         controler_filtres_replies(navigateur, site.as_uri() + "/")
         with serveur(espace) as base:
             print("Espace famille sans données…")

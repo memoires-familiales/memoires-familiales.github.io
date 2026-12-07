@@ -942,3 +942,12 @@
   .liste-fichiers li { font-size: 1.0625rem; }
   .liste-fichiers .poids-fichier, .liste-fichiers .total-fichiers, .pieces-jointes .discret, .coordonnees .discret, .confirmation { font-size: 1.0625rem; }
 }
+
+/* Films : albums comme pour les photos (styles des albums dans phototheque.css), titre et nombre de films */
+.films .albums { margin-top: 1.4rem; }
+.films .album img, .films .album__sans-image { aspect-ratio: 16 / 9; object-position: 50% 50%; }
+.films .photos-tete { margin-top: 0.4rem; }
+.compte-films { margin: 0 0 0.4rem; font-family: var(--sans); font-size: 1rem; color: var(--encre-douce); }
+@media (max-width: 74.99rem) {
+  .compte-films { font-size: 1.0625rem; }
+}
