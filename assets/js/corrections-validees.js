@@ -57,6 +57,20 @@
     };
   }
 
+  // Un lieu écrit avec ou sans son pays reste le même lieu : « Fonsorbes », « Fonsorbes, France » et
+  // « Fonsorbes France » donnent tous « fonsorbes » (minuscules, sans accents). Sert à comparer, jamais à afficher.
+  function sansPays(texte, paysConnus) {
+    var n = norm(texte).replace(/[\s,;.]+$/, "");
+    var estPays = function (x) { return paysConnus.has(x.replace(/ \?$/, "")); };
+    var parts = n.split(/\s*,\s*/).filter(Boolean);
+    if (parts.length > 1 && estPays(parts[parts.length - 1])) parts.pop();
+    else if (parts.length === 1) {
+      var m = /^(.+) (\S+)$/.exec(parts[0]);
+      if (m && estPays(m[2])) parts[0] = m[1];
+    }
+    return parts.join(", ");
+  }
+
   // « Fonsorbes, France » → ville et pays ; « Rue X, Oran, Algérie » → précis, ville, pays
   function lireLieu(texte, paysConnus) {
     var parts = String(texte || "").split(",").map(function (x) { return x.trim(); }).filter(Boolean);
@@ -102,7 +116,10 @@
       noter("Date", e, courant);
     }
     if (v.lieu) {
-      var lc = texteLieu(o.lieu), el = etatChamp(lc, a.lieu, v.lieu);
+      // films : le lieu est un simple texte ; « Fonsorbes » contient déjà « Fonsorbes, France »
+      var lc = texteLieu(o.lieu), el = sorte === "film"
+        ? etatChamp(sansPays(lc, paysConnus), sansPays(a.lieu, paysConnus), sansPays(v.lieu, paysConnus))
+        : etatChamp(lc, a.lieu, v.lieu);
       if (el === "applique") o.lieu = sorte === "film" ? v.lieu : lireLieu(v.lieu, paysConnus);
       noter("Lieu", el, lc);
     }
@@ -197,6 +214,7 @@
     appliquer: appliquer,
     acceptees: acceptees,
     lireDate: lireDate,
-    lireLieu: function (t) { return lireLieu(t, new Set(PAYS.map(norm))); }
+    lireLieu: function (t) { return lireLieu(t, new Set(PAYS.map(norm))); },
+    sansPays: function (t) { return sansPays(t, new Set(PAYS.map(norm))); }
   };
 })();

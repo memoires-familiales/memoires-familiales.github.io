@@ -607,6 +607,26 @@ def controler_films_albums(navigateur, base):
         verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
         page.close()
         contexte.close()
+    # Un même lieu écrit avec ou sans son pays ne fait qu'un album (Samuel, 7/12/2026 : « Fonsorbes »,
+    # « Fonsorbes, France » et « Toulouse » apparaissaient séparément ; les deux premiers auraient dû être reconnus).
+    nom = "[films, lieu avec ou sans pays]"
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    contexte.add_init_script("""Object.defineProperty(window, "FILMS", { configurable: true, get() { return undefined; },
+      set(v) { (v.films || []).forEach(f => { if (f.lieu === "Mohammédia, Maroc") f.lieu = "Montpellier"; });
+               Object.defineProperty(window, "FILMS", { value: v, writable: true, configurable: true }); } });""")
+    page, erreurs, _ = ouvrir(contexte, base + "films/index.html", attente=500)
+    page.click('[data-tri-films="lieu"]')
+    lieux = page.locator("#albums-films-liste .album strong").all_inner_texts()
+    verifier(lieux == ["Montpellier"], f"{nom} « Montpellier » et « Montpellier, France » : un seul album, écriture courte : {lieux}")
+    page.locator("#albums-films-liste .album").first.click()
+    page.wait_for_timeout(200)
+    verifier(page.locator("article.film:visible").count() == 2, f"{nom} l'album garde les deux films")
+    page.close()
+    page, erreurs2, _ = ouvrir(contexte, base + "films/index.html?lieu=Montpellier%2C%20France", attente=500)
+    verifier(page.locator("article.film:visible").count() == 2, f"{nom} un ancien lien avec le pays montre aussi les deux films")
+    verifier(not erreurs and not erreurs2, f"{nom} erreurs JavaScript {erreurs + erreurs2}")
+    page.close()
+    contexte.close()
 
 
 def controler_navigation(navigateur, base, mode):
