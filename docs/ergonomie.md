@@ -32,6 +32,11 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - Tablette : le premier souvenir en grand, avec « Voir d'autres souvenirs » ; la tuile du livre, élargie, porte « Reprendre au chapitre N » (`localStorage` « memoires-lecture-livre », écrit par la page de lecture) ; puis Photos, La voix, Recettes, Films ; « Aussi dans le site » : Arbre, Archives, Participer, Mes propositions.
 - Ordinateur : les trois souvenirs côte à côte ; sur le côté, « Reprendre la lecture » et « Photos à préciser » (mêmes règles que les filtres de la photothèque : `?id=1`, `?sans-date=1`, `?sans-lieu=1`) ; huit tuiles.
 
+## Noms des personnes
+
+- Partout, une personne s'affiche « Prénom NOM (surnom) », jamais par son surnom seul (choix de Samuel du 5/12/2026) : albums de la page Photos, souvenirs de l'accueil, cartes d'« Au fil », fiches des photos et des films, voix, recettes, archives. Plusieurs surnoms séparés par « ; » dans les données s'affichent avec des virgules : « Marie-Josèphe LUQUE PIQUEMAL (Marie-Jo, Mami Jo) ».
+- Fonction commune : `SITE.nomComplet(nom)` (`site.js`) ; `phototheque.js`, qui ne dépend pas de `SITE`, a la même fonction en local.
+
 ## Photos de famille (`phototheque/`)
 
 - Cinq onglets : Par personne, Par lieu, Par année, Photos à préciser, Recherche détaillée.
