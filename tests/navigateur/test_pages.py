@@ -791,6 +791,27 @@ def controler_albums(navigateur, base):
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     page.close()
     contexte.close()
+    # Pays incertain (« Algérie ? ») : rangé avec « Algérie », pas d'album à part (Samuel, 7/12/2026)
+    nom = "[albums, pays incertain]"
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    contexte.add_init_script("""Object.defineProperty(window, "PHOTOTHEQUE", { configurable: true, get() { return undefined; },
+      set(v) { (v.photos || []).forEach(p => { if (p.numero === "D0023") p.lieu = { pays: "Algérie ?" }; });
+               Object.defineProperty(window, "PHOTOTHEQUE", { value: v, writable: true, configurable: true }); } });""")
+    page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
+    page.click('[data-tri-albums="lieu"]')
+    page.wait_for_timeout(200)
+    pays = [" ".join(t.split()) for t in page.locator(".album strong").all_inner_texts()]
+    verifier("Algérie" in pays and not any("?" in t for t in pays), f"{nom} un seul album « Algérie » : {pays}")
+    page.locator('.album:has(strong:text-is("Algérie"))').click()
+    page.wait_for_timeout(300)
+    verifier(page.inner_text("#compte").startswith("9 photos sur"), f"{nom} l'album Algérie compte la photo incertaine : {page.inner_text('#compte')}")
+    page.click('[data-tri-albums="recherche"]')
+    page.wait_for_timeout(300)
+    choix = page.locator("#f-lieu option").all_inner_texts()
+    verifier(not any("Algérie ?" in c for c in choix), f"{nom} pas de choix « Algérie ? » dans la recherche détaillée")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
 
 def controler_taille_texte(navigateur, base, mode):
     contexte = navigateur.new_context(viewport=PETIT_TELEPHONE)

@@ -45,6 +45,7 @@ import io
 import json
 import os
 import re
+from collections import Counter
 import shutil
 import sys
 import unicodedata
@@ -891,6 +892,24 @@ def construire_fiches(args, rapport):
     return fiches
 
 
+def completer_pays(fiches, rapport):
+    """Une photo dont la ville est connue mais pas le pays prend le pays que cette ville a sur les autres
+    photos (le plus fréquent ; « Algérie ? » compte pour « Algérie »). Sans pays, la photo manquerait aux
+    albums « Par lieu », rangés par pays (demande de Samuel du 7/12/2026)."""
+    pays_de = {}
+    for f in fiches:
+        l = f.get("lieu") or {}
+        if l.get("ville") and l.get("pays"):
+            p = re.sub(r"\s*\?$", "", l["pays"]).strip()
+            pays_de.setdefault(cle(l["ville"]), Counter())[p] += 1
+    for f in fiches:
+        l = f.get("lieu") or {}
+        if l.get("ville") and not l.get("pays") and cle(l["ville"]) in pays_de:
+            pays = pays_de[cle(l["ville"])].most_common(1)[0][0]
+            f["lieu"] = {"pays": pays, **l}
+            rapport.setdefault("pays_completes", []).append(f"{f.get('numero') or f.get('id')} : {l['ville']} → {pays}")
+
+
 def compacter(d):
     """Retire les champs vides pour alléger le fichier."""
     if isinstance(d, dict):
@@ -995,6 +1014,7 @@ def ecrire_rapport(sortie: Path, horodatage, rapport, total, simulation):
     section("Conflits (le tableau l'emporte ; à trancher dans Photos ou dans le tableau)",
             [f"{n} — {t} : {a} / {b}" for n, t, a, b in rapport["conflits"]])
     section("Numéros décrits dans le tableau mais absents de l'export", rapport["complements_orphelins"])
+    section("Pays ajouté d'après les autres photos de la même ville", rapport.get("pays_completes", []))
     section("Photos sans image trouvée", rapport["sans_image"])
     section("Fiches provisoires (photos absentes de l'export de Photos : tableau de travail et nom de fichier ; "
             "remplacées automatiquement quand un export de Photos les contiendra)", rapport.get("provisoires", []))
@@ -1132,6 +1152,7 @@ def main():
                     "complements_orphelins": [], "livre_absentes": [], "livre": None})
 
     nouvelles = construire_fiches(args, rapport)
+    completer_pays(nouvelles, rapport)
     anciennes = []
     if fichier_donnees.exists():
         anciennes = json.loads(fichier_donnees.read_text(encoding="utf-8")).get("photos", [])

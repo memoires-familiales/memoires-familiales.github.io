@@ -40,6 +40,7 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 ## Photos de famille (`phototheque/`)
 
 - Cinq onglets : Par personne, Par lieu, Par année, Photos à préciser, Recherche détaillée.
+- Par lieu : un album par pays. Un pays incertain sur la fiche (« Algérie ? ») est rangé avec ce pays, sans album ni choix à part ; la fiche garde son point d'interrogation (7/12/2026).
 - Dans les quatre premiers, seulement les albums et, dessous, les photos ; quand un album est choisi, la liste porte son nom, avec « Voir toutes les photos » pour revenir à l'ensemble. La recherche, la frise des décennies, les filtres et les pastilles des critères n'y apparaissent pas (choix de Samuel du 4/12/2026, pour simplifier).
 - « Recherche détaillée » : la recherche, la frise et tous les filtres, affichés directement (sans bouton « Filtres »). L'album choisi avant d'y passer devient le premier critère ; en revenant à un album, la recherche est mise de côté et retrouvée au retour dans l'onglet.
 - Arrivée avec un filtre dans l'adresse (lien d'une autre page) ou lien d'une fiche (personne, événement, chapitre) : on ouvre l'onglet qui montre ce filtre (`?id=1` → Photos à préciser, `?p=…` → Par personne, `?chap=…` ou `?q=…` → Recherche détaillée). Dans la recherche détaillée, un lien de fiche y reste.
