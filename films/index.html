@@ -36,6 +36,30 @@
 
   <p class="avis" id="avis" hidden></p>
 
+  <!-- Albums, comme pour les photos (demande de Samuel du 7/12/2026) : les films rangés par personne, par
+       lieu, par année, par événement, et ceux à préciser. Un album filtre la liste des films ci-dessous.
+       Les métadonnées s'ajoutent petit à petit : un onglet encore vide le dit et invite à compléter.
+       La page s'ouvre toujours sur « Tous les films » (Samuel, 7/12/2026) ; les autres onglets servent à trier. -->
+  <section class="albums" id="albums-films" aria-labelledby="albums-films-titre" hidden>
+    <h2 class="visuellement-cache" id="albums-films-titre">Albums</h2>
+    <div class="albums__tris" role="group" aria-label="Ranger les films">
+      <button type="button" data-tri-films="tous" aria-pressed="true">Tous les films</button>
+      <button type="button" data-tri-films="personne" aria-pressed="false">Par personne</button>
+      <button type="button" data-tri-films="lieu" aria-pressed="false">Par lieu</button>
+      <button type="button" data-tri-films="annee" aria-pressed="false">Par année</button>
+      <button type="button" data-tri-films="evenement" aria-pressed="false">Par événement</button>
+      <button type="button" data-tri-films="preciser" aria-pressed="false">Films à préciser</button>
+    </div>
+    <p class="albums__intro" id="albums-films-intro" hidden></p>
+    <ul class="albums__liste" id="albums-films-liste" role="list"></ul>
+  </section>
+
+  <div class="photos-tete" id="films-tete" hidden>
+    <h2 class="photos-titre" id="films-titre" tabindex="-1">Tous les films</h2>
+    <button type="button" class="bouton bouton--discret" id="films-tout" hidden>Voir tous les films</button>
+  </div>
+  <p class="compte-films" id="films-compte" hidden></p>
+
   <div id="films"></div>
 </main>
 <script data-src="../data/demo/films.js"></script>

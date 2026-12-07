@@ -64,6 +64,7 @@
   }
 
   var zone = document.getElementById("films");
+  var fiches = [];   // { f, article, noms } : pour les albums
   (films.films || []).forEach(function (f) {
     var video = f.fichier ? el("video", { controls: "", preload: "metadata", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null }) : null;
     var ecran = el("div", { classe: "ecran" }, video ? [video] : [
@@ -92,15 +93,186 @@
       if (C.propositions) C.propositions(f, corrections, "film");
     }
 
-    zone.appendChild(el("article", { classe: "film", id: f.id }, [
+    var article = el("article", { classe: "film", id: f.id }, [
       el("div", { classe: "film__media" }, [ecran]),   // le bouton « Regarder sur la télé » se place sous l'écran
       el("div", null, [
         el("h2", { texte: f.titre }),
         dl,
         corrections
       ])
-    ]));
+    ]);
+    zone.appendChild(article);
+    fiches.push({ f: f, article: article, noms: noms });
   });
+
+  // ---------------------------------------------------------------- albums (comme pour les photos)
+  // Onglet « Tous les films » d'abord (la page s'ouvre toujours dessus), puis les tris.
+  // Un filtre à la fois : { type: "personne" | "lieu" | "annee" | "evenement" | "preciser", valeur }.
+  // Il se lit et s'écrit dans l'adresse (?p=, ?lieu=, ?annee=, ?ev=, ?preciser=) ; un lien qui en porte un
+  // ouvre l'onglet correspondant. Les films hors du filtre sont seulement masqués (lecteurs et liens « télé » gardés).
+  var ONGLETS_FILMS = ["personne", "lieu", "annee", "evenement", "preciser"];
+  var PARAMETRES = { personne: "p", lieu: "lieu", annee: "annee", evenement: "ev", preciser: "preciser" };
+  var A_PRECISER = {
+    personnes: { titre: "Personnes à identifier", question: "Qui est dans le film ?", test: function (x) { return !x.noms.length; } },
+    date: { titre: "Date à retrouver", question: "Quand a-t-il été tourné ?", test: function (x) { return !(x.f.date && x.f.date.annee); } },
+    lieu: { titre: "Lieu à retrouver", question: "Où a-t-il été tourné ?", test: function (x) { return !x.f.lieu; } }
+  };
+  var nf = new Intl.NumberFormat("fr-FR");
+  var albumsSection = document.getElementById("albums-films");
+  var filtre = null;
+  var ongletFilms = "tous";
+
+  function correspond(x, flt) {
+    if (!flt) return true;
+    if (flt.type === "personne") return x.noms.indexOf(flt.valeur) >= 0;
+    if (flt.type === "lieu") return x.f.lieu === flt.valeur;
+    if (flt.type === "annee") return !!(x.f.date && String(x.f.date.annee) === String(flt.valeur));
+    if (flt.type === "evenement") return x.f.evenement === flt.valeur;
+    if (flt.type === "preciser") return !!(A_PRECISER[flt.valeur] && A_PRECISER[flt.valeur].test(x));
+    return true;
+  }
+  function memeFiltre(a, b) { return !!(a && b && a.type === b.type && String(a.valeur) === String(b.valeur)); }
+  function trier(groupes, ordre) {
+    return Object.keys(groupes).map(function (k) { return { valeur: k, fiches: groupes[k] }; }).sort(ordre);
+  }
+  function grouper(cle) {
+    var g = {};
+    fiches.forEach(function (x) {
+      [].concat(cle(x) || []).forEach(function (v) { if (v != null && v !== "") (g[v] = g[v] || []).push(x); });
+    });
+    return g;
+  }
+  function parNombre(a, b) { return b.fiches.length - a.fiches.length || a.valeur.localeCompare(b.valeur, "fr", { sensitivity: "base" }); }
+  function datation(x) { return (x.f.date && (x.f.date.iso || String(x.f.date.annee))) || "9999"; }
+
+  function albumsDe(onglet) {
+    if (onglet === "personne") return trier(grouper(function (x) { return x.noms; }), parNombre)
+      .map(function (g) { return { titre: S.nomComplet(g.valeur), fiches: g.fiches, filtre: { type: "personne", valeur: g.valeur } }; });
+    if (onglet === "lieu") return trier(grouper(function (x) { return x.f.lieu; }), parNombre)
+      .map(function (g) { return { titre: g.valeur, fiches: g.fiches, filtre: { type: "lieu", valeur: g.valeur } }; });
+    if (onglet === "annee") return trier(grouper(function (x) { return x.f.date && x.f.date.annee; }), function (a, b) { return Number(a.valeur) - Number(b.valeur); })
+      .map(function (g) { return { titre: g.valeur, fiches: g.fiches, filtre: { type: "annee", valeur: g.valeur } }; });
+    if (onglet === "evenement") return trier(grouper(function (x) { return x.f.evenement; }), function (a, b) { return datation(a.fiches[0]) < datation(b.fiches[0]) ? -1 : 1; })
+      .map(function (g) { return { titre: g.valeur, fiches: g.fiches, filtre: { type: "evenement", valeur: g.valeur } }; });
+    return Object.keys(A_PRECISER).map(function (k) {
+      return { titre: A_PRECISER[k].titre, question: A_PRECISER[k].question, fiches: fiches.filter(A_PRECISER[k].test), filtre: { type: "preciser", valeur: k } };
+    }).filter(function (a) { return a.fiches.length; });
+  }
+
+  var MANQUE = {
+    personne: "Les personnes ne sont pas encore indiquées dans les films.",
+    lieu: "Aucun lieu n'est encore indiqué pour les films.",
+    annee: "Aucune date n'est encore indiquée pour les films.",
+    evenement: "Aucun événement n'est encore indiqué pour les films.",
+    preciser: "Chaque film a ses personnes, sa date et son lieu : rien à préciser pour l'instant."
+  };
+  var SANS = { personne: "de personnes indiquées", lieu: "de lieu", annee: "de date" };
+  function introduction(onglet, albums) {
+    var aider = C && films.mode !== "demo" ? " Vous savez ? Sur la fiche du film, « Proposer une correction »." : "";
+    if (onglet === "preciser") return albums.length ? "Ces films attendent encore un renseignement." + aider : MANQUE.preciser;
+    if (!albums.length) return MANQUE[onglet] + aider;
+    var sans = fiches.filter(function (x) {
+      return onglet === "personne" ? !x.noms.length : onglet === "lieu" ? !x.f.lieu : onglet === "annee" ? !(x.f.date && x.f.date.annee) : !x.f.evenement;
+    }).length;
+    if (!sans) return "";
+    if (onglet === "evenement") return "Les autres films (" + nf.format(sans) + ") ne sont rattachés à aucun événement.";
+    return (sans > 1 ? nf.format(sans) + " films n'ont" : "1 film n'a") + " pas encore " + SANS[onglet] + " : voir « Films à préciser ».";
+  }
+
+  function ecrireAdresse() {
+    if (!window.history || !history.replaceState) return;
+    var u = new URL(location.href);
+    Object.keys(PARAMETRES).forEach(function (k) { u.searchParams.delete(PARAMETRES[k]); });
+    if (filtre) u.searchParams.set(PARAMETRES[filtre.type], filtre.valeur);
+    history.replaceState(history.state, "", u.pathname + u.search + u.hash);
+  }
+  function lireAdresse() {
+    var q = new URLSearchParams(location.search);
+    for (var i = 0; i < ONGLETS_FILMS.length; i++) {
+      var t = ONGLETS_FILMS[i], v = q.get(PARAMETRES[t]);
+      if (v) return { type: t, valeur: v };
+    }
+    return null;
+  }
+
+  function appliquer() {
+    var visibles = 0;
+    fiches.forEach(function (x) {
+      var ok = correspond(x, filtre);
+      x.article.hidden = !ok;
+      if (ok) visibles++;
+      else Array.prototype.forEach.call(x.article.querySelectorAll("video"), function (v) {
+        if (!v.paused && !(S.surLaTele && S.surLaTele(v))) v.pause();
+      });
+    });
+    var album = filtre ? albumsDe(filtre.type).filter(function (a) { return memeFiltre(a.filtre, filtre); })[0] : null;
+    document.getElementById("films-titre").textContent = album ? album.titre : filtre ? "Films choisis" : "Tous les films";
+    document.getElementById("films-tout").hidden = !filtre;
+    var compte = document.getElementById("films-compte");
+    compte.textContent = filtre ? nf.format(visibles) + " sur " + S.pluriel(fiches.length, "film", "films") : S.pluriel(fiches.length, "film", "films");
+    compte.hidden = false;
+    ecrireAdresse();
+    rendreAlbums();
+  }
+
+  function rendreAlbums() {
+    Array.prototype.forEach.call(albumsSection.querySelectorAll("[data-tri-films]"), function (b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-tri-films") === ongletFilms));
+    });
+    var tous = ongletFilms === "tous";
+    var liste = document.getElementById("albums-films-liste");
+    liste.hidden = tous;
+    var albums = tous ? [] : albumsDe(ongletFilms);
+    var intro = document.getElementById("albums-films-intro");
+    intro.textContent = tous ? "" : introduction(ongletFilms, albums);
+    intro.hidden = !intro.textContent;
+    liste.textContent = "";
+    var dejaPrises = {};   // une image différente pour chaque album quand c'est possible
+    albums.forEach(function (a) {
+      var actif = memeFiltre(a.filtre, filtre);
+      var avecImage = a.fiches.filter(function (x) { return x.f.affiche; });
+      var couverture = avecImage.filter(function (x) { return !dejaPrises[x.f.affiche]; })[0] || avecImage[0];
+      if (couverture) dejaPrises[couverture.f.affiche] = true;
+      var bouton = el("button", { type: "button", classe: "album", "aria-pressed": String(actif) }, [
+        couverture ? el("img", { src: S.racine + couverture.f.affiche, alt: "", loading: "lazy", decoding: "async" }) : el("span", { classe: "album__sans-image" }),
+        el("strong", { texte: a.titre }),
+        el("small", null, [S.pluriel(a.fiches.length, "film", "films"), a.question ? el("b", { texte: a.question }) : null])
+      ]);
+      bouton.addEventListener("click", function () {
+        filtre = actif ? null : a.filtre;
+        appliquer();
+        if (!actif) {
+          var titre = document.getElementById("films-titre");
+          titre.scrollIntoView({ block: "start", behavior: "smooth" });
+          titre.focus({ preventScroll: true });
+        }
+      });
+      liste.appendChild(el("li", null, [bouton]));
+    });
+  }
+
+  if (fiches.length && albumsSection) {
+    albumsSection.hidden = false;
+    document.getElementById("films-tete").hidden = false;
+    Array.prototype.forEach.call(albumsSection.querySelectorAll("[data-tri-films]"), function (b) {
+      b.addEventListener("click", function () {
+        var onglet = b.getAttribute("data-tri-films");
+        if (onglet === ongletFilms) return;
+        ongletFilms = onglet;
+        // un album d'un autre onglet ne se voit plus (et « Tous les films » n'en garde aucun) : on repart de tous les films
+        if (filtre && filtre.type !== onglet) filtre = null;
+        appliquer();
+      });
+    });
+    document.getElementById("films-tout").addEventListener("click", function () {
+      filtre = null;
+      appliquer();
+      document.getElementById("films-titre").focus({ preventScroll: true });
+    });
+    filtre = lireAdresse();
+    if (filtre) ongletFilms = filtre.type;
+    appliquer();
+  }
 
   // après une correction enregistrée, la proposition apparaît aussitôt sous le film
   if (C && C.surEnvoi) C.surEnvoi(function (f) {
@@ -111,6 +283,9 @@
 
   if (!zone.children.length) zone.appendChild(el("p", { classe: "vide-rubrique", texte: "Aucun film n'est encore numérisé." }));
   var cible = S.ancre();
-  if (cible && cible.parentElement === zone) cible.scrollIntoView();
+  if (cible && cible.parentElement === zone) {
+    if (cible.hidden && fiches.length) { filtre = null; appliquer(); }
+    cible.scrollIntoView();
+  }
   });
 })();
