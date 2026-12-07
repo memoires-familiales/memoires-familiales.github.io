@@ -117,6 +117,9 @@
     date: { titre: "Date à retrouver", question: "Quand a-t-il été tourné ?", test: function (x) { return !(x.f.date && x.f.date.annee); } },
     lieu: { titre: "Lieu à retrouver", question: "Où a-t-il été tourné ?", test: function (x) { return !x.f.lieu; } }
   };
+  // Un même lieu écrit avec ou sans son pays (« Fonsorbes », « Fonsorbes, France ») ne fait qu'un album ;
+  // l'album prend l'écriture la plus fréquente (à égalité, la plus courte).
+  var cleLieu = V && V.sansPays ? V.sansPays : function (t) { return String(t || "").toLowerCase().trim(); };
   var nf = new Intl.NumberFormat("fr-FR");
   var albumsSection = document.getElementById("albums-films");
   var filtre = null;
@@ -125,7 +128,7 @@
   function correspond(x, flt) {
     if (!flt) return true;
     if (flt.type === "personne") return x.noms.indexOf(flt.valeur) >= 0;
-    if (flt.type === "lieu") return x.f.lieu === flt.valeur;
+    if (flt.type === "lieu") return !!x.f.lieu && cleLieu(x.f.lieu) === cleLieu(flt.valeur);
     if (flt.type === "annee") return !!(x.f.date && String(x.f.date.annee) === String(flt.valeur));
     if (flt.type === "evenement") return x.f.evenement === flt.valeur;
     if (flt.type === "preciser") return !!(A_PRECISER[flt.valeur] && A_PRECISER[flt.valeur].test(x));
@@ -148,8 +151,20 @@
   function albumsDe(onglet) {
     if (onglet === "personne") return trier(grouper(function (x) { return x.noms; }), parNombre)
       .map(function (g) { return { titre: S.nomComplet(g.valeur), fiches: g.fiches, filtre: { type: "personne", valeur: g.valeur } }; });
-    if (onglet === "lieu") return trier(grouper(function (x) { return x.f.lieu; }), parNombre)
-      .map(function (g) { return { titre: g.valeur, fiches: g.fiches, filtre: { type: "lieu", valeur: g.valeur } }; });
+    if (onglet === "lieu") {
+      var ecritures = {};
+      fiches.forEach(function (x) {
+        if (!x.f.lieu) return;
+        var e = ecritures[cleLieu(x.f.lieu)] = ecritures[cleLieu(x.f.lieu)] || {};
+        e[x.f.lieu] = (e[x.f.lieu] || 0) + 1;
+      });
+      var libelle = function (cle) {
+        var e = ecritures[cle];
+        return Object.keys(e).sort(function (a, b) { return e[b] - e[a] || a.length - b.length || a.localeCompare(b, "fr"); })[0];
+      };
+      return trier(grouper(function (x) { return x.f.lieu ? cleLieu(x.f.lieu) : null; }), parNombre)
+        .map(function (g) { var t = libelle(g.valeur); return { titre: t, fiches: g.fiches, filtre: { type: "lieu", valeur: t } }; });
+    }
     if (onglet === "annee") return trier(grouper(function (x) { return x.f.date && x.f.date.annee; }), function (a, b) { return Number(a.valeur) - Number(b.valeur); })
       .map(function (g) { return { titre: g.valeur, fiches: g.fiches, filtre: { type: "annee", valeur: g.valeur } }; });
     if (onglet === "evenement") return trier(grouper(function (x) { return x.f.evenement; }), function (a, b) { return datation(a.fiches[0]) < datation(b.fiches[0]) ? -1 : 1; })
