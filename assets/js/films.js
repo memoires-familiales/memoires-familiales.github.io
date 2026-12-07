@@ -106,9 +106,10 @@
   });
 
   // ---------------------------------------------------------------- albums (comme pour les photos)
+  // Onglet « Tous les films » d'abord (la page s'ouvre toujours dessus), puis les tris.
   // Un filtre à la fois : { type: "personne" | "lieu" | "annee" | "evenement" | "preciser", valeur }.
-  // Il se lit et s'écrit dans l'adresse (?p=, ?lieu=, ?annee=, ?ev=, ?preciser=) ; l'onglet choisi est
-  // gardé pendant la visite. Les films hors du filtre sont seulement masqués (lecteurs et liens « télé » gardés).
+  // Il se lit et s'écrit dans l'adresse (?p=, ?lieu=, ?annee=, ?ev=, ?preciser=) ; un lien qui en porte un
+  // ouvre l'onglet correspondant. Les films hors du filtre sont seulement masqués (lecteurs et liens « télé » gardés).
   var ONGLETS_FILMS = ["personne", "lieu", "annee", "evenement", "preciser"];
   var PARAMETRES = { personne: "p", lieu: "lieu", annee: "annee", evenement: "ev", preciser: "preciser" };
   var A_PRECISER = {
@@ -119,9 +120,7 @@
   var nf = new Intl.NumberFormat("fr-FR");
   var albumsSection = document.getElementById("albums-films");
   var filtre = null;
-  var ongletFilms = "annee";
-  try { ongletFilms = sessionStorage.getItem("memoires-tri-films") || "annee"; } catch (e) { /* par défaut */ }
-  if (ONGLETS_FILMS.indexOf(ongletFilms) < 0) ongletFilms = "annee";
+  var ongletFilms = "tous";
 
   function correspond(x, flt) {
     if (!flt) return true;
@@ -220,11 +219,13 @@
     Array.prototype.forEach.call(albumsSection.querySelectorAll("[data-tri-films]"), function (b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-tri-films") === ongletFilms));
     });
-    var albums = albumsDe(ongletFilms);
-    var intro = document.getElementById("albums-films-intro");
-    intro.textContent = introduction(ongletFilms, albums);
-    intro.hidden = !intro.textContent;
+    var tous = ongletFilms === "tous";
     var liste = document.getElementById("albums-films-liste");
+    liste.hidden = tous;
+    var albums = tous ? [] : albumsDe(ongletFilms);
+    var intro = document.getElementById("albums-films-intro");
+    intro.textContent = tous ? "" : introduction(ongletFilms, albums);
+    intro.hidden = !intro.textContent;
     liste.textContent = "";
     var dejaPrises = {};   // une image différente pour chaque album quand c'est possible
     albums.forEach(function (a) {
@@ -258,8 +259,7 @@
         var onglet = b.getAttribute("data-tri-films");
         if (onglet === ongletFilms) return;
         ongletFilms = onglet;
-        try { sessionStorage.setItem("memoires-tri-films", onglet); } catch (e) { /* sans mémoire */ }
-        // un album d'un autre onglet ne se voit plus : on repart de tous les films
+        // un album d'un autre onglet ne se voit plus (et « Tous les films » n'en garde aucun) : on repart de tous les films
         if (filtre && filtre.type !== onglet) filtre = null;
         appliquer();
       });

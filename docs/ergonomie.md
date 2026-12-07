@@ -46,7 +46,7 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 
 ## Films de famille (`films/`, `assets/js/films.js`)
 
-- Mêmes albums que la page Photos (demande de Samuel du 7/12/2026) : Par personne, Par lieu, Par année (ouvert d'abord : la plupart des films sont datés), Par événement, Films à préciser (personnes à identifier, date à retrouver, lieu à retrouver). Couverture : l'affiche d'un film de l'album, différente d'un album à l'autre quand c'est possible.
+- La page s'ouvre toujours sur « Tous les films » (liste complète, sans albums ; demande de Samuel du 7/12/2026). Les autres onglets trient, avec les mêmes albums que la page Photos : Par personne, Par lieu, Par année, Par événement, Films à préciser (personnes à identifier, date à retrouver, lieu à retrouver). Couverture : l'affiche d'un film de l'album, différente d'un album à l'autre quand c'est possible.
 - Un album filtre la liste (les autres films sont seulement masqués, lecteurs et liens « télé » gardés) ; la liste porte son nom, « N sur M films » et « Voir tous les films ». Changer d'onglet repart de tous les films. L'adresse garde le filtre : `?p=`, `?lieu=`, `?annee=`, `?ev=`, `?preciser=personnes|date|lieu` ; un film visé par `#id` (lien d'« Au fil ») reste toujours visible.
 - Les métadonnées s'ajoutent petit à petit : un onglet sans album le dit (« Les personnes ne sont pas encore indiquées… ») et, dans l'espace famille, renvoie à « Proposer une correction » ; les autres onglets disent combien de films manquent de l'information.
 - Contrôle : `controler_films_albums` (`tests/navigateur/test_pages.py`, exemples).
