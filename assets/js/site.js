@@ -577,6 +577,9 @@
       return racine + "phototheque/index.html?" + u.toString();
     },
     pluriel: function (n, sing, plur) { return n + " " + (n > 1 ? plur : sing); },
+    // Nom d'une personne tel qu'on l'affiche : « Prénom NOM (surnom) », jamais le surnom seul
+    // (choix de Samuel du 5/12/2026). Plusieurs surnoms séparés par « ; » dans les données → virgules.
+    nomComplet: function (nom) { return String(nom || "").replace(/\s*;\s*/g, ", ").replace(/\s+/g, " ").trim(); },
     // Deux jeux de données se croisent s'ils sont tous deux réels (publics ou privés) ou tous deux d'exemple
     memeNature: function (a, b) {
       function reel(d) { return !!d && (d.mode === "prive" || d.mode === "public"); }

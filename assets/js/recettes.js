@@ -60,7 +60,7 @@
         el("span", null, [
           el("strong", { texte: r.titre, classe: "recette__titre" }),
           el("span", { classe: "recette__personnes" }, fiche.noms.map(function (nom) {
-            return el("span", { texte: nom, classe: "recette__personne" });
+            return el("span", { texte: S.nomComplet(nom), classe: "recette__personne" });
           })),
           sousTitre ? el("span", { texte: sousTitre, classe: "recette__meta" }) : null
         ])

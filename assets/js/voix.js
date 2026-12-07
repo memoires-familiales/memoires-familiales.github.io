@@ -113,7 +113,7 @@
         el("blockquote", { classe: "transcription", texte: v.transcription }),
         v.note_transcription ? el("p", { classe: "meta note-transcription", texte: v.note_transcription }) : null
       ]) : null,
-      liste("Personnes évoquées : ", v.personnes),
+      liste("Personnes évoquées : ", (v.personnes || []).map(S.nomComplet)),
       liste("Lieux : ", v.lieux),
       origine(v),
       v.statut && voix.mode === "demo" ? el("div", { classe: "liens-croises" }, [el("span", { classe: "etiquette", texte: STATUTS[v.statut] || v.statut })]) : null

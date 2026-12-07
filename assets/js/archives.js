@@ -40,7 +40,7 @@
     var visuel = d.apercu ? el("div", { classe: "document__visuel" }, [el("img", { src: S.racine + d.apercu, alt: "", loading: "lazy" })]) : picto(d.type);
     var details = [
       d.description ? el("p", { texte: d.description }) : null,
-      (d.personnes || []).length ? el("p", { texte: "Personnes : " + d.personnes.join(", ") }) : null,
+      (d.personnes || []).length ? el("p", { texte: "Personnes : " + d.personnes.map(S.nomComplet).join(", ") }) : null,
       d.source ? el("p", { texte: "Source : " + d.source }) : null,
       d.chapitre ? el("p", null, ["Dans le livre : ", el("a", { href: S.racine + "livre/index.html#chapitre-" + d.chapitre.numero, texte: "Chapitre " + d.chapitre.numero + ". " + d.chapitre.titre })]) : null,
       d.droits ? el("p", { classe: "discret", texte: "Diffusion : " + d.droits }) : null,

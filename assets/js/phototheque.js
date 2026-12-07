@@ -7,6 +7,8 @@
   "use strict";
 
   var PAR_PAGE = 48;
+  // « Prénom NOM (surnom) », jamais le surnom seul (voir SITE.nomComplet dans site.js)
+  function nomComplet(nom) { return String(nom || "").replace(/\s*;\s*/g, ", ").replace(/\s+/g, " ").trim(); }
   var racine = document.body.getAttribute("data-racine") || "";
   var donnees = window.PHOTOTHEQUE || { photos: [], mode: "demo" };
   var I = donnees.mode === "demo" ? null : window.IDENTITES;
@@ -195,9 +197,9 @@
     var frequents = noms.slice().sort(function (a, b) { return cp[b] - cp[a] || triAlpha(a, b); }).slice(0, 8);
     var groupes = [];
     if (noms.length > 12) {
-      groupes.push({ titre: "Les plus présentes", options: frequents.map(function (n) { return { valeur: n, libelle: n + " — " + cp[n] }; }) });
+      groupes.push({ titre: "Les plus présentes", options: frequents.map(function (n) { return { valeur: n, libelle: nomComplet(n) + " — " + cp[n] }; }) });
     }
-    groupes.push({ titre: noms.length > 12 ? "Toutes, par ordre alphabétique" : "", options: noms.sort(triAlpha).map(function (n) { return { valeur: n, libelle: n + " — " + cp[n] }; }) });
+    groupes.push({ titre: noms.length > 12 ? "Toutes, par ordre alphabétique" : "", options: noms.sort(triAlpha).map(function (n) { return { valeur: n, libelle: nomComplet(n) + " — " + cp[n] }; }) });
     remplirSelect($("f-personne"), etat.personnes.length ? "Ajouter une personne…" : "Toutes les personnes", groupes, "");
 
     // Lieux : par pays, puis par ville
@@ -276,7 +278,7 @@
     var filtres = [];
     if (etat.q) filtres.push(["« " + etat.q + " »", function () { etat.q = ""; $("q").value = ""; }]);
     etat.personnes.forEach(function (n) {
-      filtres.push([n, function () { etat.personnes = etat.personnes.filter(function (x) { return x !== n; }); }]);
+      filtres.push([nomComplet(n), function () { etat.personnes = etat.personnes.filter(function (x) { return x !== n; }); }]);
     });
     if (etat.lieu) filtres.push([libelleLieu(etat.lieu), function () { etat.lieu = ""; }]);
     if (etat.dec) filtres.push([etat.dec === "sans" ? "Sans date" : "Années " + etat.dec, function () { etat.dec = ""; }]);
@@ -398,7 +400,7 @@
     dl.textContent = "";
 
     var personnes = p._personnes.map(function (n) {
-      return boutonFiltre(n, function () { etat = etatVide(); etat.personnes = [n]; });
+      return boutonFiltre(nomComplet(n), function () { etat = etatVide(); etat.personnes = [n]; });
     });
     var blocPersonnes = [];
     if (personnes.length) blocPersonnes.push(el("div", { classe: "personnes" }, personnes));
@@ -574,10 +576,6 @@
   }
   var ecranLarge = window.matchMedia ? window.matchMedia("(min-width: 75rem)") : { matches: true };
 
-  function nomCourt(nom) {
-    var m = /\(([^)]+)\)\s*$/.exec(nom);
-    return m ? m[1].split(/\s*;\s*/)[0] : nom;
-  }
   function aLieu(p) { return !!(p.lieu && [p.lieu.pays, p.lieu.ville, p.lieu.precis].some(function (v) { return String(v || "").trim(); })); }
   function couverture(liste, note) {
     var avecImage = liste.filter(function (p) { return p.images && p.images.miniature; });
@@ -599,7 +597,7 @@
       Object.keys(parNom).sort(function (a, b) { return parNom[b].length - parNom[a].length || triAlpha(a, b); }).forEach(function (n) {
         var liste = parNom[n];
         albums.push({
-          titre: nomCourt(n), detail: nb(liste.length, "photo", "photos"), long: nomCourt(n) !== n ? n : "",
+          titre: nomComplet(n), detail: nb(liste.length, "photo", "photos"), long: "",
           photo: couverture(liste, function (p) { return noteDefaut(p) + (p._personnes.length === 1 ? 6 : p._personnes.length === 2 ? 3 : 0); }),
           etat: etatSeul(function (e) { e.personnes = [n]; })
         });
