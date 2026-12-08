@@ -67,8 +67,9 @@ test("/tele/ : lien modifié, d'un autre film, expiré, trop lointain ou sans se
   const maintenant = Date.now();
   const bon = (await lienTele("VHS001-S001.mp4", env, maintenant)).lien;
   const [, e, s] = /e=(\d+)&s=([\w-]+)/.exec(bon);
-  // signature modifiée
-  const autre = s.slice(0, -1) + (s.endsWith("A") ? "B" : "A");
+  // signature modifiée : on change le premier caractère (le dernier porte 2 bits de remplissage ignorés au
+  // décodage ; le changer donnait parfois la même signature, d'où un échec de l'essai une fois sur seize environ)
+  const autre = (s.startsWith("A") ? "B" : "A") + s.slice(1);
   assert.equal((await lire(`/tele/VHS001-S001.mp4?e=${e}&s=${autre}`)).statut, 403);
   // expiration modifiée (la signature ne correspond plus)
   assert.equal((await lire(`/tele/VHS001-S001.mp4?e=${Number(e) + 60}&s=${s}`)).statut, 403);
