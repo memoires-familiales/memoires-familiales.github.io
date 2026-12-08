@@ -148,7 +148,8 @@
       var g = groupes[n];
       var section = el("section", { classe: "groupe-chapitre" + (n === "hors" ? " groupe-hors-livre" : ""), id: n === "hors" ? "hors-livre" : "chapitre-" + n }, [enteteGroupe(n, g)]);
       if (n === "hors") section.appendChild(el("p", { classe: "discret", texte: "Des souvenirs et des conversations qui ne correspondent à aucun chapitre." }));
-      else section.appendChild(el("p", { classe: "liens-croises" }, [el("a", { href: S.racine + "livre/index.html#chapitre-" + n, texte: "Voir dans le sommaire du livre" })]));
+      // « Voir dans le livre » ouvre le chapitre lui-même, comme « Lire la suite » dans le fil (Samuel, 8/12/2026)
+      else section.appendChild(el("p", { classe: "liens-croises" }, [el("a", { href: S.racine + "livre/lire.html#chapitre-" + n, texte: "Voir dans le livre" })]));
       g.extraits.forEach(function (v) { section.appendChild(carteExtrait(v)); });
       zone.appendChild(section);
     });
