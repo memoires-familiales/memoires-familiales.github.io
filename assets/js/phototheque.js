@@ -50,9 +50,12 @@
     return p.date && p.date.annee ? String(Math.floor(p.date.annee / 10) * 10) : "sans";
   }
 
-  function cleLieuPays(p) { return p.lieu && p.lieu.pays ? "pays:" + p.lieu.pays : null; }
+  // « Algérie ? » (pays incertain sur la fiche) se range avec « Algérie » : pas d'album ni de choix à part.
+  // La fiche garde son point d'interrogation.
+  function paysDe(p) { return p.lieu && p.lieu.pays ? String(p.lieu.pays).replace(/\s*\?\s*$/, "") : ""; }
+  function cleLieuPays(p) { return paysDe(p) ? "pays:" + paysDe(p) : null; }
   function cleLieuVille(p) {
-    return p.lieu && p.lieu.ville ? "ville:" + (p.lieu.pays || "") + "|" + p.lieu.ville : null;
+    return p.lieu && p.lieu.ville ? "ville:" + paysDe(p) + "|" + p.lieu.ville : null;
   }
 
   function texteLieu(p, court) {
@@ -604,7 +607,7 @@
       });
     } else if (triAlbums === "lieu") {
       var parPays = {};
-      photos.forEach(function (p) { if (p.lieu && p.lieu.pays) (parPays[p.lieu.pays] = parPays[p.lieu.pays] || []).push(p); });
+      photos.forEach(function (p) { if (paysDe(p)) (parPays[paysDe(p)] = parPays[paysDe(p)] || []).push(p); });
       Object.keys(parPays).sort(function (a, b) { return parPays[b].length - parPays[a].length || triAlpha(a, b); }).forEach(function (py) {
         var liste = parPays[py], villes = {};
         liste.forEach(function (p) { if (p.lieu.ville) villes[p.lieu.ville] = (villes[p.lieu.ville] || 0) + 1; });
