@@ -17,6 +17,7 @@ et lecteur audio.
 import contextlib
 import functools
 import http.server
+import re
 import shutil
 import subprocess
 import sys
@@ -724,6 +725,35 @@ def controler_lecteur_audio(navigateur, base):
     contexte.close()
 
 
+def controler_liens_voix_livre(navigateur, base):
+    """Voix de Mamili : « Voir dans le livre » (page Voix) et « Dans le livre » (Au fil) ouvrent le chapitre
+    dans la lecture du livre, plus le sommaire (demande de Samuel du 8/12/2026)."""
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    page, erreurs, _ = ouvrir(contexte, base + "voix/index.html", attente=500)
+    nom = "[voix, lien vers le livre]"
+    liens = page.locator(".groupe-chapitre .liens-croises a")
+    textes, cibles = liens.all_inner_texts(), [liens.nth(i).get_attribute("href") for i in range(liens.count())]
+    verifier(liens.count() >= 1 and set(textes) == {"Voir dans le livre"}, f"{nom} libellé « Voir dans le livre » : {set(textes)}")
+    verifier(all(re.search(r"livre/lire\.html#chapitre-\d+$", c or "") for c in cibles), f"{nom} les liens doivent ouvrir le chapitre : {cibles[:3]}")
+    verifier("sommaire du livre" not in page.inner_text("main"), f"{nom} plus de « Voir dans le sommaire du livre »")
+    section = page.locator(".groupe-chapitre").first
+    numero = section.get_attribute("id").split("-")[-1]
+    section.locator(".liens-croises a").click()
+    page.wait_for_timeout(800)
+    verifier(page.url.split("/")[-1] == "lire.html#chapitre-" + numero and page.locator(".lecture__numero, h1").count() >= 1,
+             f"{nom} le clic ouvre le chapitre {numero} : {page.url.split('/')[-1]}")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    page, erreurs, _ = ouvrir(contexte, base + "au-fil/index.html?genre=voix", attente=800)
+    nom = "[au fil, voix, lien vers le livre]"
+    dans_livre = page.locator(".fil-carte--voix a", has_text="Dans le livre")
+    cibles = [dans_livre.nth(i).get_attribute("href") for i in range(dans_livre.count())]
+    verifier(cibles and all(re.search(r"livre/lire\.html#chapitre-\d+$", c or "") for c in cibles), f"{nom} « Dans le livre » ouvre le chapitre : {cibles[:3]}")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
 def controler_albums(navigateur, base):
     """Page Photos : albums par personne, par lieu, par année et photos à préciser ; la recherche, la frise
     et les filtres n'apparaissent que dans l'onglet « Recherche détaillée »."""
@@ -875,6 +905,7 @@ def main():
         controler_accueil(navigateur, site.as_uri() + "/", "exemples")
         controler_lecteur_audio(navigateur, site.as_uri() + "/")
         controler_albums(navigateur, site.as_uri() + "/")
+        controler_liens_voix_livre(navigateur, site.as_uri() + "/")
         controler_films_albums(navigateur, site.as_uri() + "/")
         controler_filtres_replies(navigateur, site.as_uri() + "/")
         with serveur(espace) as base:
