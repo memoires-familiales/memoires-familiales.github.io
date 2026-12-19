@@ -41,14 +41,16 @@ Durée : quelques minutes pour environ 1 500 photos, plus le temps de téléchar
 
 ## Les fichiers d'entrée (tous sur le Google Drive de Samuel)
 
+Après le renommage, lancer d’abord `outils/import-complet-mac.command` pour actualiser les chemins manquants de la configuration locale. Le script cherche `Q007 - Numérisation des photos/TABLEAU`, puis `Q07 - Numérisation des photos/TABLEAU` et enfin `08 - NUMÉRISATION PHOTOS/TABLEAU` si nécessaire. Les chemins personnalisés encore valides sont conservés.
+
 Chemins à partir de `~/Library/CloudStorage/GoogleDrive-<adresse>/Mon Drive/` :
 
 | Rôle | Emplacement | Clé de `prive/config-import.json` |
 |---|---|---|
 | Images de l'album, exportées de Photos en JPEG (nom = titre, « P0001 - … .jpeg ») | `03 - MEMOIRES MAMILI/02 - Site internet/04 - Photothèque - espace famille/EXPORT ALBUM ANCIENNES PHOTOS/` | `images` |
-| Métadonnées de Photos (UUID, titre, dates, lieux, personnes reconnues, albums…) | `08 - NUMÉRISATION PHOTOS/TABLEAU/Export_Photos_avec_miniatures_2026-09-30_22-11-12 - Album complet.xlsx` | `photos` |
-| Tableau de travail (dates estimées, lieux, personnes, versos, chapitres) ; 41 Mo, lecture lente | `08 - NUMÉRISATION PHOTOS/TABLEAU/TABLEAU - PHOTOS ANCIENNES 3.xlsx` | `complements` |
-| Référentiel des personnes | `08 - NUMÉRISATION PHOTOS/TABLEAU/REFERENTIEL - IDENTITES PERSONNES PHOTOS ANCIENNES.xlsx` | `referentiel` |
+| Métadonnées de Photos (UUID, titre, dates, lieux, personnes reconnues, albums…) | `Q007 - Numérisation des photos/TABLEAU/Export_Photos_avec_miniatures_2026-09-30_22-11-12 - Album complet.xlsx` | `photos` |
+| Tableau de travail (dates estimées, lieux, personnes, versos, chapitres) ; 41 Mo, lecture lente | `Q007 - Numérisation des photos/TABLEAU/TABLEAU - PHOTOS ANCIENNES 3.xlsx` | `complements` |
+| Référentiel des personnes | `Q007 - Numérisation des photos/TABLEAU/REFERENTIEL - IDENTITES PERSONNES PHOTOS ANCIENNES.xlsx` | `referentiel` |
 
 Ce sont les originaux : le script les lit, ne les modifie jamais.
 

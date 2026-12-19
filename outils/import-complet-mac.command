@@ -62,7 +62,14 @@ fi
   "ouvrir l'app Google Drive et attendre « Mon Drive » dans le Finder ; ou donner le chemin : DRIVE=\"\$HOME/Library/CloudStorage/GoogleDrive-<adresse>/Mon Drive\" bash outils/import-complet-mac.command"
 PHOTOTHEQUE="$DRIVE/03 - MEMOIRES MAMILI/02 - Site internet/04 - Photothèque - espace famille"
 EXPORT="$PHOTOTHEQUE/EXPORT ALBUM ANCIENNES PHOTOS"
-TABLEAU="$DRIVE/08 - NUMÉRISATION PHOTOS/TABLEAU"
+# Utiliser le nom commun Q007 et accepter l’ancien nom pendant la transition.
+TABLEAU="$DRIVE/Q007 - Numérisation des photos/TABLEAU"
+if [ ! -d "$TABLEAU" ] && [ -d "$DRIVE/Q07 - Numérisation des photos/TABLEAU" ]; then
+  TABLEAU="$DRIVE/Q07 - Numérisation des photos/TABLEAU"
+fi
+if [ ! -d "$TABLEAU" ] && [ -d "$DRIVE/08 - NUMÉRISATION PHOTOS/TABLEAU" ]; then
+  TABLEAU="$DRIVE/08 - NUMÉRISATION PHOTOS/TABLEAU"
+fi
 [ -d "$PHOTOTHEQUE" ] || stop "dossier introuvable : $PHOTOTHEQUE"
 [ -d "$EXPORT" ] || stop "dossier introuvable : $EXPORT" "exporter l'album depuis Photos dans ce dossier (voir docs/import-photos.md)."
 [ -d "$TABLEAU" ] || stop "dossier introuvable : $TABLEAU"
@@ -86,11 +93,11 @@ done
   || echo "   ATTENTION : prive/livre.json absent, les fiches n'auront pas le chapitre du livre."
 # Les chemins des réglages sont refaits à partir du Drive trouvé sur ce Mac, sauf si quelqu'un
 # a déjà indiqué d'autres fichiers (un nouvel export des métadonnées, par exemple).
-python3 - "$DRIVE" <<'EOF' || stop "réglages invalides dans prive/config-import.json." "corriger les chemins signalés ci-dessus, ou supprimer le fichier pour le recréer."
+python3 - "$DRIVE" "$TABLEAU" <<'EOF' || stop "réglages invalides dans prive/config-import.json." "corriger les chemins signalés ci-dessus, ou supprimer le fichier pour le recréer."
 import json, sys
 from pathlib import Path
 drive = Path(sys.argv[1])
-tab = drive / "08 - NUMÉRISATION PHOTOS" / "TABLEAU"
+tab = Path(sys.argv[2])
 attendus = {
     "photos": str(tab / "Export_Photos_avec_miniatures_2026-09-30_22-11-12 - Album complet.xlsx"),
     "complements": str(tab / "TABLEAU - PHOTOS ANCIENNES 3.xlsx"),
