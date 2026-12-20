@@ -41,16 +41,16 @@ Durée : quelques minutes pour environ 1 500 photos, plus le temps de téléchar
 
 ## Les fichiers d'entrée (tous sur le Google Drive de Samuel)
 
-Après le renommage, lancer d’abord `outils/import-complet-mac.command` pour actualiser les chemins manquants de la configuration locale. Le script cherche `Q007 - Numérisation des photos/TABLEAU`, puis `Q07 - Numérisation des photos/TABLEAU` et enfin `08 - NUMÉRISATION PHOTOS/TABLEAU` si nécessaire. Les chemins personnalisés encore valides sont conservés.
+Après un déplacement, attendre la synchronisation de Drive, puis lancer `SIMULATION=1 bash outils/import-complet-mac.command`. Le lanceur retrouve l’album et les tableaux sur un même Drive, jusqu’à trois niveaux de classement. Il s’arrête en cas de doublon ou de source manquante. Les chemins personnalisés encore valides restent prioritaires dans les réglages. Vérifier ces réglages si plusieurs comptes sont utilisés. La simulation peut réparer la configuration locale, sans importer de photos.
 
-Chemins à partir de `~/Library/CloudStorage/GoogleDrive-<adresse>/Mon Drive/` :
+Repères locaux utilisés par le lanceur. Le nom des dossiers parents peut changer.
 
 | Rôle | Emplacement | Clé de `prive/config-import.json` |
 |---|---|---|
-| Images de l'album, exportées de Photos en JPEG (nom = titre, « P0001 - … .jpeg ») | `03 - MEMOIRES MAMILI/02 - Site internet/04 - Photothèque - espace famille/EXPORT ALBUM ANCIENNES PHOTOS/` | `images` |
-| Métadonnées de Photos (UUID, titre, dates, lieux, personnes reconnues, albums…) | `Q007 - Numérisation des photos/TABLEAU/Export_Photos_avec_miniatures_2026-09-30_22-11-12 - Album complet.xlsx` | `photos` |
-| Tableau de travail (dates estimées, lieux, personnes, versos, chapitres) ; 41 Mo, lecture lente | `Q007 - Numérisation des photos/TABLEAU/TABLEAU - PHOTOS ANCIENNES 3.xlsx` | `complements` |
-| Référentiel des personnes | `Q007 - Numérisation des photos/TABLEAU/REFERENTIEL - IDENTITES PERSONNES PHOTOS ANCIENNES.xlsx` | `referentiel` |
+| Images de l'album, exportées de Photos en JPEG (nom = titre, « P0001 - … .jpeg ») | `EXPORT ALBUM ANCIENNES PHOTOS/` | `images` |
+| Métadonnées de Photos (UUID, titre, dates, lieux, personnes reconnues, albums…) | `TABLEAU/Export_Photos_avec_miniatures_2026-09-30_22-11-12 - Album complet.xlsx` | `photos` |
+| Tableau de travail (dates estimées, lieux, personnes, versos, chapitres) ; 41 Mo, lecture lente | `TABLEAU/TABLEAU - PHOTOS ANCIENNES 3.xlsx` | `complements` |
+| Référentiel des personnes | `TABLEAU/REFERENTIEL - IDENTITES PERSONNES PHOTOS ANCIENNES.xlsx` | `referentiel` |
 
 Ce sont les originaux : le script les lit, ne les modifie jamais.
 
@@ -63,7 +63,7 @@ Le kit privé `phototheque-prive-essai-30-photos-2026-11-24.zip` (dossier `04 - 
 | `prive/ n'est pas ignoré par Git` | clone ancien ou `.gitignore` modifié | `git pull`, vérifier `git check-ignore prive/photos.js` |
 | `openpyxl ou Pillow manquent et l'installation a échoué` | pas de réseau (c'est le cas dans le bac à sable de Codex) | dans le Terminal, soi-même : `python3 -m pip install --user openpyxl pillow` |
 | `python3 introuvable` | outils de développement absents | `xcode-select --install` |
-| `Google Drive pour ordinateur introuvable` | app Google Drive fermée, ou programme (Codex) qui ne peut pas parcourir `~/Library/CloudStorage` | ouvrir Google Drive ; ou donner le chemin : `DRIVE="$HOME/Library/CloudStorage/GoogleDrive-<adresse>/Mon Drive" bash outils/import-complet-mac.command` (une fois `prive/config-import.json` écrit, le script reprend ce chemin tout seul) |
+| `Google Drive pour ordinateur introuvable` | app Google Drive fermée, ou programme (Codex) qui ne peut pas parcourir `~/Library/CloudStorage` | ouvrir Google Drive ; ou donner le chemin : `DRIVE="$HOME/Library/CloudStorage/GoogleDrive-<adresse>/Mon Drive" bash outils/import-complet-mac.command` |
 | `dossier introuvable : …` | dossier renommé ou déplacé sur le Drive | remettre le nom attendu, ou corriger le chemin dans `prive/config-import.json` |
 | `l'export depuis Photos est encore en cours` | Photos écrit encore des fichiers | attendre la fin ; sinon `FORCER=1` |
 | `les images du Drive ne se lisent pas depuis ce programme`, `Resource deadlock avoided`, `Operation not permitted` | images restées dans le nuage, ou programme (Codex) sans droit sur `~/Library/CloudStorage` | Finder : clic droit sur « EXPORT ALBUM ANCIENNES PHOTOS » → Disponible hors connexion, attendre ; ou lancer le script dans le Terminal plutôt que dans Codex |

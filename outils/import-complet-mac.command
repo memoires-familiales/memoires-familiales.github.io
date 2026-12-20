@@ -44,35 +44,79 @@ ok "$(python3 --version 2>&1), openpyxl et Pillow présents"
 
 # ------------------------------------------------------------------ 3. Drive
 etape "3. Google Drive"
-# Ordre de recherche : DRIVE=… donné au lancement, puis le Drive déjà noté dans prive/config-import.json
-# (utile quand un programme comme Codex ne peut pas parcourir ~/Library/CloudStorage), puis la recherche.
-DRIVE="${DRIVE:-}"
-if [ -z "$DRIVE" ] && [ -f prive/config-import.json ]; then
-  DRIVE="$(python3 -c 'import json,sys; v=json.load(open("prive/config-import.json")).get("images",""); i=v.find("/03 - MEMOIRES MAMILI/"); print(v[:i] if i > 0 else "")' 2>/dev/null)"
-  DRIVE="${DRIVE/#\~/$HOME}"
-fi
-if [ -z "$DRIVE" ] || [ ! -d "$DRIVE" ]; then
-  DRIVE=""
-  for d in "$HOME"/Library/CloudStorage/GoogleDrive-*/"Mon Drive" "$HOME"/Library/CloudStorage/GoogleDrive-*/"My Drive" \
-           "/Volumes/GoogleDrive/Mon Drive" "/Volumes/GoogleDrive/My Drive"; do
-    [ -d "$d" ] && { DRIVE="$d"; break; }
-  done
-fi
-[ -n "$DRIVE" ] || stop "Google Drive pour ordinateur introuvable." \
-  "ouvrir l'app Google Drive et attendre « Mon Drive » dans le Finder ; ou donner le chemin : DRIVE=\"\$HOME/Library/CloudStorage/GoogleDrive-<adresse>/Mon Drive\" bash outils/import-complet-mac.command"
-PHOTOTHEQUE="$DRIVE/03 - MEMOIRES MAMILI/02 - Site internet/04 - Photothèque - espace famille"
-EXPORT="$PHOTOTHEQUE/EXPORT ALBUM ANCIENNES PHOTOS"
-# Utiliser le nom commun Q007 et accepter l’ancien nom pendant la transition.
-TABLEAU="$DRIVE/Q007 - Numérisation des photos/TABLEAU"
-if [ ! -d "$TABLEAU" ] && [ -d "$DRIVE/Q07 - Numérisation des photos/TABLEAU" ]; then
-  TABLEAU="$DRIVE/Q07 - Numérisation des photos/TABLEAU"
-fi
-if [ ! -d "$TABLEAU" ] && [ -d "$DRIVE/08 - NUMÉRISATION PHOTOS/TABLEAU" ]; then
-  TABLEAU="$DRIVE/08 - NUMÉRISATION PHOTOS/TABLEAU"
-fi
-[ -d "$PHOTOTHEQUE" ] || stop "dossier introuvable : $PHOTOTHEQUE"
-[ -d "$EXPORT" ] || stop "dossier introuvable : $EXPORT" "exporter l'album depuis Photos dans ce dossier (voir docs/import-photos.md)."
-[ -d "$TABLEAU" ] || stop "dossier introuvable : $TABLEAU"
+# Détection locale, sans dépendance au nom des dossiers de classement.
+REPERES="$(python3 - "${DRIVE:-}" <<'PY'
+import json, re, sys
+from pathlib import Path
+
+def dossiers(parent):
+    try:
+        return [p for p in parent.iterdir() if not p.name.startswith(".")
+                and not p.is_symlink() and p.is_dir()]
+    except OSError:
+        return []
+
+def reperes(root):
+    images, tables = set(), set()
+    niveau = [root]
+    for profondeur in range(1, 4):
+        suite = []
+        for parent in niveau:
+            for projet in dossiers(parent):
+                album = projet / "02 - Site internet" / "04 - Photothèque - espace famille" / "EXPORT ALBUM ANCIENNES PHOTOS"
+                if album.is_dir():
+                    images.add(album)
+                table = projet / "TABLEAU"
+                if (table / "TABLEAU - PHOTOS ANCIENNES 3.xlsx").is_file() or (
+                        table.is_dir() and re.match(r"^(Q0*7|08) - ", projet.name)):
+                    tables.add(table)
+                if profondeur == 1 or re.match(r"^Q[0-9]+ - ", projet.name):
+                    suite.append(projet)
+        niveau = suite
+    if len(images) > 1 or len(tables) > 1:
+        sys.exit("Plusieurs sources possibles sur le même Drive. Vérifier les doublons avant de relancer.")
+    if images and tables:
+        return root, images.pop(), tables.pop()
+
+def racines():
+    if sys.argv[1]:
+        yield Path(sys.argv[1]).expanduser().absolute()
+        return
+    try:
+        valeur = json.loads(Path("prive/config-import.json").read_text(encoding="utf-8")).get("images")
+        if valeur:
+            for p in Path(valeur).expanduser().absolute().parents:
+                if p.name in ("Mon Drive", "My Drive"):
+                    yield p
+                    return
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    for compte in dossiers(Path.home() / "Library/CloudStorage") + [Path("/Volumes/GoogleDrive")]:
+        if compte.name.startswith("GoogleDrive"):
+            for nom in ("Mon Drive", "My Drive"):
+                yield compte / nom
+
+trouves = {}
+for racine in racines():
+    if racine.is_dir():
+        resultat = reperes(racine)
+        if resultat:
+            trouves[racine.resolve()] = resultat
+if len(trouves) != 1:
+    sys.exit("Plusieurs comptes compatibles. Préciser DRIVE." if trouves else
+             "Google Drive pour ordinateur introuvable ou sources incomplètes. Vérifier la synchronisation.")
+for chemin in next(iter(trouves.values())):
+    if "\n" in str(chemin) or "\r" in str(chemin):
+        sys.exit("Retour à la ligne dans un chemin.")
+    print(chemin)
+PY
+)" || stop "Détection interrompue." "Vérifier le compte et les dossiers locaux. Au besoin, préciser DRIVE au lancement."
+{
+  IFS= read -r DRIVE
+  IFS= read -r EXPORT
+  IFS= read -r TABLEAU
+} <<< "$REPERES"
+PHOTOTHEQUE="${EXPORT%/*}"
 ok "$DRIVE"
 
 # ------------------------------------------------------------------ 4. prive/
@@ -93,17 +137,16 @@ done
   || echo "   ATTENTION : prive/livre.json absent, les fiches n'auront pas le chapitre du livre."
 # Les chemins des réglages sont refaits à partir du Drive trouvé sur ce Mac, sauf si quelqu'un
 # a déjà indiqué d'autres fichiers (un nouvel export des métadonnées, par exemple).
-python3 - "$DRIVE" "$TABLEAU" <<'EOF' || stop "réglages invalides dans prive/config-import.json." "corriger les chemins signalés ci-dessus, ou supprimer le fichier pour le recréer."
+python3 - "$EXPORT" "$TABLEAU" <<'EOF' || stop "réglages invalides dans prive/config-import.json." "corriger les chemins signalés ci-dessus, ou supprimer le fichier pour le recréer."
 import json, sys
 from pathlib import Path
-drive = Path(sys.argv[1])
+export = Path(sys.argv[1])
 tab = Path(sys.argv[2])
 attendus = {
     "photos": str(tab / "Export_Photos_avec_miniatures_2026-09-30_22-11-12 - Album complet.xlsx"),
     "complements": str(tab / "TABLEAU - PHOTOS ANCIENNES 3.xlsx"),
     "referentiel": [str(tab / "REFERENTIEL - IDENTITES PERSONNES PHOTOS ANCIENNES.xlsx")],
-    "images": str(drive / "03 - MEMOIRES MAMILI" / "02 - Site internet" / "04 - Photothèque - espace famille"
-                  / "EXPORT ALBUM ANCIENNES PHOTOS"),
+    "images": str(export),
 }
 fichier = Path("prive/config-import.json")
 reglages = json.loads(fichier.read_text(encoding="utf-8")) if fichier.exists() else {}
@@ -120,13 +163,13 @@ for cle in ("photos", "complements", "referentiel", "images"):
     for c in (v if isinstance(v, list) else [v]):
         if not Path(c).expanduser().exists():
             manquants.append(f"{cle} : {c}")
+if manquants:
+    print("   fichiers introuvables :\n     " + "\n     ".join(manquants))
+    sys.exit(1)
 if modifie:
     fichier.parent.mkdir(exist_ok=True)
     fichier.write_text(json.dumps(reglages, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print("   réglages écrits dans prive/config-import.json")
-if manquants:
-    print("   fichiers introuvables :\n     " + "\n     ".join(manquants))
-    sys.exit(1)
 print("   ok : les quatre fichiers d'entrée sont trouvés")
 EOF
 
