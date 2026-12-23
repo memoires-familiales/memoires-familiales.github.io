@@ -756,6 +756,28 @@
     return img;
   }
 
+  // Miniatures centrées sur l'élément important de la photo (les visages) : prive/cadrages.js donne, pour chaque
+  // image, un point en pourcentage (outils/cadrer_photos.py). L'image n'est ni agrandie ni modifiée, seulement
+  // déplacée dans son cadre. Sans point connu, le cadrage de la feuille de style s'applique.
+  function positionCadrage(taille, cadre, point) {   // valeur d'object-position (0 à 1) sur un axe
+    var depasse = taille - cadre;
+    return depasse < 0.5 ? 0.5 : Math.max(0, Math.min(1, (point * taille - cadre / 2) / depasse));
+  }
+  function cadrer(img) {
+    var points = (window.CADRAGES || {}).points, nom = /([^\/]+)\.\w+(?:[?#].*)?$/.exec(img.getAttribute("src") || "");
+    if (!points || !nom || !img.naturalWidth) return;
+    nom = decodeURIComponent(nom[1]);
+    var p = points[/^[0-9a-f]{8}-[0-9a-f-]+$/i.test(nom) ? nom.slice(0, 8).toUpperCase() : nom];
+    if (!p || window.getComputedStyle(img).objectFit !== "cover") return;
+    var l = img.clientWidth || 16, h = img.clientHeight || 9;
+    var e = Math.max(l / img.naturalWidth, h / img.naturalHeight);
+    img.style.objectPosition = (100 * positionCadrage(img.naturalWidth * e, l, p[0] / 100)).toFixed(1) + "% "
+      + (100 * positionCadrage(img.naturalHeight * e, h, p[1] / 100)).toFixed(1) + "%";
+    img.style.setProperty("--recadrage", positionCadrage(1.36, 1, p[1] / 100).toFixed(3));   // affiches « sans-bandes »
+  }
+  // « load » ne remonte pas dans la page, mais se capte à la descente : une seule écoute pour toutes les miniatures
+  document.addEventListener("load", function (e) { if (e.target && e.target.tagName === "IMG") cadrer(e.target); }, true);
+
   // Une carte des rangées : image 16/9 (ou pictogramme), titre, détail. o.href → lien, o.action → bouton.
   // { image, icone, etiquette, lire, avance (0 à 1), titre, detail, accent }
   function carteMedia(o) {
@@ -887,6 +909,7 @@
     rail: rail,
     carteMedia: carteMedia,
     sansBandes: sansBandes,
+    cadrer: cadrer,
     affiche: affiche,
     reprise: reprise,
     etat: etatMembre,

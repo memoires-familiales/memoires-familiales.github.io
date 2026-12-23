@@ -163,6 +163,21 @@ Les champs vides sont omis dans le fichier. Le jeu d'exemple (`data/demo/photos.
 
 Deux cases du panneau des filtres ne gardent que les photos sans année (`date.annee` absente : celles de la frise « sans date ») ou sans lieu (ni pays, ni ville, ni lieu précis). Elles se combinent avec les autres filtres, s’affichent en étiquettes (« Date manquante », « Lieu manquant ») et s’inscrivent dans l’adresse (`?sans-date=1`, `?sans-lieu=1`) : pratique pour envoyer à un proche la liste des photos à compléter.
 
+## Miniatures centrées sur les visages
+
+Une miniature carrée ou 16/9 coupe forcément une partie de la photo. `prive/cadrages.js` donne, pour chaque photo et chaque affiche de film, le point autour duquel la centrer (en pourcentage de la largeur et de la hauteur) ; `SITE.cadrer` (`assets/js/site.js`) déplace alors l'image dans son cadre, sans l'agrandir. Une photo sans point garde le cadrage de la feuille de style. Les fichiers des photos ne sont jamais modifiés.
+
+À relancer après chaque import de photos ou de films (seules les nouvelles images sont examinées ; tout se fait sur l'ordinateur, aucune photo n'est envoyée) :
+
+```bash
+python3 -m pip install --user opencv-python-headless
+python3 outils/cadrer_photos.py --prive prive --modele face_detection_yunet_2023mar.onnx
+# Corriger une miniature à la main (largeur, hauteur) ; ce choix est gardé, même avec --tout :
+python3 outils/cadrer_photos.py --prive prive --fixer P-0123=50,20
+```
+
+Le modèle de détection YuNet se télécharge une fois depuis le dépôt officiel `opencv/opencv_zoo` (dossier `models/face_detection_yunet`). `prive/cadrages.js` contient des identifiants de photos : il reste dans le dépôt privé, comme les autres données ; l'assemblage garde la version déjà en ligne si l'ordinateur n'en a pas.
+
 ## Proposer une correction depuis une photo
 
 Dans la fiche d'une photo, « Proposer une correction » ouvre une fenêtre par-dessus la fiche (`assets/js/correction-photo.js`) : on ne quitte pas la photo. La personne choisit ce qu'elle corrige ou complète :
