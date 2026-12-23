@@ -60,6 +60,8 @@
     if (retenue && lisible[retenue.chapitre] && (retenue.chapitre !== premier || retenue.position > 0.02)) {
       acces.appendChild(el("a", { classe: "bouton bouton--discret", href: LECTURE + "#reprendre", texte: "Reprendre : " + titreDe(retenue.chapitre) }));
     }
+    // Le livre raconté en images (livre/raconte.html), dès qu'un chapitre a un enregistrement
+    if (Object.keys(extraitsParChapitre).length) acces.appendChild(el("a", { classe: "bouton bouton--discret", href: S.racine + "livre/raconte.html", texte: "L’écouter en images" }));
     var champ = el("input", { type: "number", inputmode: "numeric", min: "1", max: "999", id: "page-livre", placeholder: "349" });
     var formulaire = el("form", null, [el("label", { "for": "page-livre", texte: "Aller à la page" }), champ, el("button", { type: "submit", texte: "Aller" })]);
     formulaire.addEventListener("submit", function (e) {

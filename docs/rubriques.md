@@ -266,6 +266,16 @@ window.LIVRE_EXTRAITS = {
 - Dans le fil, « Lire la suite » ouvre le chapitre à l'endroit du passage (`livre/lire.html#chapitre-7&passage=…`).
 - Le fichier est copié dans l'espace famille par `preparer_espace_famille.py` (comme `livre.js`, il reste en ligne si l'ordinateur n'en a pas) ; sans fichier, un jeu vide est publié. Relire les passages avant de publier : on peut supprimer ceux qu'on ne veut pas voir dans le fil.
 
+## Le livre raconté en images — page `livre/raconte.html`
+
+Demande de Samuel du 23/12/2026. Les extraits audio s'enchaînent dans l'ordre des chapitres, avec les photos en diaporama (`assets/js/raconte.js`). Aucune donnée supplémentaire : la page lit `window.LIVRE`, `LIVRE_TEXTE`, `VOIX` et `PHOTOTHEQUE`, avec les corrections acceptées. Les règles sont dans `assets/js/recit.js`, sans affichage, pour servir aussi à l'application télé :
+
+- extraits de type « livre » et « complément » qui ont un fichier audio ;
+- photos rattachées au chapitre par le livre (texte, sommaire, titre de chapitre écrit sur la photo), même sans date ;
+- autres photos **seulement si elles sont datées** dans les années du chapitre : même événement, ou même mois avec une même personne ; puis, si le chapitre en manque, photos de l'époque où l'on voit la narratrice ou une de ces personnes ;
+- de 9 à 25 secondes par photo selon la durée du son ; tirage au sort à chaque écoute, les photos pas encore vues d'abord (mémoire dans le navigateur) ;
+- sans photo, le titre du chapitre reste affiché. L'écoute reprend où elle s'était arrêtée.
+
 ## Lire le livre — page `livre/lire.html`, `window.LIVRE_TEXTE` (`prive/livre-texte.js`, privé)
 
 Le texte intégral du livre, chapitre par chapitre (`assets/js/lecture.js`). Sur le site public, la page présente seulement la lecture.
