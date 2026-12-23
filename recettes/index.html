@@ -9,6 +9,8 @@
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/phototheque.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
 <link rel="stylesheet" href="../assets/css/recettes.css">
 </head>
 <body data-racine="../" data-page="recettes">
@@ -31,31 +33,36 @@
     <p class="resume">Les grandes tablées, les douceurs et les préparations gardées dans les carnets de la famille.</p>
     <p class="recettes__proposer"><a class="bouton bouton--discret" href="../participer/index.html?type=recette">Proposer une recette</a></p>
   </div>
-  <div class="filtres-recettes" id="filtres-recettes" role="search" aria-label="Rechercher et filtrer les recettes" data-filtres-repliables>
-    <label for="q-recettes" data-toujours>Chercher une recette
+  <div id="filtres-recettes" role="search" aria-label="Rechercher et filtrer les recettes">
+    <div class="champ-recherche">
+      <label for="q-recettes">Chercher une recette</label>
       <input id="q-recettes" type="search" placeholder="Titre, ingrédient, nom ou surnom…" autocomplete="off">
-    </label>
-    <label for="type-recettes">Catégorie
-      <select id="type-recettes"><option value="">Toutes les catégories</option></select>
-    </label>
-    <label for="personne-recettes">Personne
-      <select id="personne-recettes"><option value="">Toutes les attributions</option></select>
-    </label>
-    <label for="etat-recettes">Afficher
-      <select id="etat-recettes">
-        <option value="cuisiner">Fiches avec ingrédients et préparation</option>
-        <option value="tout">Toutes les recettes repérées</option>
-        <option value="completer">Fiches à compléter</option>
-      </select>
-    </label>
+    </div>
+    <div class="choix-type" id="etat-recettes" role="group" aria-label="Quelles recettes ?"></div>
+    <div class="choix-type choix-type--defile" id="type-recettes" role="group" aria-label="Catégorie"></div>
+    <details class="recettes__de-qui"><summary>De qui ? Choisir une personne</summary><div class="choix-type" id="personne-recettes" role="group" aria-label="De qui ?"></div></details>
   </div>
   <p id="compte-recettes" class="recettes__compte" role="status"></p>
   <div id="liste-recettes"></div>
 </main>
+
+<dialog class="fiche fiche-recette" id="fiche-recette" aria-labelledby="fiche-recette-titre">
+  <div class="fiche__barre">
+    <span class="fiche__position"></span>
+    <div class="fiche__nav">
+      <button type="button" class="fiche__fermer" id="recette-cuisine" aria-pressed="false">Mode cuisine</button>
+      <button type="button" id="recette-precedente" aria-label="Recette précédente">‹</button>
+      <button type="button" id="recette-suivante" aria-label="Recette suivante">›</button>
+      <button type="button" id="recette-fermer" class="fiche__fermer" aria-label="Fermer la recette">Fermer</button>
+    </div>
+  </div>
+  <div class="fiche__corps" id="fiche-recette-corps"></div>
+</dialog>
 <script data-src="../prive/recettes.js"></script>
 <script data-src="../prive/arbre.js"></script>
 <script data-src="../prive/identites.js"></script>
 <script data-src="../assets/js/identites.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
 <script data-src="../assets/js/recettes.js"></script>
 </template>
 <footer class="pied">

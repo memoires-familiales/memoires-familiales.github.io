@@ -183,7 +183,7 @@
   gap: 1.6rem;
   padding: 1.6rem 1rem;
   background: var(--creux);
-  border-radius: 3px;
+  border-radius: 0.9rem;
 }
 
 .rang { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.7rem; }
@@ -209,7 +209,7 @@
   max-width: 15rem;
   padding: 0.6rem 0.8rem;
   border: 1px solid var(--filet);
-  border-radius: 3px;
+  border-radius: 0.8rem;
   background: var(--carton);
   color: var(--encre);
   font: inherit;
@@ -225,7 +225,12 @@
 .carte-personne--vide { border-style: dashed; color: var(--encre-douce); cursor: default; font-style: italic; }
 .lien-union { align-self: center; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 
-.fiche-personne { margin-top: 1.8rem; max-width: 40rem; }
+.choix-type.arbre-onglets { margin-block: 0 1rem; }
+.arbre-grille > * { min-width: 0; }
+.rang--fiche::before { display: none; }
+.rang--fiche { margin-top: -0.6rem; }
+.contenus-personne { margin: 0.5rem calc(-1 * var(--marge)) 0; padding: 0 var(--marge); overflow: hidden; }
+.fiche-personne { max-width: 52rem; }
 .fiche-personne h2 { margin: 0; font-size: 1.7rem; font-weight: normal; line-height: 1.2; }
 .fiche-personne .sous-nom { margin: 0.2rem 0 0; font-style: italic; color: var(--encre-douce); }
 .fiche-personne dl { margin: 1.2rem 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 0.5rem 1.2rem; }
@@ -328,7 +333,7 @@
 /* Longue série de boutons : une seule ligne qui défile */
 .choix-type--defile { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.4rem; scrollbar-width: thin; }
 .choix-type--defile button { flex: none; }
-.choix-type button[aria-pressed="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
+.choix-type button[aria-pressed="true"], .choix-type button[aria-selected="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
 
 .grille-documents {
   display: grid;
@@ -344,11 +349,14 @@
   grid-template-rows: auto 1fr;
   height: 100%;
   border: 1px solid var(--filet);
-  border-radius: 3px;
+  border-radius: 14px;
   background: var(--carton);
   overflow: hidden;
 }
 
+.document__ouvrir { display: block; text-decoration: none; }
+.document .tete-info { align-items: center; }
+.document .tete-info > .etiquette { flex: none; }
 .document__visuel {
   display: grid;
   place-items: center;
@@ -566,7 +574,7 @@
 .archives .tete-collection h2 { margin: 0 0 0.3rem; }
 .archives .tete-collection p { margin: 0.3rem 0 0; }
 .document .synthese-document { margin: 0.5rem 0 0.4rem; line-height: 1.6; }
-.document .liens-document { margin: 0.3rem 0; font-size: 0.95rem; }
+.document .liens-document { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 0.8rem 0; }
 .document .transcription-document { margin: 0.4rem 0; }
 
 /* Fiche d'un film, sur le modèle de celle d'une photo */

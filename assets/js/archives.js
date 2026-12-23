@@ -38,6 +38,8 @@
 
   function carte(d) {
     var visuel = d.apercu ? el("div", { classe: "document__visuel" }, [el("img", { src: S.racine + d.apercu, alt: "", loading: "lazy" })]) : picto(d.type);
+    // Toucher le visuel ouvre l'original, que le navigateur sait agrandir (image ou PDF)
+    if (d.fichier) visuel = el("a", { classe: "document__ouvrir", href: S.racine + d.fichier, "aria-label": "Ouvrir le document : " + d.titre }, [visuel]);
     var details = [
       d.description ? el("p", { texte: d.description }) : null,
       (d.personnes || []).length ? el("p", { texte: "Personnes : " + d.personnes.map(S.nomComplet).join(", ") }) : null,
@@ -48,11 +50,11 @@
     ];
     // Documents d'une collection : synthèse, liens et transcription visibles sans ouvrir les détails.
     var liens = [];
-    if (d.lien && d.lien.url) liens.push(el("a", { href: d.lien.url, target: "_blank", rel: "noopener", texte: d.lien.libelle || "Voir en ligne" }));
-    if (d.fichier && d.collection) liens.push(el("a", { href: S.racine + d.fichier, texte: d.fichier_libelle || "Ouvrir le numéro téléchargé" }));
+    if (d.lien && d.lien.url) liens.push(el("a", { href: d.lien.url, target: "_blank", rel: "noopener", classe: "bouton bouton--discret", texte: d.lien.libelle || "Voir en ligne" }));
+    if (d.fichier && d.collection) liens.push(el("a", { href: S.racine + d.fichier, classe: "bouton bouton--discret", texte: d.fichier_libelle || "Ouvrir le numéro téléchargé" }));
     var enCollection = d.collection ? [
       d.synthese ? el("p", { classe: "synthese-document", texte: d.synthese }) : null,
-      liens.length ? el("p", { classe: "liens-document" }, liens.reduce(function (a, l, i) { return i ? a.concat([" · ", l]) : [l]; }, [])) : null,
+      liens.length ? el("p", { classe: "liens-document" }, liens) : null,
       d.transcription ? el("details", { classe: "transcription-document" }, [
         el("summary", { texte: "Lire la transcription" }),
         el("blockquote", { classe: "transcription", texte: d.transcription }),
@@ -62,7 +64,8 @@
     return el("li", null, [el("article", { classe: "document", id: d.id }, [
       visuel,
       el("div", { classe: "document__texte" }, [
-        el("span", { classe: "etiquette", texte: (collections[d.collection] && collections[d.collection].titre) || types[d.type] || "Document" }),
+        el("div", { classe: "tete-info" }, [el("span", { classe: "etiquette", texte: (collections[d.collection] && collections[d.collection].titre) || types[d.type] || "Document" }),
+          window.FAVORIS ? window.FAVORIS.bouton("archive", d.id, d.titre) : null]),
         el("h3", { texte: d.titre }),
         el("p", { classe: "meta", texte: [d.date && d.date.libelle, d.lieu, d.rubrique, d.page ? "page " + d.page : ""].filter(Boolean).join(", ") })
       ].concat(enCollection, [el("details", null, [el("summary", { texte: "Détails" })].concat(details))]))

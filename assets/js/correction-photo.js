@@ -734,12 +734,94 @@
     retour.focus();
   }
 
+  // ---------------------------------------------------------------- contribution express
+
+  // Une seule information à compléter, sur place (cartes d'« Au fil ») : « date », « lieu » ou « personnes ».
+  // Même circuit que la fenêtre : même envoi, mêmes certitudes, même nom, même validation par Samuel.
+  // o : { type, collection, auSucces(privee), auRetour() }
+  function express(p, champ, o) {
+    if (!listes) construireListes(o.collection || []);
+    var film = o.type === "film";
+    var REGLAGES = {
+      date: { titre: "Quand était-ce ?", exemple: "ex. : été 1958, 12 avril 1947, vers 1950", manque: "Indiquez une date, même approximative." },
+      lieu: { titre: "Où était-ce ?", exemple: "ex. : Casablanca, Maroc", liste: "lieux", libre: "nouveau lieu", manque: "Indiquez un lieu." },
+      personnes: { titre: "Qui reconnaissez-vous ?", exemple: "Tapez le début du nom…", liste: "personnes", libre: "nouveau nom", manque: "Indiquez une personne." }
+    }[champ];
+    var saisie = REGLAGES.liste
+      ? champSuggestions({ liste: function () { return listes[REGLAGES.liste]; }, exemple: REGLAGES.exemple, unite: ["photo", "photos"], libre: REGLAGES.libre })
+      : el("div", null, [el("input", { type: "text", id: "corr-" + (++compteur), autocomplete: "off", placeholder: REGLAGES.exemple })]);
+    var entree = saisie.querySelector("input");
+    var position = champ === "personnes" ? el("input", { type: "text", "aria-label": film ? "À quel moment ?" : "Où sur la photo ?", placeholder: MOTS[film ? "film" : "photo"].position }) : null;
+    var note = el("textarea", { rows: "2", "aria-label": "Précision", placeholder: "Un détail, un souvenir, une source…" });
+    var certitude = choixCertitude();
+    var nom = el("input", { type: "text", "aria-label": "Votre prénom et votre nom", placeholder: "Votre prénom et votre nom", value: nomMemorise(), hidden: "" });
+    var identite = el("p", { classe: "identite petit" });
+    var probleme = el("p", { classe: "correction__erreur", role: "alert", hidden: "" });
+    var envoi = el("button", { type: "submit", classe: "bouton", texte: "Envoyer" });
+    var formulaire = el("form", { classe: "express", novalidate: "" }, [
+      el("label", { "for": entree.id, classe: "express__titre", texte: REGLAGES.titre }), saisie,
+      el("details", null, [el("summary", { texte: "Ajouter une précision (facultatif)" }), position, note]),
+      certitude, nom, identite, probleme,
+      el("div", { classe: "correction__boutons" }, [envoi, el("button", { type: "button", classe: "bouton bouton--discret", texte: "Annuler", onclick: o.auRetour })])
+    ]);
+    var auteur = { nom: "" };
+    auteurConnecte().then(function (a) {
+      auteur = a;
+      nom.hidden = !!a.verrouille;
+      if (a.nom && !nom.value) nom.value = a.nom;
+      identite.textContent = a.verrouille ? "Proposition envoyée en votre nom : " + a.nom : "";
+    });
+    function dire(message, cible) {
+      probleme.textContent = message;
+      probleme.hidden = !message;
+      if (cible) cible.focus();
+    }
+    formulaire.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var valeur = entree.value.trim(), signature = auteur.verrouille ? auteur.nom : nom.value.trim();
+      if (!valeur) return dire(REGLAGES.manque, entree);
+      if (!signature) { nom.hidden = false; return dire("Indiquez votre prénom et votre nom, pour que Samuel sache qui propose.", nom); }
+      dire("");
+      envoi.disabled = true;
+      envoi.textContent = "Envoi en cours…";
+      var propose = { date: null, lieu: null, evenement: null, remplacer: [], retirer: [], ajouter: [], remarque: note.value.trim() };
+      if (champ === "personnes") {
+        var connue = listes.personnes.some(function (x) { return x.cle === normaliser(valeur); });
+        propose.ajouter.push({ nom: valeur, position: position.value.trim(), nouveau: !connue });
+      } else propose[champ] = valeur;
+      var corps = { propose: propose, certitude: certitude.value, auteur: { nom: signature },
+        actuel: { date: p.date && p.date.libelle || "", lieu: texteLieu(p), evenement: p.evenement || "", personnes: p.personnes || [] } };
+      corps[film ? "film" : "photo"] = film ? { id: p.id, titre: p.titre || "" } : { numero: p.numero || "", id: p.id };
+      api("", { method: "POST", body: corps }).then(function () {
+        if (!auteur.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: signature })); } catch (err) { /* rien */ }
+        cache = null;
+        o.auSucces(certitude.privee);
+      }, function () {
+        // Rien n'est annoncé comme fait : le texte reste là, et la fenêtre complète garde l'envoi par e-mail
+        envoi.disabled = false;
+        envoi.textContent = "Réessayer";
+        dire("Votre proposition n'a pas pu être enregistrée. Réessayez dans un instant.");
+      });
+    });
+    formulaire.entree = entree;
+    return formulaire;
+  }
+
   function fermer() { if (fenetre && fenetre.open) fenetre.close(); }
 
   window.CorrectionPhoto = {
     choixCertitude: choixCertitude,
     enAttente: enAttente,
     toutes: toutes,
+    express: express,
+    // Propositions en cours pour une photo ou un film, dans la liste de « toutes » (déjà filtrée par le serveur)
+    enCours: function (liste, p, film) {
+      return liste.filter(function (c) {
+        if (c.validee || c.personne || EN_COURS.indexOf(c.statut || "proposée") < 0) return false;
+        if (film) return c.film && c.film.id === p.id;
+        return !c.film && c.photo && ((p.numero && c.photo.numero === p.numero) || (p.id && c.photo.id === p.id));
+      });
+    },
     champSuggestions: function (options, collection) { if (!listes) construireListes(collection || []); options.liste = function () { return listes[options.de]; }; return champSuggestions(options); },
     // phototheque.js indique comment remettre à jour la fiche après un envoi
     surEnvoi: function (fn) { rafraichir = fn; },

@@ -777,3 +777,12 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
   .fiche__nav button { min-width: 2.9rem; height: 2.9rem; }
   .fiche__nav .fiche__fermer, .fiche__nav .fiche__diaporama { padding: 0 0.7rem; font-size: 1rem; }
 }
+
+/* Choix en boutons (radios) dans les formulaires de proposition */
+.choix-radios { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choix-radios legend { padding: 0 0 0.4rem; }
+.choix-radios label { position: relative; display: inline-flex; margin: 0; }
+.choix-radios input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.choix-radios span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; border: 1.5px solid var(--cafe); border-radius: 999px; background: var(--carton); font: 1rem/1.2 var(--sans); cursor: pointer; }
+.choix-radios input:checked + span { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); font-weight: 600; }
+.choix-radios input:focus-visible + span { outline: 3px solid var(--cafe-fonce); outline-offset: 3px; }

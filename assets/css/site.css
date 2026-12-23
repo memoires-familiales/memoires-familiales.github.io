@@ -251,7 +251,7 @@ html { scroll-padding-top: 7.5rem; }
     border-radius: 0 0 3px 3px; background: var(--cafe-fonce);
   }
   /* L'icône A2 a cinq dessins : un peu plus grande que les autres pour rester lisible */
-  .barre-onglets__fil .icone { width: min(2.7rem, 46px); height: min(2.7rem, 46px); margin: min(-0.45rem, -7px) 0; }
+  .barre-onglets__fil .icone { width: min(2.35rem, 40px); height: min(2.35rem, 40px); margin: -9px 0 -1px; }
 
   .tout-le-site:not([hidden]) {
     display: block;
