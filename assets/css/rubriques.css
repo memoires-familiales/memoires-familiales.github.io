@@ -134,8 +134,8 @@
 .partie--repli[open] > summary::after { margin-bottom: -0.3rem; transform: rotate(-135deg); }
 .partie--repli[open] > summary { border-bottom: 1px solid var(--filet); }
 .partie--repli > summary h2 { flex: 1; min-width: 0; margin: 0; padding: 0; border: 0; font: 400 1.35rem/1.25 var(--serif); }
-.partie__image { flex: none; display: grid; place-items: center; width: 7.5rem; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.6rem; background: var(--creux); color: var(--cafe); }
-.partie__image img { width: 100%; height: 100%; object-fit: cover; }
+.partie__image { position: relative; flex: none; display: grid; place-items: center; width: 7.5rem; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 0.6rem; background: var(--creux); color: var(--cafe); }
+.partie__image img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .partie--repli .chapitre:last-child { border-bottom: 0; }
 @media (max-width: 30rem) { .partie__image { width: 5rem; } }
 
@@ -358,6 +358,7 @@
 .document .tete-info { align-items: center; }
 .document .tete-info > .etiquette { flex: none; }
 .document__visuel {
+  position: relative;
   display: grid;
   place-items: center;
   color: var(--cafe-fonce);
@@ -366,7 +367,7 @@
 }
 
 .document__visuel svg { width: 3.4rem; height: 3.4rem; }
-.document__visuel img { width: 100%; height: 100%; object-fit: cover; }
+.document__visuel img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
 .document__texte { padding: 0.9rem 1rem 1.1rem; }
 .document h3 { margin: 0.35rem 0 0; font-size: 1.1rem; font-weight: normal; line-height: 1.3; }
 .document .meta { margin: 0.3rem 0 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
@@ -395,7 +396,7 @@
   color: #f6f0e4;
 }
 
-.ecran video { width: 100%; height: 100%; object-fit: contain; background: #1d1813; }
+.ecran video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: contain; background: #1d1813; }
 .ecran__lecture {
   width: 0;
   height: 0;

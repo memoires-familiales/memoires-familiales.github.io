@@ -987,6 +987,26 @@ def controler_v2(navigateur, base):
     page.locator(".tout-le-site__themes button", has_text="Thème clair").click()
     page.locator(".tout-le-site__fermer").click()
 
+    # Images qui remplissent un cadre à proportions fixes : hors du flux. Sinon Safari (iPhone, iPad)
+    # calcule la ligne de grille sur la hauteur de la photo entière, et l'image descend dans son cadre.
+    page.set_viewport_size(TABLETTE)
+    cadres = page.evaluate("""() => ['carte-media__image img', 'tirage img', 'partie__image img', 'document__visuel img', 'ecran video'].map(c => {
+        const [classe, balise] = c.split(' '), cadre = document.createElement('div'), media = document.createElement(balise);
+        cadre.className = classe; cadre.appendChild(media); document.body.appendChild(cadre);
+        const r = [c, getComputedStyle(media).position, getComputedStyle(cadre).position, getComputedStyle(cadre).aspectRatio]; cadre.remove(); return r;
+    })""")
+    for nom_cadre, media, cadre, proportions in cadres:
+        if proportions != "auto":  # la feuille de style de ce cadre est chargée sur cette page
+            verifier(media == "absolute" and cadre == "relative", f"{nom} {nom_cadre} : image dans le flux de la grille (décalée dans Safari)")
+
+    # Téléphone étroit : le bandeau tient sur une ligne, même avec une police plus large (iPhone : Georgia)
+    for largeur in (360, 375, 390):
+        page.set_viewport_size({"width": largeur, "height": 740})
+        page.add_style_tag(content=".bandeau__nom { letter-spacing: 0.045em; }")
+        haut = page.evaluate("document.querySelector('.bandeau__haut').getBoundingClientRect().height")
+        verifier(haut < 72, f"{nom} bandeau sur plusieurs lignes à {largeur} px ({haut:.0f} px de haut)")
+    page.set_viewport_size(TABLETTE)
+
     # Favoris : le cœur de la fiche, puis la page « Mes favoris » et le retrait direct
     page.locator("article.film button").first.click()
     coeur = page.locator("#fiche-film .bouton-favori")

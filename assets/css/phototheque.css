@@ -365,7 +365,7 @@
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.2rem 0.9rem; }
   .tirage { --marge-tirage: 0.45rem; }
 
-  .fiche { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  .fiche { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
   .fiche__corps { display: block; }
   .fiche__image { padding: 0.9rem; min-height: 0; }
   .frise button { flex-basis: 2.6rem; }
@@ -527,7 +527,7 @@
 .correction__merci .grand { font-size: 1.6rem; margin: 0 0 0.4rem; }
 
 @media (max-width: 46rem) {
-  .correction { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  .correction { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
   .ajout-personne { grid-template-columns: 1fr auto; }
   .ajout-personne > input { grid-column: 1; }
 }
@@ -706,7 +706,7 @@
 /* Grille : les photos bord à bord ; la photo entière s'ouvre dans la visionneuse */
 .grille { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 1.1rem 0.8rem; }
 .tirage { overflow: hidden; border-radius: 0.5rem; background: var(--creux); }
-.tirage img { position: static; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; object-fit: cover; object-position: 50% 28%; border-radius: 0; box-shadow: none; }
+.tirage img { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; object-fit: cover; object-position: 50% 28%; border-radius: 0; box-shadow: none; }
 .vignette:hover .tirage img, .vignette:focus-visible .tirage img { transform: scale(1.04); }
 .vignette:focus-visible .tirage { outline: 3px solid var(--cafe-fonce); }
 .legende-v { font-weight: 600; }
@@ -714,7 +714,7 @@
 .legende-v .v-incertaine { font-style: normal; font-weight: 400; }
 
 /* Visionneuse : toute la fenêtre, la photo entière d'abord, ses informations dessous */
-.fiche { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border: 0; border-radius: 0; }
+.fiche { width: 100%; max-width: 100%; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border: 0; border-radius: 0; }
 .fiche__barre { background: var(--nav); padding-left: max(1rem, env(safe-area-inset-left)); }
 .fiche__nav button { border-color: var(--cafe); border-radius: 0.55rem; min-height: 2.75rem; }
 .fiche__nav .fiche__diaporama { font-size: 1rem; font-weight: 600; }
