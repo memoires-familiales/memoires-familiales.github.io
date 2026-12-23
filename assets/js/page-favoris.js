@@ -36,7 +36,7 @@
 
   if (!F.actifs) { etat.textContent = "Les favoris fonctionnent dans l’espace famille, une fois connecté."; return; }
 
-  var charges = {}, genre = "";
+  var charges = {}, genre = "", lecture = false;   // lecture : favoris d'un autre membre, vus par l'administrateur
   function chargerCatalogues(favoris) {
     var fichiers = [];
     favoris.forEach(function (f) { (GENRES[f.type] ? GENRES[f.type].fichiers : []).forEach(function (x) { if (fichiers.indexOf(x) < 0) fichiers.push(x); }); });
@@ -64,15 +64,48 @@
     trouves.filter(function (t) { return !genre || t.f.type === genre; }).forEach(function (t) {
       zone.appendChild(el("li", { classe: "carte-favori" }, [
         S.carteMedia(Object.assign({ icone: t.g.icone }, t.carte)),
-        F.bouton(t.f.type, t.f.id, t.carte.titre)
+        lecture ? null : F.bouton(t.f.type, t.f.id, t.carte.titre)
       ]));
     });
-    etat.textContent = trouves.length ? S.pluriel(trouves.length, "favori", "favoris") : "Vous n’avez pas encore de favori. Ouvrez une photo ou un film, puis touchez le cœur.";
+    etat.textContent = trouves.length ? S.pluriel(trouves.length, "favori", "favoris") : lecture ? "Aucun favori." : "Vous n’avez pas encore de favori. Ouvrez une photo ou un film, puis touchez le cœur.";
   }
   function actualiser() {
     F.charger().then(function (favoris) { return chargerCatalogues(favoris).then(function () { rendre(favoris); }); })
       .catch(function () { etat.textContent = "Vos favoris ne sont pas accessibles pour le moment. Réessayez dans un instant."; });
   }
+  // Administrateur : les favoris de chaque membre, demandés seulement quand il ouvre cette partie
+  function ouvrirMembres() {
+    var choixMembre = document.getElementById("favoris-membres");
+    if (!choixMembre.hidden) return;
+    choixMembre.hidden = false;
+    choixMembre.textContent = "Chargement…";
+    window.fetch(S.racine + "api/favoris?membres=1", { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then(function (j) {
+        var parMembre = {}, noms = {};
+        (j.favoris || []).forEach(function (f) { (parMembre[f.email] = parMembre[f.email] || []).push(f); noms[f.email] = f.membre; });
+        choixMembre.textContent = "";
+        var boutons = [["", "Mes favoris"]].concat(Object.keys(parMembre).map(function (m) { return [m, noms[m] + " (" + parMembre[m].length + ")"]; })).map(function (x) {
+          var b = el("button", { type: "button", "aria-pressed": String(!x[0]), texte: x[1] });
+          b.addEventListener("click", function () {
+            boutons.forEach(function (y) { y.setAttribute("aria-pressed", String(y === b)); });
+            lecture = !!x[0]; genre = "";
+            if (!lecture) return actualiser();
+            chargerCatalogues(parMembre[x[0]]).then(function () { rendre(parMembre[x[0]]); });
+          });
+          choixMembre.appendChild(b);
+          return b;
+        });
+        if (boutons.length === 1) choixMembre.appendChild(el("span", { classe: "discret", texte: "Aucun membre n’a encore de favori." }));
+      }).catch(function () { choixMembre.textContent = "Les favoris des membres ne sont pas accessibles pour le moment."; });
+  }
+  S.etat().then(function (e) {
+    if (!e.responsable) return;
+    var b = document.getElementById("favoris-voir-membres");
+    b.hidden = false;
+    b.addEventListener("click", function () { b.hidden = true; ouvrirMembres(); });
+    if (location.hash === "#membres") b.click();
+  });
   actualiser();
   // Le cœur retiré reste affiché, vide, jusqu'à la prochaine visite : on peut le remettre aussitôt
   document.addEventListener("favoris", function (e) {

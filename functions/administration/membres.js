@@ -1,54 +1,11 @@
-import { administrateur } from "../_lib/acces.js";
+import { ENTETES, page, onglets, refus } from "../_lib/page-admin.js";
 
-const ENTETES = {
-  "Content-Type": "text/html; charset=utf-8",
-  "Cache-Control": "private, no-store",
-  "X-Robots-Tag": "noindex, nofollow",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "same-origin",
-  "Content-Security-Policy": "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
-};
-
-function page(titre, corps, scripts = "") {
-  return `<!doctype html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${titre} — Mémoires familiales</title>
-<link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/assets/css/site.css">
-<link rel="stylesheet" href="/assets/css/administration.css">
-</head>
-<body data-racine="/" data-page="administration">
-<header class="bandeau">
-  <a class="bandeau__nom" href="/">Mémoires familiales</a>
-  <nav aria-label="Navigation principale" data-nav><a href="/">Accueil</a></nav>
-</header>
-<main class="page page-administration">${corps}</main>
-${scripts}
-</body>
-</html>`;
-}
-
-export async function onRequest({ request, env }) {
-  if (request.method !== "GET" && request.method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { ...ENTETES, Allow: "GET, HEAD" } });
-  }
-  const autorise = await administrateur(request, env);
-  if (!autorise) {
-    return new Response(request.method === "HEAD" ? null : page("Accès réservé", `
-      <div class="tete"><h1>Accès réservé</h1>
-      <p class="resume">Connectez-vous avec le compte administrateur de l’espace famille.</p></div>
-      <p><a class="bouton" href="/cdn-cgi/access/logout">Changer de compte</a></p>`),
-    { status: 403, headers: ENTETES });
-  }
+export async function onRequest(contexte) {
+  const { request } = contexte;
+  const non = await refus(contexte);
+  if (non) return non;
   const contenu = `
-  <nav class="onglets-admin" aria-label="Administration">
-    <a href="/administration/">Corrections</a>
-    <a href="/administration/membres" aria-current="page">Membres</a>
-    <a href="/administration/films">Films</a>
-  </nav>
+  ${onglets("/administration/membres")}
   <div class="tete">
     <h1>Gestion des membres</h1>
     <p class="resume">Demandes d’accès, comptes autorisés, suspendus ou révoqués, et fréquentation de l’espace famille. Vous seul décidez : aucune adresse n’entre sans votre accord.</p>
@@ -72,6 +29,7 @@ export async function onRequest({ request, env }) {
       <button type="button" class="bouton bouton--discret" id="ajouter-membre">Ajouter un membre</button>
       <button type="button" class="bouton bouton--discret" id="importer-cloudflare" hidden>Importer les adresses déjà autorisées dans Cloudflare</button>
       <a class="bouton bouton--discret" href="/api/membres/export?format=csv">Exporter (CSV)</a>
+      <a class="bouton bouton--discret" href="/favoris/index.html#membres">Favoris des membres</a>
     </div>
     <div id="liste-membres"></div>
   </section>

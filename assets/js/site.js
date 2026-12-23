@@ -312,6 +312,7 @@
     document.cookie = "memoires-apercu=" + (oui ? "1; Path=/; Secure; SameSite=Lax" : "; Path=/; Max-Age=0; Secure; SameSite=Lax");
     location.href = racine + (oui ? "index.html" : "administration/");
   }
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-voir-comme-membre]")) apercu(true); });
   if (/(?:^|;\s*)memoires-apercu=1(?:;|$)/.test(document.cookie)) etatMembre().then(function (etat) {
     if (!etat.apercu) return;
     var bande = document.createElement("div"), retour = document.createElement("button"), texte = document.createElement("span");
