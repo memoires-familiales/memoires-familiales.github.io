@@ -1011,6 +1011,22 @@ def controler_v2(navigateur, base):
     }""")
     verifier(bandes == [True, False, False, False], f"{nom} bandes noires des affiches de films mal repérées : {bandes}")
 
+    # Miniatures centrées sur le point important (visages), sans agrandir l'image ni sortir du cadre
+    cadrages = page.evaluate("""async () => {
+        window.CADRAGES = { points: { '0A1B2C3D': [50, 10], 'FILM-1': [90, 50] } };
+        const essai = (nom, l, h, cl, ch, ajustement) => new Promise(fini => {
+            const cadre = document.createElement('div'), i = new Image();
+            i.style.cssText = `display:block;width:${cl}px;height:${ch}px;object-fit:${ajustement}`;
+            cadre.appendChild(i); document.body.appendChild(cadre);
+            i.addEventListener('load', () => setTimeout(() => { const p = i.style.objectPosition; cadre.remove(); fini(p); }, 0));
+            i.src = URL.createObjectURL(new Blob([`<svg xmlns="http://www.w3.org/2000/svg" width="${l}" height="${h}"/>`], { type: 'image/svg+xml' })) + '#/' + nom + '.jpg';
+        });
+        const portrait = '0a1b2c3d-0000-4000-8000-000000000000';
+        return [await essai(portrait, 100, 200, 100, 100, 'cover'), await essai('FILM-1', 200, 100, 100, 100, 'cover'),
+                await essai('FILM-1', 160, 90, 160, 90, 'cover'), await essai(portrait, 100, 200, 100, 100, 'contain'), await essai('inconnue', 100, 200, 100, 100, 'cover')];
+    }""")
+    verifier(cadrages == ["50% 0%", "100% 50%", "50% 50%", "", ""], f"{nom} miniatures mal centrées sur leur point important : {cadrages}")
+
     # Téléphone étroit : le bandeau tient sur une ligne, même avec une police plus large (iPhone : Georgia)
     for largeur in (360, 375, 390):
         page.set_viewport_size({"width": largeur, "height": 740})

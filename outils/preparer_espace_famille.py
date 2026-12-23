@@ -64,6 +64,7 @@ ICONE_IOS = "apple-touch-icon.png"
 CATALOGUE_RECETTES = "prive/recettes.js"
 MEDIAS_RECETTES = "prive/recettes"
 IDENTITES = "prive/identites.js"
+CADRAGES = "prive/cadrages.js"   # points de centrage des miniatures (outils/cadrer_photos.py)
 RETRAITS_VOIX = "prive/retraits-voix.json"
 INDEX_VOIX = "prive/voix.js"
 # « D'où vient cet extrait » : jamais dans prive/voix.js, remis au seul administrateur
@@ -352,16 +353,18 @@ def main():
                 a_copier[ICONE_IOS] = source_icone
                 break
 
-    # Les appellations confirmées complètent l’arbre dans la recherche et les fiches.
+    # Les appellations confirmées complètent l’arbre dans la recherche et les fiches ; les cadrages centrent
+    # les miniatures sur les visages. La version déjà en ligne est gardée si cet ordinateur n’en a pas.
     if args.sans_donnees:
         if (sortie / IDENTITES).is_file():
             sys.exit("Le dossier de sortie contient déjà des identités privées. Utilisez un dossier vide pour --sans-donnees.")
     else:
-        for dossier in (args.prive, sortie / "prive"):
-            source_identites = dossier / Path(IDENTITES).name
-            if source_identites.is_file():
-                a_copier[IDENTITES] = source_identites
-                break
+        for annexe in (IDENTITES, CADRAGES):
+            for dossier in (args.prive, sortie / "prive"):
+                source = dossier / Path(annexe).name
+                if source.is_file():
+                    a_copier[annexe] = source
+                    break
 
     # Le carnet est indépendant de la sélection des rubriques importées.
     if args.sans_donnees:
