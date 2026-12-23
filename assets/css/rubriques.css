@@ -1036,7 +1036,8 @@
 }
 /* Liseuse au téléphone : une seule ligne de commandes ; les chapitres se choisissent au sommaire */
 @media (max-width: 46rem) {
-  .lecture-outils { flex-wrap: nowrap; justify-content: space-between; gap: 0.5rem; }
+  .lecture-outils { justify-content: space-between; gap: 0.5rem; }
+  .lecture-outils__boutons { flex-wrap: wrap; }
   .lecture-outils__choix { display: none; }
   .lecture-outils__boutons button { padding-inline: 0.8rem; white-space: nowrap; }
   #poser-signet span { display: none; }

@@ -500,8 +500,11 @@
         v._enVue = e.isIntersecting && e.intersectionRatio >= 0.6;
         if (!v.isConnected) { observateur.unobserve(v); v._enVue = false; }
         if (v._enVue) lancer(v);
-        else if (!v.paused && !surLaTele(v)) v.pause();   // un film regardé sur la télévision continue
+        else { v._attend = false; if (!v.paused && !surLaTele(v)) v.pause(); }   // un film regardé sur la télévision continue
       });
+      // le film qui jouait est sorti de l'écran : celui qui attendait prend la suite
+      var suivant = tousLesFilms().filter(function (v) { return v._attend && v._enVue; })[0];
+      if (suivant) lancer(suivant);
     }, { threshold: [0, 0.6] }) : null;
 
     function couper(v, oui) { v._muetPrevu = oui; v.muted = oui; }
@@ -509,8 +512,12 @@
       return Array.prototype.some.call(zone.querySelectorAll("audio"), function (a) { return !a.paused; });
     }
     function surLaTele(v) { return !!(S.surLaTele && S.surLaTele(v)); }
+    function tousLesFilms() { return Array.prototype.slice.call(zone.querySelectorAll("video")); }
     function lancer(v) {
+      v._attend = false;
       if (!auto || !v.paused || v.ended || ecouteEnCours()) return;
+      // deux films à l'écran : le premier garde la main, l'autre attend son tour
+      if (tousLesFilms().some(function (x) { return x !== v && x._enVue && !x.paused; })) { v._attend = true; return; }
       if (Array.prototype.some.call(zone.querySelectorAll("video"), surLaTele)) return;   // un film passe sur la télévision
       couper(v, !avecSon);
       var essai = v.play();

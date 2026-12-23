@@ -1,6 +1,6 @@
 /* Au fil des souvenirs : fil au hasard (photos, films, recettes, voix, livre, archives) */
 
-.fil .fil-tete { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; max-width: 46rem; margin: 0 auto; padding: 0.4rem 0; }
+.fil .fil-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.75rem; max-width: 46rem; margin: 0 auto; padding: 0.4rem 0; }
 .fil .fil-tete h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2.1rem); }
 .fil-melanger { flex: none; min-height: 2.9rem; padding: 0.3rem 1.1rem; }
 .fil .avis { max-width: 46rem; margin-left: auto; margin-right: auto; }
