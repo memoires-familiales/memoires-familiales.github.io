@@ -739,10 +739,11 @@ def controler_livre_raconte(navigateur, base, dossier):
     contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
     # Les exemples fictifs n'ont pas de son : on en donne un, avec une durée courte
     contexte.add_init_script("""let voix; Object.defineProperty(window, 'VOIX', { configurable: true, get: () => voix, set: v => {
-      voix = v; (v.extraits || []).forEach(e => { e.audio = 'essai-son.wav'; e.duree = '0:03'; }); } });""")
+      voix = v; (v.extraits || []).forEach(e => { e.audio = 'essai-son.wav'; e.duree = '0:03'; }); } });
+      HTMLImageElement.prototype.decode = () => Promise.reject(new DOMException('refus', 'EncodingError'));""")
     page, erreurs, _ = ouvrir(contexte, base + "livre/index.html")
     nom = "[livre raconté]"
-    page.get_by_role("link", name="L’écouter en images").click()
+    page.get_by_role("link", name="Écouter le livre en images").click()
     page.wait_for_selector(".raconte-liste__chapitre")
     nb = page.locator(".raconte-liste__chapitre").count()
     verifier(nb >= 2, f"{nom} chapitres racontés absents de la liste ({nb})")
@@ -752,7 +753,7 @@ def controler_livre_raconte(navigateur, base, dossier):
     verifier(page.locator("[aria-current]").filter(has=page.locator(".raconte-liste__titre")).count() == 1, f"{nom} chapitre en cours non signalé")
     hauteur = page.evaluate("Math.min(...[...document.querySelectorAll('.raconte__commandes button')].map(b => b.getBoundingClientRect().height))")
     verifier(hauteur >= 48, f"{nom} boutons trop petits ({hauteur} px)")
-    page.wait_for_function("document.querySelectorAll('.raconte__couche.visible').length === 1", timeout=5000)
+    page.wait_for_function("document.querySelectorAll('.raconte__couche.visible').length === 1", timeout=5000)   # decode() est refusé ici
     verifier(page.locator(".raconte__legende a").count() == 1, f"{nom} lien vers la fiche de la photo absent")
     page.wait_for_function("!document.querySelector('.raconte__etat').textContent.startsWith('Chapitre 2,')", timeout=8000)
     verifier("Chapitre 5" in page.inner_text(".raconte__etat"), f"{nom} le chapitre suivant doit s'enchaîner : {page.inner_text('.raconte__etat')}")

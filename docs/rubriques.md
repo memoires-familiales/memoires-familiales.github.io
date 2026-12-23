@@ -274,7 +274,8 @@ Demande de Samuel du 23/12/2026. Les extraits audio s'enchaînent dans l'ordre d
 - photos rattachées au chapitre par le livre (texte, sommaire, titre de chapitre écrit sur la photo), même sans date ;
 - autres photos **seulement si elles sont datées** dans les années du chapitre : même événement, ou même mois avec une même personne ; puis, si le chapitre en manque, photos de l'époque où l'on voit la narratrice ou une de ces personnes ;
 - de 9 à 25 secondes par photo selon la durée du son ; tirage au sort à chaque écoute, les photos pas encore vues d'abord (mémoire dans le navigateur) ;
-- sans photo, le titre du chapitre reste affiché. L'écoute reprend où elle s'était arrêtée.
+- pour un chapitre sans aucune de ces photos (le prologue, par exemple), des photos datées de Mamili, jamais celles que le livre rattache à un autre chapitre ;
+- le titre du chapitre reste affiché tant qu'aucune photo n'est prête. On ouvre la page depuis l'accueil, « Le livre » et « La voix de Mamili ». L'écoute reprend où elle s'était arrêtée.
 
 ## Lire le livre — page `livre/lire.html`, `window.LIVRE_TEXTE` (`prive/livre-texte.js`, privé)
 
