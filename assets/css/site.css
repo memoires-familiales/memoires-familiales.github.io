@@ -691,6 +691,8 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
 .carte-media__image { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; background: var(--creux); color: var(--cafe-fonce); }
 /* Hors du flux : dans la grille, Safari compterait la hauteur de la photo entière et la ferait descendre dans son cadre */
 .carte-media__image img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 28%; }
+/* Affiche d'un film 4/3 bordée de noir : agrandie jusqu'à remplir le cadre 16/9, ce qui dépasse est coupé (SITE.sansBandes) */
+.sans-bandes { transform: scale(1.36); transform-origin: 50% 28%; -webkit-clip-path: inset(7.4% 13.2% 19% 13.2%); clip-path: inset(7.4% 13.2% 19% 13.2%); }
 .carte-media__image > .icone { width: 2.6rem; height: 2.6rem; }
 .carte-media__etiquette { position: absolute; left: 0.5rem; bottom: 0.5rem; padding: 0.15rem 0.5rem; border-radius: 0.4rem; background: rgba(16, 19, 17, 0.82); color: #fff8e9; font: 600 0.9375rem/1.35 var(--sans); }
 .carte-media__lire { position: absolute; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: rgba(16, 19, 17, 0.72); color: #fff8e9; }
