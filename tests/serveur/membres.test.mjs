@@ -208,6 +208,9 @@ test("pages d'administration : réservées à l'administrateur, lecture seule", 
     assert.equal(admin.statut, 200);
     assert.ok(admin.texte.includes(titre));
     assert.equal(admin.entetes.get("Cache-Control"), "private, no-store");
+    // thème clair ou sombre comme le reste du site, et « Voir comme un membre »
+    assert.match(admin.texte, /<script src="\/assets\/js\/theme\.js">/);
+    assert.match(admin.texte, /data-voir-comme-membre>Voir comme un membre</);
     const membre = await appeler(page, { url: ORIGINE + "/administration/", env, email: MARIE });
     assert.equal(membre.statut, 403);
     assert.ok(!membre.texte.includes(titre));

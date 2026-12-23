@@ -295,8 +295,26 @@ html { scroll-padding-top: 7.5rem; }
     font: 1.15rem/1.25 var(--sans);
   }
   .tout-le-site__liste .icone { width: 2.6rem; height: 2.6rem; padding: 0.55rem; border-radius: 50%; background: var(--selection); color: var(--cafe-fonce); }
+  .tout-le-site__liste a[data-rubrique="au-fil"] .icone { padding: 0.2rem; }   /* icône A2, plus détaillée */
   .tout-le-site__liste a[aria-current="page"] { border-color: var(--cafe); background: var(--selection); }
   .tout-le-site__liste .titre-court { display: none; }
+  .tout-le-site__themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; max-width: 52rem; margin: 0 auto; }
+  .tout-le-site__themes button {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    min-height: 3.4rem;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--filet);
+    border-radius: 0.9rem;
+    background: var(--carton);
+    color: var(--encre);
+    font: 600 1.05rem/1.25 var(--sans);
+    text-align: left;
+    cursor: pointer;
+  }
+  .tout-le-site__themes button[aria-pressed="true"] { border-color: var(--cafe); background: var(--selection); }
+  .tout-le-site__themes .icone { width: 1.4rem; height: 1.4rem; color: var(--cafe-fonce); }
 }
 
 @media (min-width: 40rem) and (max-width: 74.99rem) {

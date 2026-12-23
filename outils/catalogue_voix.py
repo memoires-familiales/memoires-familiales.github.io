@@ -79,7 +79,8 @@ def separer_provenance(donnees):
 # prive/voix-transcriptions.js, protégé de la même façon ; la recherche s'en sert côté serveur
 # (functions/api/voix/recherche.js), sans jamais en renvoyer un mot.
 # Les notes de travail en citent des mots : elles suivent. Les écarts avec le livre restent visibles, sauf ceux
-# qui discutent la transcription elle-même.
+# qui discutent la transcription elle-même. La liste des enregistrements écartés (titres et motifs) ne sert à aucune
+# page : elle reste dans le catalogue et ne part plus avec les données du site.
 TRANSCRIPTION = ("transcription", "note_transcription", "notes")
 
 
@@ -96,7 +97,7 @@ def separer_transcriptions(donnees):
         if any(t.values()):
             transcriptions[e["id"]] = {k: v for k, v in t.items() if v}
         extraits.append(e)
-    return dict(donnees, extraits=extraits), transcriptions
+    return dict(donnees, extraits=extraits, exclusions=[]), transcriptions
 
 
 def texte_transcriptions(transcriptions):

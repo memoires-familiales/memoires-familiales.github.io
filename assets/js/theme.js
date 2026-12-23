@@ -1,6 +1,6 @@
 /* Thème clair ou sombre du site (V2 « Cinéma patrimonial »). Chargé dans l'en-tête de chaque page, avant
    les styles, pour que la page ne s'affiche jamais un instant dans l'autre thème. Sombre par défaut ; le
-   bouton soleil / lune du bandeau (assets/js/site.js) change le choix, gardé sur l'appareil. */
+   bouton soleil / lune du bandeau et les boutons de « Tout le site » (assets/js/site.js) changent le choix, gardé sur l'appareil. */
 (function () {
   "use strict";
   var CLE = "memoires-theme", racine = document.documentElement;
@@ -22,6 +22,7 @@
     changer: function (theme) {
       appliquer(theme);
       try { localStorage.setItem(CLE, theme); } catch (e) { /* valable pour cette page seulement */ }
+      document.dispatchEvent(new CustomEvent("memoires-theme"));   // met à jour les boutons déjà affichés
     }
   };
 })();

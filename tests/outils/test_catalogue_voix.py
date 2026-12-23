@@ -19,7 +19,8 @@ DONNEES = {"modele": 2, "extraits": [
     {"id": "v01", "titre": "Le port", "resume": "Un souvenir du port.", "transcription": "MOTSECRET un",
      "note_transcription": "MOTSECRET deux", "notes": "MOTSECRET trois",
      "divergences": ["Le livre dit 1932.", "La transcription hésite : MOTSECRET quatre."]},
-    {"id": "v02", "titre": "La cuisine", "resume": "Une recette."}]}
+    {"id": "v02", "titre": "La cuisine", "resume": "Une recette."}],
+    "exclusions": [{"id": "v03", "titre": "MOTSECRET écarté", "source": "", "motif": "MOTSECRET cinq"}]}
 
 
 class Transcriptions(unittest.TestCase):

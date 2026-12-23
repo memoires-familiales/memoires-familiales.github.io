@@ -225,6 +225,31 @@
   listePanneauOutils.className = "tout-le-site__liste tout-le-site__liste--outils";
   OUTILS.concat(SORTIE ? [SORTIE] : []).forEach(function (o) { listePanneauOutils.appendChild(entree(o, o === SORTIE ? "lien-espace" : "")); });
   panneau.appendChild(listePanneauOutils);
+  // Affichage : le même choix que le bouton soleil / lune, écrit en toutes lettres
+  if (window.THEME) {
+    var titreAffichage = document.createElement("h3"), choixTheme = document.createElement("div");
+    titreAffichage.id = "tout-le-site-affichage";
+    titreAffichage.textContent = "Affichage";
+    choixTheme.className = "tout-le-site__themes";
+    choixTheme.setAttribute("role", "group");
+    choixTheme.setAttribute("aria-labelledby", titreAffichage.id);
+    var boutonsTheme = [["sombre", "Thème sombre", "lune"], ["clair", "Thème clair", "soleil"]].map(function (t) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.appendChild(icone(t[2]));
+      b.appendChild(document.createTextNode(t[1]));
+      b.addEventListener("click", function () { window.THEME.changer(t[0]); });
+      choixTheme.appendChild(b);
+      return { theme: t[0], bouton: b };
+    });
+    var majThemes = function () {
+      boutonsTheme.forEach(function (x) { x.bouton.setAttribute("aria-pressed", String(x.theme === window.THEME.actuel())); });
+    };
+    majThemes();
+    document.addEventListener("memoires-theme", majThemes);
+    panneau.appendChild(titreAffichage);
+    panneau.appendChild(choixTheme);
+  }
 
   document.body.appendChild(barre);
   document.body.appendChild(panneau);
@@ -453,8 +478,8 @@
       };
       boutonTheme.addEventListener("click", function () {
         window.THEME.changer(window.THEME.actuel() === "clair" ? "sombre" : "clair");
-        majTheme();
       });
+      document.addEventListener("memoires-theme", majTheme);
       majTheme();
       outils.insertBefore(boutonTheme, groupeLecture);
     }

@@ -978,6 +978,14 @@ def controler_v2(navigateur, base):
     page.goto(base + "films/index.html")
     page.wait_for_timeout(400)
     verifier(page.evaluate(theme) == "clair", f"{nom} le thème doit suivre d'une page à l'autre")
+    # le même choix, en toutes lettres, dans « Tout le site » ; le bouton du bandeau suit
+    page.locator(".barre-onglets button").click()
+    sombre = page.locator(".tout-le-site__themes button", has_text="Thème sombre")
+    sombre.click()
+    verifier(page.evaluate(theme) == "sombre" and sombre.get_attribute("aria-pressed") == "true", f"{nom} thème sombre choisi dans « Tout le site »")
+    verifier(page.locator(".bandeau__theme").get_attribute("aria-label") == "Passer au thème clair", f"{nom} le bouton du bandeau doit suivre le choix fait dans « Tout le site »")
+    page.locator(".tout-le-site__themes button", has_text="Thème clair").click()
+    page.locator(".tout-le-site__fermer").click()
 
     # Favoris : le cœur de la fiche, puis la page « Mes favoris » et le retrait direct
     page.locator("article.film button").first.click()
