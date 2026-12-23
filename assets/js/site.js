@@ -962,7 +962,7 @@
       });
       return racine + "phototheque/index.html?" + u.toString();
     },
-    pluriel: function (n, sing, plur) { return n + " " + (n > 1 ? plur : sing); },
+    pluriel: function (n, sing, plur) { return n.toLocaleString("fr-FR") + " " + (n > 1 ? plur : sing); },
     // Nom d'une personne tel qu'on l'affiche : « Prénom NOM (surnom) », jamais le surnom seul
     // (choix de Samuel du 5/12/2026). Plusieurs surnoms séparés par « ; » dans les données → virgules.
     nomComplet: function (nom) { return String(nom || "").replace(/\s*;\s*/g, ", ").replace(/\s+/g, " ").trim(); },

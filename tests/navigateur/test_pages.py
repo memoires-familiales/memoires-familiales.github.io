@@ -692,6 +692,17 @@ def controler_accueil(navigateur, base, mode):
         page.reload()
         page.wait_for_timeout(500)
         verifier("Chapitre 3" in page.inner_text("#accueil-reprendre"), f"{nom} « Reprendre » doit proposer le chapitre 3")
+        # Chapitre lu jusqu'au bout : le suivant est proposé. Le prologue n'est pas annoncé deux fois.
+        for chapitre, position, attendu, adresse in ((3, 0.98, "À suivre", "#chapitre-4"), (0, 0.4, "Le livre de Mamili", "#reprendre")):
+            page.evaluate("([c, p]) => localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: c, position: p, le: new Date().toISOString()}))", [chapitre, position])
+            page.reload()
+            page.wait_for_timeout(500)
+            carte = page.locator("#accueil-reprendre .carte-media")
+            verifier(attendu in carte.inner_text() and carte.get_attribute("href").endswith(adresse) and carte.inner_text().count("Prologue") <= 1,
+                     f"{nom} « Reprendre » du chapitre {chapitre} à {position} : {carte.inner_text()!r} vers {carte.get_attribute('href')}")
+        # Voix et livre : une photo sur chaque carte (celle du chapitre, sinon une photo datée de la narratrice)
+        nues = page.evaluate("[...document.querySelectorAll('#accueil-rangees .rail')].filter(r => /voix|livre|reprendre/i.test(r.querySelector('h2').textContent)).map(r => r.querySelectorAll('.carte-media').length - r.querySelectorAll('.carte-media img').length)")
+        verifier(nues and not any(nues), f"{nom} cartes de la voix ou du livre sans photo : {nues}")
         page.locator("#accueil-reprendre .lien-effacer").click()
         verifier(page.locator("#accueil-reprendre").count() == 0 and page.evaluate("localStorage.getItem('memoires-lecture-livre')") is None,
                  f"{nom} « Effacer cette liste » doit oublier les reprises")
