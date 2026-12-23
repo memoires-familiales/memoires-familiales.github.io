@@ -32,8 +32,9 @@ PAGES = [
     "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "recettes/index.html", "arbre/index.html",
     "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
-    "demander-un-acces/index.html", "confidentialite/index.html",
+    "demander-un-acces/index.html", "confidentialite/index.html", "tv/index.html",
 ]
+SEULEMENT_PUBLIC = {"tv/index.html"}   # pages absentes de l'espace famille (EXCLUS_SITE)
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
 ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "Ferrer",
            "archives/index.html": "Ferrer", "films/index.html": "Ferrer", "livre/lire.html": "Ferrer"}
@@ -112,10 +113,14 @@ def debordement(page):
     return page.evaluate("document.documentElement.scrollWidth - window.innerWidth")
 
 
+def pages_de(mode):
+    return [c for c in PAGES if mode != "espace" or c not in SEULEMENT_PUBLIC]
+
+
 def controler_pages(navigateur, base, mode):
     for ecran, taille in ECRANS.items():
         contexte = navigateur.new_context(viewport=taille)
-        for chemin in PAGES:
+        for chemin in pages_de(mode):
             page, erreurs, requetes = ouvrir(contexte, base + chemin)
             nom = f"[{mode}, {ecran}] {chemin}"
             verifier(not erreurs, f"{nom} : erreurs JavaScript {erreurs}")
@@ -862,7 +867,7 @@ def controler_taille_texte(navigateur, base, mode):
         plus.click()
     verifier(abs(taille(page) - normale * 1.6) < 0.2, "A+ au plus : 160 %")
     page.close()
-    for chemin in PAGES:
+    for chemin in pages_de(mode):
         page, erreurs, _ = ouvrir(contexte, base + chemin)
         verifier(debordement(page) <= 1, f"[{mode}, texte à 160 %, téléphone de 360 px] {chemin} : la page déborde de {debordement(page)} px")
         page.close()
