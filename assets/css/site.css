@@ -321,7 +321,9 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
   /* texte agrandi : le nom du site passe sur deux lignes, les boutons restent ensemble à droite */
   .bandeau__haut { flex-wrap: nowrap; gap: 0.3rem; padding-inline: clamp(0.6rem, 100vw - 23.9rem, var(--marge)); }   /* aligné sur la page dès que la place le permet */
   .bandeau__outils { flex: none; flex-wrap: nowrap; gap: 0.25rem; }
-  .bandeau__chercher { width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center; }
+  .bandeau__chercher { flex: none; width: min(2.75rem, 48px); min-height: min(2.75rem, 48px); padding: 0; justify-content: center; }
+  /* texte agrandi : les boutons s'arrêtent à 48 px, sinon ils couvrent le nom du site */
+  .bandeau .bandeau__outils button:nth-child(n) { width: min(2.75rem, 48px); min-width: 0; min-height: 0; height: min(2.75rem, 48px); padding: 0; }
   .bandeau__chercher .titre-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .barre-onglets a, .barre-onglets button { font-size: min(0.85rem, 14px); }
   .barre-onglets .titre-long:not(:last-child) { display: none; }
