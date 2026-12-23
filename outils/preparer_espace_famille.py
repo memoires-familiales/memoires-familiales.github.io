@@ -64,6 +64,7 @@ ICONE_IOS = "apple-touch-icon.png"
 CATALOGUE_RECETTES = "prive/recettes.js"
 MEDIAS_RECETTES = "prive/recettes"
 IDENTITES = "prive/identites.js"
+ILLUSTRATIONS = "prive/illustrations.js"   # photo choisie pour un enregistrement ou une partie du livre (accueil)
 CADRAGES = "prive/cadrages.js"   # points de centrage des miniatures (outils/cadrer_photos.py)
 RETRAITS_VOIX = "prive/retraits-voix.json"
 INDEX_VOIX = "prive/voix.js"
@@ -354,12 +355,12 @@ def main():
                 break
 
     # Les appellations confirmées complètent l’arbre dans la recherche et les fiches ; les cadrages centrent
-    # les miniatures sur les visages. La version déjà en ligne est gardée si cet ordinateur n’en a pas.
+    # les miniatures sur les visages, les illustrations donnent leur photo aux enregistrements. La version déjà en ligne est gardée si cet ordinateur n’en a pas.
     if args.sans_donnees:
         if (sortie / IDENTITES).is_file():
             sys.exit("Le dossier de sortie contient déjà des identités privées. Utilisez un dossier vide pour --sans-donnees.")
     else:
-        for annexe in (IDENTITES, CADRAGES):
+        for annexe in (IDENTITES, CADRAGES, ILLUSTRATIONS):
             for dossier in (args.prive, sortie / "prive"):
                 source = dossier / Path(annexe).name
                 if source.is_file():

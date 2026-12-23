@@ -692,6 +692,24 @@ def controler_accueil(navigateur, base, mode):
         page.reload()
         page.wait_for_timeout(500)
         verifier("Chapitre 3" in page.inner_text("#accueil-reprendre"), f"{nom} « Reprendre » doit proposer le chapitre 3")
+        # Chapitre lu jusqu'au bout : le suivant est proposé. Le prologue n'est pas annoncé deux fois.
+        for chapitre, position, attendu, adresse in ((3, 0.98, "À suivre", "#chapitre-4"), (0, 0.4, "Le livre de Mamili", "#reprendre")):
+            page.evaluate("([c, p]) => localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: c, position: p, le: new Date().toISOString()}))", [chapitre, position])
+            page.reload()
+            page.wait_for_timeout(500)
+            carte = page.locator("#accueil-reprendre .carte-media")
+            verifier(attendu in carte.inner_text() and carte.get_attribute("href").endswith(adresse) and carte.inner_text().count("Prologue") <= 1,
+                     f"{nom} « Reprendre » du chapitre {chapitre} à {position} : {carte.inner_text()!r} vers {carte.get_attribute('href')}")
+        # Une photo choisie pour un enregistrement ou une partie l'emporte ; sans photo qui corresponde, le pictogramme
+        choix = page.evaluate("({ voix: VOIX.extraits[0].id, partie: 'partie-' + LIVRE.parties[0].numero, photo: PHOTOTHEQUE.photos.filter(p => p.numero && p.images)[0] })")
+        page.route("**/prive/illustrations.js", lambda r: r.fulfill(content_type="text/javascript",
+                   body="window.ILLUSTRATIONS = " + json.dumps({choix["voix"]: choix["photo"]["numero"], choix["partie"]: choix["photo"]["numero"]})))
+        page.reload()
+        page.wait_for_timeout(500)
+        for lien in ("voix/index.html#" + choix["voix"], "livre/index.html#" + choix["partie"]):
+            source = page.locator(f'#accueil-rangees a[href$="{lien}"] img').first.get_attribute("src")
+            verifier(source.endswith(choix["photo"]["images"].get("miniature") or choix["photo"]["images"]["web"]), f"{nom} photo choisie pour {lien} non affichée : {source}")
+        page.unroute("**/prive/illustrations.js")
         page.locator("#accueil-reprendre .lien-effacer").click()
         verifier(page.locator("#accueil-reprendre").count() == 0 and page.evaluate("localStorage.getItem('memoires-lecture-livre')") is None,
                  f"{nom} « Effacer cette liste » doit oublier les reprises")

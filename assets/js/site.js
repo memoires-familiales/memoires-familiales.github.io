@@ -67,15 +67,8 @@
     famille: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/>',
     participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>',
     propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>',
-    // Icône A2 choisie par Samuel : un cœur au centre ; photo, film, livre et voix se suivent en cercle
-    "au-fil": { boite: "4.5 5.5 83 81", trait: 2.4, dessin:
-      '<g stroke="var(--a2-brun)"><path d="M43.7 59.8C38 56.4 29 48.6 29 42.6c0-4 3-6.6 6.7-6.6 3.4 0 6.4 1.9 8 4.8 1.6-2.9 4.6-4.8 8-4.8 3.7 0 6.7 2.6 6.7 6.6 0 6-9 13.8-14.7 17.2Z"/>' +
-      '<rect x="33.8" y="8.6" width="19.6" height="14.5" rx="1.8"/><path d="m34.6 21.6 6.4-6.2 4.7 4.3 2.7-1.8 4.4 3.7Z" fill="var(--a2-brun)" stroke-width="0.6"/><circle cx="47.4" cy="13.3" r="1.9" fill="var(--a2-brun)" stroke="none"/>' +
-      '<rect x="67" y="38.7" width="18.1" height="15" rx="2.6"/><path d="m73.4 42.9 6 3.3-6 3.4Z" fill="var(--a2-brun)" stroke-width="1"/>' +
-      '<path d="M43.8 70.4c-2.7-2.6-6.6-2.8-10.2-1.3v12.9c3.6-1 7.6-.9 10.2 1.3 2.6-2.2 6.6-2.3 10.2-1.3V69.1c-3.6-1.5-7.5-1.3-10.2 1.3Zm0 0v12.9"/>' +
-      '<rect x="10.2" y="37.4" width="5.5" height="9.6" rx="2.75"/><path d="M7.3 44.9c0 3.8 2.3 6 5.7 6s5.7-2.2 5.7-6M13 50.9v3M10.7 53.9h4.7"/>' +
-      '<path d="M16 32.5c2.7-5.8 7.2-10.4 13-12.8M58.9 18.7c6.6 2.8 11.7 7.3 14.8 13.6m.3-6.2v6.6l-6.1-1.9"/></g>' +
-      '<g stroke="var(--a2-bleu)"><path d="M74 59.5c-2.5 7-7.7 12.4-14.4 15M28.3 74c-6.3-2.7-10.8-7.6-13.6-14M14.3 66.2V60l6 2.2"/></g>' },
+    // « Les fils tissés », choisie par Samuel (23/12/2026) : deux fils croisés, flèches vers le haut. Pas de cœur, réservé aux favoris.
+    "au-fil": { boite: "0 0 24 24", trait: 1.6, dessin: '<g transform="rotate(-90 12 12)"><path d="M3 7h2c6 0 6 10 12 10h4M3 17h2c2.3 0 3.6-1.2 4.6-2.7M12.4 9.7c1-1.5 2.3-2.7 4.6-2.7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></g>' },
     favori: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 8.8 5.5c1.4 0 2.6.8 3.2 2 .6-1.2 1.8-2 3.2-2a4.2 4.2 0 0 1 4.3 4.2C19.5 15.4 12 20 12 20Z"/>',
     soleil: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>',
     lune: '<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z"/>',
@@ -177,7 +170,7 @@
   barre.setAttribute("aria-label", "Rubriques principales");
   var listeBarre = document.createElement("ul");
   RUBRIQUES.filter(function (r) { return r.barre; }).forEach(function (r) {
-    listeBarre.appendChild(entree(r, r.fil ? "barre-onglets__fil" : ""));
+    listeBarre.appendChild(entree(r, ""));
   });
   var liTout = document.createElement("li");
   var boutonTout = document.createElement("button");
@@ -962,7 +955,7 @@
       });
       return racine + "phototheque/index.html?" + u.toString();
     },
-    pluriel: function (n, sing, plur) { return n + " " + (n > 1 ? plur : sing); },
+    pluriel: function (n, sing, plur) { return n.toLocaleString("fr-FR") + " " + (n > 1 ? plur : sing); },
     // Nom d'une personne tel qu'on l'affiche : « Prénom NOM (surnom) », jamais le surnom seul
     // (choix de Samuel du 5/12/2026). Plusieurs surnoms séparés par « ; » dans les données → virgules.
     nomComplet: function (nom) { return String(nom || "").replace(/\s*;\s*/g, ", ").replace(/\s+/g, " ").trim(); },

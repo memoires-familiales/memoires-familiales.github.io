@@ -24,8 +24,6 @@
   --halo: rgba(230, 199, 147, 0.4);
   --bandeau: rgba(16, 19, 17, 0.96);
   --ombre: 0 10px 30px rgba(0, 0, 0, 0.45);
-  --a2-brun: #d9a066;       /* icône « Au fil des souvenirs » (A2) */
-  --a2-bleu: #8fb0c4;
 
   --serif: Georgia, "Iowan Old Style", "Palatino Linotype", Palatino, serif;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
@@ -57,8 +55,6 @@ html[data-theme="clair"] {
   --halo: rgba(121, 84, 53, 0.35);
   --bandeau: rgba(246, 240, 228, 0.97);
   --ombre: 0 8px 24px rgba(69, 55, 42, 0.18);
-  --a2-brun: #a0693d;
-  --a2-bleu: #6b8a9b;
 }
 
 /* Texte agrandi (A+) : contraste renforcé */
@@ -205,7 +201,7 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
 /* Tablette et téléphone */
 @media (max-width: 74.99rem) {
   html { scroll-padding-top: 5rem; }
-  .bandeau__haut { padding: 0.6rem max(1rem, env(safe-area-inset-left)); }
+  .bandeau__haut { padding: 0.6rem max(var(--marge), env(safe-area-inset-left)); }
   .bandeau__menu, .recherche-bandeau, .bandeau__liens { display: none; }
   .bandeau__chercher { display: inline-flex; }
 
@@ -250,8 +246,6 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
     content: ""; position: absolute; top: -0.35rem; left: 50%; width: 2.2rem; height: 3px; margin-left: -1.1rem;
     border-radius: 0 0 3px 3px; background: var(--cafe-fonce);
   }
-  /* L'icône A2 a cinq dessins : un peu plus grande que les autres pour rester lisible */
-  .barre-onglets__fil .icone { width: min(2.35rem, 40px); height: min(2.35rem, 40px); margin: -9px 0 -1px; }
 
   .tout-le-site:not([hidden]) {
     display: block;
@@ -295,7 +289,6 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
     font: 1.15rem/1.25 var(--sans);
   }
   .tout-le-site__liste .icone { width: 2.6rem; height: 2.6rem; padding: 0.55rem; border-radius: 50%; background: var(--selection); color: var(--cafe-fonce); }
-  .tout-le-site__liste a[data-rubrique="au-fil"] .icone { padding: 0.2rem; }   /* icône A2, plus détaillée */
   .tout-le-site__liste a[aria-current="page"] { border-color: var(--cafe); background: var(--selection); }
   .tout-le-site__liste .titre-court { display: none; }
   .tout-le-site__themes { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.6rem; max-width: 52rem; margin: 0 auto; }
@@ -325,8 +318,9 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
 @media (max-width: 36rem) {
   /* tout tient sur une ligne dès 360 px de large, à la taille normale du texte */
   .bandeau__nom { font-size: 1rem; }
-  .bandeau__haut { gap: 0.3rem; padding-inline: 0.6rem; }
-  .bandeau__outils { gap: 0.25rem; }
+  /* texte agrandi : le nom du site passe sur deux lignes, les boutons restent ensemble à droite */
+  .bandeau__haut { flex-wrap: nowrap; gap: 0.3rem; padding-inline: clamp(0.6rem, 100vw - 23.9rem, var(--marge)); }   /* aligné sur la page dès que la place le permet */
+  .bandeau__outils { flex: none; flex-wrap: nowrap; gap: 0.25rem; }
   .bandeau__chercher { width: 2.75rem; min-height: 2.75rem; padding: 0; justify-content: center; }
   .bandeau__chercher .titre-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   .barre-onglets a, .barre-onglets button { font-size: min(0.85rem, 14px); }
@@ -633,6 +627,7 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
 .rail__tete h2 { min-width: 0; margin: 0; font: 650 1.3rem/1.25 var(--sans); }
 .rail__lien { display: inline-flex; flex: none; align-items: center; min-height: 2.75rem; color: var(--cafe-fonce); font: 600 1rem/1.2 var(--sans); text-decoration: none; }
 .rail__lien::after { content: "›"; margin-left: 0.35em; font-size: 1.25em; }
+.rail__tete .lien-effacer { margin-right: -0.4rem; }
 .rail__lien:hover { color: var(--encre); text-decoration: underline; }
 .rail__cadre { position: relative; margin: 0 calc(-1 * var(--marge)); }
 .rail__piste {
@@ -695,8 +690,9 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
 .sans-bandes { --recadrage: 0.28; transform: scale(1.36); transform-origin: 50% calc(var(--recadrage) * 100%); clip-path: inset(calc(var(--recadrage) * 26.4%) 13.2% calc((1 - var(--recadrage)) * 26.4%)); }
 .carte-media__image > .icone { width: 2.6rem; height: 2.6rem; }
 .carte-media__etiquette { position: absolute; left: 0.5rem; bottom: 0.5rem; padding: 0.15rem 0.5rem; border-radius: 0.4rem; background: rgba(16, 19, 17, 0.82); color: #fff8e9; font: 600 0.9375rem/1.35 var(--sans); }
-.carte-media__lire { position: absolute; display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 50%; background: rgba(16, 19, 17, 0.72); color: #fff8e9; }
-.carte-media__lire svg { width: 1.7rem; height: 1.7rem; fill: currentColor; stroke: none; }
+/* dans le coin, pour ne pas cacher les visages sur lesquels l'image est centrée */
+.carte-media__lire { position: absolute; right: 0.5rem; bottom: 0.5rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: rgba(16, 19, 17, 0.82); color: #fff8e9; }
+.carte-media__lire svg { width: 1.3rem; height: 1.3rem; fill: currentColor; stroke: none; }
 .carte-media__avance { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(16, 19, 17, 0.55); }
 .carte-media__avance::after { content: ""; display: block; width: var(--avance, 0%); height: 100%; background: var(--cafe-fonce); }
 .carte-media__texte { display: grid; align-content: start; gap: 0.15rem; padding: 0.65rem 0.8rem 0.75rem; }
@@ -715,7 +711,7 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
 .affiche__surtitre { color: var(--cafe-fonce); font: 650 0.95rem/1.3 var(--sans); letter-spacing: 0.04em; }
 .affiche h1, .affiche h2 { font: 400 clamp(1.9rem, 4vw, 3rem)/1.12 var(--serif); overflow-wrap: break-word; }
 .affiche h1::first-letter, .affiche h2::first-letter { text-transform: uppercase; }
-.affiche__detail { color: var(--encre-douce); }
+.affiche__detail { color: var(--encre-douce); text-wrap: balance; }
 .affiche__actions { display: flex; flex-wrap: wrap; gap: 0.75rem; padding-top: 0.6rem; }
 .affiche__actions .bouton { display: inline-flex; align-items: center; justify-content: center; gap: 0.55rem; min-height: 3.1rem; }
 .affiche__actions .icone { width: 1.35rem; height: 1.35rem; }
@@ -765,6 +761,8 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
 @media (max-width: 46rem) {
   .rail { margin-top: 1.7rem; }
   .rail__piste { grid-auto-columns: calc((100% - 2 * var(--marge) - 0.85 * 0.8rem) / 1.85); gap: 0.8rem; }
+  .carte-media__etiquette { left: 0.35rem; bottom: 0.35rem; padding: 0.1rem 0.4rem; }
+  .carte-media__lire { right: 0.35rem; bottom: 0.35rem; width: 2rem; height: 2rem; }
   .affiche { grid-template-columns: minmax(0, 1fr); min-height: 0; }
   .affiche::before { background: linear-gradient(to top, var(--papier) 38%, transparent 85%); }
   .affiche__image { grid-row: 1; padding: 1rem 1rem 0.2rem; }
