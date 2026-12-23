@@ -305,7 +305,7 @@
       var couverture = avecImage.filter(function (x) { return !dejaPrises[x.f.affiche]; })[0] || avecImage[0];
       if (couverture) dejaPrises[couverture.f.affiche] = true;
       var bouton = el("button", { type: "button", classe: "album", "aria-pressed": String(actif) }, [
-        couverture ? el("img", { src: S.racine + couverture.f.affiche, alt: "", loading: "lazy", decoding: "async" }) : el("span", { classe: "album__sans-image" }),
+        couverture ? S.sansBandes(el("img", { src: S.racine + couverture.f.affiche, alt: "", loading: "lazy", decoding: "async" })) : el("span", { classe: "album__sans-image" }),
         el("strong", { texte: a.titre }),
         el("small", null, [S.pluriel(a.fiches.length, "film", "films"), a.question ? el("b", { texte: a.question }) : null])
       ]);

@@ -733,6 +733,29 @@
     return n;
   }
 
+  // Vieux films 4/3 enregistrés dans une image 16/9 : l'affiche porte deux bandes noires à gauche et à droite.
+  // On les repère sur une copie minuscule de l'image ; la classe « sans-bandes » agrandit alors l'affiche.
+  function sansBandes(img) {
+    function verifier() {
+      if (!img.naturalWidth || Math.abs(img.naturalWidth / img.naturalHeight - 16 / 9) > 0.03) return;
+      try {
+        var c = document.createElement("canvas"), l = 32, h = 18;
+        c.width = l; c.height = h;
+        var t = c.getContext("2d");
+        t.drawImage(img, 0, 0, l, h);
+        var d = t.getImageData(0, 0, l, h).data;
+        for (var y = 0; y < h; y++) for (var x = 0; x < l; x++) {
+          var i = (y * l + x) * 4;
+          if ((x < 3 || x >= l - 3) && Math.max(d[i], d[i + 1], d[i + 2]) > 40) return;
+        }
+        img.classList.add("sans-bandes");
+      } catch (e) { /* image illisible par la page : elle reste entière */ }
+    }
+    img.addEventListener("load", verifier);
+    if (img.complete) verifier();
+    return img;
+  }
+
   // Une carte des rangées : image 16/9 (ou pictogramme), titre, détail. o.href → lien, o.action → bouton.
   // { image, icone, etiquette, lire, avance (0 à 1), titre, detail, accent }
   function carteMedia(o) {
@@ -741,6 +764,7 @@
     if (o.image) {
       var img = el("img", { src: o.image, alt: "", loading: "lazy", decoding: "async" });
       img.addEventListener("error", function () { img.remove(); secours(); });
+      if (o.icone === "films") sansBandes(img);
       cadre.appendChild(img);
     } else secours();
     if (o.lire) { var rond = icone("lecture"); rond.className = "carte-media__lire"; cadre.appendChild(rond); }
@@ -862,6 +886,7 @@
     entendu: entendu,
     rail: rail,
     carteMedia: carteMedia,
+    sansBandes: sansBandes,
     affiche: affiche,
     reprise: reprise,
     etat: etatMembre,

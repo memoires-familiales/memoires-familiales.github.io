@@ -999,6 +999,18 @@ def controler_v2(navigateur, base):
         if proportions != "auto":  # la feuille de style de ce cadre est chargée sur cette page
             verifier(media == "absolute" and cadre == "relative", f"{nom} {nom_cadre} : image dans le flux de la grille (décalée dans Safari)")
 
+    # Affiches des films 4/3 bordées de noir : agrandies pour remplir la carte ; les autres restent entières
+    bandes = page.evaluate("""async () => {
+        const affiche = (l, h, bande, fond) => new Promise(fini => {
+            const c = document.createElement('canvas'); c.width = l; c.height = h;
+            const t = c.getContext('2d'); t.fillStyle = '#000'; t.fillRect(0, 0, l, h); t.fillStyle = fond; t.fillRect(bande, 0, l - 2 * bande, h);
+            const i = SITE.sansBandes(new Image());
+            i.addEventListener('load', () => setTimeout(() => fini(i.classList.contains('sans-bandes')), 0)); i.src = c.toDataURL('image/png');
+        });
+        return [await affiche(640, 360, 80, '#a67'), await affiche(640, 360, 0, '#a67'), await affiche(640, 480, 0, '#a67'), await affiche(640, 480, 80, '#a67')];
+    }""")
+    verifier(bandes == [True, False, False, False], f"{nom} bandes noires des affiches de films mal repérées : {bandes}")
+
     # Téléphone étroit : le bandeau tient sur une ligne, même avec une police plus large (iPhone : Georgia)
     for largeur in (360, 375, 390):
         page.set_viewport_size({"width": largeur, "height": 740})
