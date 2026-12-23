@@ -30,6 +30,7 @@
   }
 
   function nom(p) { return I?.nomDe(p) || [p.prenoms, p.nom_usage || p.nom].filter(Boolean).join(" "); }
+  function nomAffiche(p) { return S.nomComplet(nom(p)); }   // « ; » entre deux surnoms : une virgule à l'écran
   // Surnoms de la fiche que le nom affiché ne contient pas déjà (le nom de Photos les inclut souvent).
   function surnoms(p) {
     var affiche = S.normaliser(nom(p));
@@ -70,9 +71,9 @@
   }
 
   function carte(p, centre) {
-    var contenu = [nom(p), el("small", { texte: [naissanceNom(p), dates(p)].filter(Boolean).join(", ") || " " })];
+    var contenu = [nomAffiche(p), el("small", { texte: [naissanceNom(p), dates(p)].filter(Boolean).join(", ") || " " })];
     if (centre) return el("div", { classe: "carte-personne carte-personne--centre", "aria-current": "true" }, contenu);
-    var b = el("button", { type: "button", classe: "carte-personne", "aria-label": "Voir la fiche de " + nom(p) }, contenu);
+    var b = el("button", { type: "button", classe: "carte-personne", "aria-label": "Voir la fiche de " + nomAffiche(p) }, contenu);
     b.addEventListener("click", function () { afficher(p.id, true); });
     return b;
   }
@@ -244,7 +245,7 @@
 
     var fiche = document.getElementById("fiche-personne");
     fiche.textContent = "";
-    fiche.appendChild(el("div", { classe: "tete-info" }, [el("h2", { texte: nom(p) + (surnoms(p) ? " (" + surnoms(p) + ")" : "") }), window.FAVORIS ? window.FAVORIS.bouton("personne", p.id, nom(p)) : null]));
+    fiche.appendChild(el("div", { classe: "tete-info" }, [el("h2", { texte: nomAffiche(p) + (surnoms(p) ? " (" + surnoms(p) + ")" : "") }), window.FAVORIS ? window.FAVORIS.bouton("personne", p.id, nom(p)) : null]));
     var sous = [naissanceNom(p), dates(p)].filter(Boolean).join(", ");
     if (sous) fiche.appendChild(el("p", { classe: "sous-nom", texte: sous }));
     var dl = el("dl");
@@ -257,7 +258,7 @@
     }
     var fr = fratrie(p);
     ligneFiche(dl, fr.length > 1 ? "Frères et sœurs" : "Frère ou sœur", fr.map(function (q, i) {
-      var b = el("button", { type: "button", classe: "lien-effacer", texte: nom(q) });
+      var b = el("button", { type: "button", classe: "lien-effacer", texte: nomAffiche(q) });
       b.addEventListener("click", function () { afficher(q.id, true); });
       return b;
     }));
@@ -292,7 +293,7 @@
   });
   tri.forEach(function (p) {
     p._texte = S.normaliser([p.prenoms, p.nom, p.nom_usage, p.surnom, ...(p.photos || []), ...(I?.variantes(nom(p)) || [])].join(" "));
-    var b = el("button", { type: "button", "data-id": p.id }, [nom(p), el("small", { texte: [surnoms(p), dates(p)].filter(Boolean).join(", ") || " " })]);
+    var b = el("button", { type: "button", "data-id": p.id }, [nomAffiche(p), el("small", { texte: [surnoms(p), dates(p)].filter(Boolean).join(", ") || " " })]);
     b.addEventListener("click", function () {
       afficher(p.id, true);
       if (window.matchMedia("(max-width: 52rem)").matches) document.getElementById("index-personnes").open = false;
