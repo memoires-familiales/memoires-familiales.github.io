@@ -9,6 +9,7 @@
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
 <link rel="stylesheet" href="../assets/css/recherche.css">
 </head>
 <body data-racine="../" data-page="recherche">
@@ -40,10 +41,7 @@
       <button class="bouton" type="submit">Rechercher</button>
     </div>
     <p class="perimetre-recherche" id="perimetre-recherche"></p>
-    <label class="filtre-recherche" id="filtre-recherche" hidden>
-      Type de contenu
-      <select id="type-contenu"><option value="">Toutes les rubriques</option></select>
-    </label>
+    <div class="choix-type filtre-recherche" id="type-contenu" role="group" aria-label="Type de contenu" hidden></div>
   </form>
   <p class="etat-recherche" id="etat-recherche" role="status" aria-atomic="true">Chargement des rubriques…</p>
   <div id="resultats-recherche"></div>

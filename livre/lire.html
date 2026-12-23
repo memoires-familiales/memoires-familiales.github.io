@@ -29,18 +29,27 @@
 
 <template data-rubrique-famille>
 <main class="page lecture-page">
+  <div class="lecture-barre">
   <nav class="lecture-outils" aria-label="Chapitres du livre">
     <a class="lecture-outils__sommaire" href="index.html">Sommaire</a>
     <label class="lecture-outils__choix">
       <span class="visuellement-cache">Aller au chapitre</span>
       <select id="choix-chapitre"></select>
     </label>
+    <div class="lecture-outils__boutons">
+      <button type="button" id="poser-signet" aria-pressed="false">Marquer la page</button>
+      <button type="button" id="ouvrir-reglages" aria-expanded="false" aria-controls="lecture-reglages">Options</button>
+    </div>
+    <div class="lecture-progres" id="lecture-progres" role="progressbar" aria-label="Avancée dans le livre" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  </nav>
+  <section class="lecture-reglages" id="lecture-reglages" aria-label="Options de lecture" hidden>
     <form class="lecture-outils__page" id="aller-page">
-      <label for="numero-page">Page du livre</label>
+      <label for="numero-page">Aller à la page</label>
       <input id="numero-page" type="number" inputmode="numeric" min="1" max="999" placeholder="349">
       <button type="submit">Aller</button>
     </form>
-  </nav>
+  </section>
+  </div>
   <div class="lecture-mise-en-page">
     <nav class="lecture-sommaire" id="lecture-sommaire" aria-label="Chapitres de cette partie"></nav>
     <div class="lecture-centre">
@@ -63,6 +72,8 @@
 <script data-src="../prive/identites.js"></script>
 <script data-src="../assets/js/identites.js"></script>
 <script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
+<script data-src="../assets/js/liseuse.js"></script>
 <script data-src="../assets/js/lecture.js"></script>
 </template>
 

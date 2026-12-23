@@ -3,7 +3,8 @@
    Adresses : lire.html#chapitre-12, #chapitre-12&q=mot (mots surlignés, depuis la recherche),
    #chapitre-12&passage=début du passage (depuis « Au fil »), #page-352 (page du livre imprimé : le repère
    exact quand le texte porte les débuts de page {"p": 352}, sinon le chapitre qui la contient),
-   #reprendre (là où la lecture s'était arrêtée sur cet appareil). */
+   #chapitre-12&bloc=c12-8 (marque-page), #reprendre (là où la lecture s'était arrêtée sur cet appareil).
+   Fond, taille du texte et marque-pages : liseuse.js. */
 (function () {
   "use strict";
   var S = window.SITE, el = S.el, I = window.IDENTITES;
@@ -262,7 +263,8 @@
       c.partie ? el("p", { classe: "lecture__partie", texte: "Partie " + c.partie.numero + ", " + c.partie.titre }) : null,
       c.prologue ? null : el("p", { classe: "lecture__numero", texte: "Chapitre " + c.numero + (lisibles.length ? " sur " + lisibles.filter(function (x) { return !x.prologue; }).length : "") }),
       el("h1", { classe: "lecture__titre", texte: c.titre }),
-      el("p", { classe: "lecture__infos", texte: [c.annees, c.page ? "page " + c.page + " du livre" : ""].filter(Boolean).join(", ") })
+      el("p", { classe: "lecture__infos", texte: [c.annees, c.page ? "page " + c.page + " du livre" : ""].filter(Boolean).join(", ") }),
+      window.FAVORIS ? window.FAVORIS.bouton("livre", String(numero), c.titre) : null
     ]);
     zone.appendChild(tete);
     voixCourante = encadreVoix(voixParChapitre[numero]);
@@ -298,7 +300,16 @@
         corps.appendChild(noeud);
       }
     });
+    // Photos rattachées au chapitre mais sans place dans le texte : à la suite, pour n'en manquer aucune
+    var placees = {};
+    (t.blocs || []).forEach(function (b) { if (b[0] === "photo") (b[1] || []).forEach(function (n) { placees[n] = true; }); });
+    var autres = Object.keys(photos).filter(function (n) {
+      var m = String(photos[n].chapitre || "").match(/chapitre\s+(\d+)/i);
+      return !placees[n] && m && Number(m[1]) === numero;
+    });
     zone.appendChild(corps);
+    var album = autres.length ? figure(autres) : null;
+    if (album) zone.appendChild(el("section", { classe: "lecture__autres-photos", "aria-label": "Autres photos de ce chapitre" }, [el("h2", { classe: "lecture__intertitre", texte: autres.length > 1 ? "D'autres photos de ce chapitre" : "Une autre photo de ce chapitre" }), album]));
     rendreSommaire(c);
     rendreAnnexe(c, t);
 
@@ -316,6 +327,10 @@
       })[0] || null;
       if (cible) cible.classList.add("lecture__repere");
     }
+    if (!cible && options.bloc) {
+      cible = document.getElementById(options.bloc);
+      if (cible) cible.classList.add("lecture__repere");
+    }
     if (!cible && options.page) {
       cible = document.getElementById("page-" + options.page);
       if (cible) cible.classList.add("lecture__folio--cible");
@@ -325,15 +340,47 @@
       if (cible) cible.scrollIntoView({ block: "center" });
       else if (options.position) window.scrollTo(0, zone.getBoundingClientRect().top + window.scrollY + options.position * zone.getBoundingClientRect().height - window.innerHeight * 0.25);
       else {
-        // Début du chapitre : on montre la barre « Sommaire / chapitre / page » juste sous le bandeau
-        var haut = document.querySelector(".lecture-outils") || zone;
-        var marge = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 90;
-        window.scrollTo(0, Math.max(0, haut.getBoundingClientRect().top + window.scrollY - marge));
+        // Début du chapitre : la page de lecture juste sous le bandeau
+        window.scrollTo(0, Math.max(0, document.querySelector(".lecture-page").getBoundingClientRect().top + window.scrollY - document.querySelector(".bandeau").offsetHeight));
       }
     }
     placer();
     if (cible || options.position) maintenir(placer);
     retenir(numero, options.position || 0);
+    suivreLecture();
+  }
+
+  /* ---------- Avancée et marque-pages ---------- */
+
+  var progres = document.getElementById("lecture-progres"), signet = document.getElementById("poser-signet"), L = window.LISEUSE;
+  // Les paragraphes à l'écran : c'est là que se pose (ou se retrouve) un marque-page
+  function blocsVisibles() {
+    return Array.prototype.filter.call(zone.querySelectorAll(".lecture__texte > [id]"), function (n) {
+      var r = n.getBoundingClientRect();
+      return r.bottom > 150 && r.top < window.innerHeight - 90;
+    });
+  }
+  function suivreLecture() {
+    if (!courant) return;
+    var total = lisibles.length, rang = lisibles.indexOf(courant);
+    var pourcent = Math.round((rang + Math.max(0, Math.min(1, positionActuelle()))) / total * 100);
+    progres.firstElementChild.style.width = pourcent + "%";
+    progres.setAttribute("aria-valuenow", pourcent);
+    progres.title = pourcent + " % du livre";
+    if (!L) return;
+    var pose = L.marque(blocsVisibles().map(function (n) { return n.id; }));
+    signet.setAttribute("aria-pressed", String(!!pose));
+    signet.replaceChildren(pose ? "Page marquée" : "Marquer", pose ? "" : el("span", { texte: "\u00a0la page" }));
+  }
+  if (L) {
+    L.surChangement = suivreLecture;
+    signet.addEventListener("click", function () {
+      var visibles = blocsVisibles(), pose = L.marque(visibles.map(function (n) { return n.id; }));
+      var bloc = visibles.filter(function (n) { return n.tagName === "P" && n.textContent.trim().length > 20; })[0] || visibles[0];
+      if (pose) L.oter(pose.bloc);
+      else if (bloc) L.poser({ chapitre: courant.numero, bloc: bloc.id, titre: nomChapitre(courant) + (courant.prologue ? "" : ". " + courant.titre), debut: bloc.textContent.replace(/^\s*\d+\s+/, "").trim().slice(0, 60) });
+      suivreLecture();
+    });
   }
 
   /* ---------- Navigation ---------- */
@@ -373,15 +420,16 @@
   function decoder(t) { try { return decodeURIComponent(t); } catch (e) { return t; } }
   function suivreAdresse() {
     var morceaux = location.hash.slice(1).split("&").map(decoder);
-    var cle = morceaux[0], passage = "";
+    var cle = morceaux[0], passage = "", bloc = "";
     surligner = [];
     morceaux.slice(1).forEach(function (m) {
       if (m.indexOf("q=") === 0) surligner = m.slice(2).split(/\s+/).map(S.normaliser).filter(function (w) { return w.length > 2; });
       if (m.indexOf("passage=") === 0) passage = S.normaliser(m.slice(8)).replace(/\s+/g, " ").trim().slice(0, 60);
+      if (/^bloc=c\d+-\d+$/.test(m)) bloc = m.slice(5);
     });
     note.hidden = true;
     var m;
-    if ((m = cle.match(/^chapitre-(\d+)$/))) return afficher(parseInt(m[1], 10), { passage: passage });
+    if ((m = cle.match(/^chapitre-(\d+)$/))) return afficher(parseInt(m[1], 10), { passage: passage, bloc: bloc });
     if ((m = cle.match(/^page-(\d+)$/))) {
       var page = parseInt(m[1], 10), c = chapitrePourPage(page);
       if (!c) return afficher(-1);
@@ -402,7 +450,7 @@
   var attente = null;
   window.addEventListener("scroll", function () {
     if (attente || !courant) return;
-    attente = setTimeout(function () { attente = null; if (courant) retenir(courant.numero, positionActuelle()); }, 500);
+    attente = setTimeout(function () { attente = null; if (courant) { retenir(courant.numero, positionActuelle()); suivreLecture(); } }, 500);
   }, { passive: true });
 
   // Une seule voix à la fois

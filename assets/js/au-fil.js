@@ -227,7 +227,7 @@
           v.resume ? el("p", { classe: "fil-carte__texte", texte: couper(v.resume, 320) }) : null,
           v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio }) : null,
           // « Dans le livre » ouvre le chapitre lui-même (livre/lire.html), pas le sommaire (Samuel, 8/12/2026)
-          liens([lien(fiche, "Lire la transcription"), c && n != null ? lien(S.racine + "livre/lire.html#chapitre-" + n, "Dans le livre") : null])
+          liens([lien(fiche, "Voir l'enregistrement"), c && n != null ? lien(S.racine + "livre/lire.html#chapitre-" + n, "Dans le livre") : null])
         ])
       ]);
     },

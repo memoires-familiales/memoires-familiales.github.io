@@ -9,8 +9,7 @@
 
 .ligne-recherche { display: flex; gap: 0.6rem; }
 
-.ligne-recherche input,
-.filtre-recherche select {
+.ligne-recherche input {
   min-width: 0;
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--cafe-fonce);
@@ -23,7 +22,6 @@
 .ligne-recherche input { flex: 1; }
 
 .perimetre-recherche,
-.filtre-recherche,
 .etat-recherche,
 .resultat-recherche__meta {
   color: var(--encre-douce);
@@ -31,7 +29,6 @@
 }
 
 .perimetre-recherche { margin: 0.75rem 0 0; }
-.filtre-recherche { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
 .etat-recherche { margin: 1.25rem 0; }
 .groupe-recherche { margin: 1.75rem 0; }
 .groupe-recherche h2 { margin: 0 0 0.5rem; font-size: 1.4rem; font-weight: normal; }
@@ -52,9 +49,9 @@
 
 /* Refonte, lot 4 : tablette (barre du bas) */
 @media (max-width: 74.99rem) {
-  .ligne-recherche input, .filtre-recherche select { min-height: 3.25rem; padding: 0.5rem 0.9rem; border-width: 1.5px; border-radius: 0.7rem; font-size: 1.125rem; }
+  .ligne-recherche input { min-height: 3.25rem; padding: 0.5rem 0.9rem; border-width: 1.5px; border-radius: 0.7rem; font-size: 1.125rem; }
   .ligne-recherche .bouton { min-height: 3.25rem; }
-  .perimetre-recherche, .filtre-recherche, .etat-recherche, .resultat-recherche__meta { font-size: 1.0625rem; }
+  .perimetre-recherche, .etat-recherche, .resultat-recherche__meta { font-size: 1.0625rem; }
   .resultat-recherche { padding: 1rem 0; }
   .resultat-recherche h3 { font-size: 1.3rem; }
   .resultat-recherche h3 a { padding: 0.5rem 0; }

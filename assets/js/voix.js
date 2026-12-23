@@ -19,13 +19,12 @@
     "version à vérifier": { titre: "Versions à vérifier", etiquette: "Version à vérifier" },
     "hors livre": { titre: "Hors livre", etiquette: "Hors livre" }
   };
-  var STATUTS = { brut: "Enregistrement brut", "à monter": "Extrait à monter", "monté": "Extrait monté", "validé": "Extrait validé" };
 
   // Pages du livre imprimé, par numéro de chapitre (0 = prologue)
-  var pages = {};
+  var pages = {}, parties = {};
   if (livre) {
     (livre.liminaires || []).forEach(function (l) { if (S.normaliser(l.titre) === "prologue" && l.page) pages[0] = l.page; });
-    (livre.parties || []).forEach(function (p) { (p.chapitres || []).forEach(function (c) { if (c.page) pages[c.numero] = c.page; }); });
+    (livre.parties || []).forEach(function (p) { (p.chapitres || []).forEach(function (c) { if (c.page) pages[c.numero] = c.page; parties[c.numero] = p; }); });
   }
 
   function numero(v) {
@@ -37,28 +36,32 @@
   extraits.forEach(function (v) {
     var e = v.enregistrement || {};
     v._type = typeDe(v);
-    v._texte = S.normaliser([v.titre, v.resume, v.transcription, (v.personnes || []).join(" "), (v.lieux || []).join(" "),
+    v._texte = S.normaliser([v.titre, v.resume, (v.personnes || []).join(" "), (v.lieux || []).join(" "),
       (v.divergences || []).join(" "), v.chapitre && v.chapitre.titre, e.par, e.titre, e.code].join(" "));
   });
 
-  // Listes de choix construites à partir des données
-  var selType = document.getElementById("type-voix");
-  var selEnr = document.getElementById("enregistrement-voix");
-  Object.keys(TYPES).forEach(function (t) {
-    var n = extraits.filter(function (v) { return v._type === t; }).length;
-    if (n) selType.appendChild(el("option", { value: t, texte: TYPES[t].titre + " (" + n + ")" }));
-  });
-  var enregistrements = {};
-  extraits.forEach(function (v) {
-    var e = v.enregistrement || {}, k = e.code || e.fichier;
-    if (k && !enregistrements[k]) enregistrements[k] = { titre: e.titre || e.fichier || k, n: 0 };
-    if (k) enregistrements[k].n++;
-  });
-  Object.keys(enregistrements).sort().forEach(function (k) {
-    var e = enregistrements[k];
-    selEnr.appendChild(el("option", { value: k, texte: k + (e.titre !== k ? " — " + e.titre : "") + " (" + e.n + ")" }));
-  });
-  if (Object.keys(enregistrements).length < 2) selEnr.closest(".champ").hidden = true;
+  // Choix par boutons, construits à partir des données : la partie du livre, puis la nature de l'extrait
+  var choix = { partie: "", type: "" };
+  function partieDe(v) { var n = numero(v); return n == null ? "hors" : parties[n] ? String(parties[n].numero) : "avant"; }
+  function boutons(id, cle, tous, valeurs) {
+    var zone = document.getElementById(id);
+    valeurs = valeurs.filter(function (o) { return o.n; });
+    zone.hidden = valeurs.length < 2;
+    [{ valeur: "", titre: tous, n: extraits.length }].concat(valeurs).forEach(function (o) {
+      var b = el("button", { type: "button", "aria-pressed": String(!o.valeur), "data-valeur": o.valeur }, [o.titre, el("small", { texte: " " + o.n })]);
+      b.addEventListener("click", function () {
+        choix[cle] = o.valeur;
+        Array.prototype.forEach.call(zone.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+        rendre();
+      });
+      zone.appendChild(b);
+    });
+  }
+  function combien(cle, valeur) { return extraits.filter(function (v) { return (cle === "type" ? v._type : partieDe(v)) === valeur; }).length; }
+  boutons("choix-partie", "partie", "Tout le livre", [{ valeur: "avant", titre: "Prologue", n: combien("partie", "avant") }]
+    .concat((livre && livre.parties || []).map(function (p) { return { valeur: String(p.numero), titre: p.titre, n: combien("partie", String(p.numero)) }; }))
+    .concat([{ valeur: "hors", titre: "Hors livre", n: combien("partie", "hors") }]));
+  boutons("choix-type", "type", "Tous les extraits", Object.keys(TYPES).map(function (t) { return { valeur: t, titre: TYPES[t].titre, n: combien("type", t) }; }));
 
   function liste(etiquette, valeurs) {
     return valeurs && valeurs.length ? el("p", { classe: "meta" }, [el("strong", { texte: etiquette }), valeurs.join(", ")]) : null;
@@ -92,34 +95,38 @@
     ]);
   }
 
+  // La transcription et les notes de travail : à l'administrateur seulement (S.chargerReserve, plus bas)
+  function reserve(v) {
+    var t = (window.VOIX_TRANSCRIPTIONS || {})[v.id];
+    if (!t) return null;
+    return el("details", { classe: "extrait__reserve" }, [
+      el("summary", { texte: "Transcription (administrateur)" }),
+      t.transcription ? el("blockquote", { classe: "transcription", texte: t.transcription }) : null
+    ].concat([t.note_transcription, t.notes].concat(t.divergences || []).filter(Boolean).map(function (n) { return el("p", { classe: "meta note-transcription", texte: n }); })));
+  }
+
   function carteExtrait(v) {
     var e = v.enregistrement || {};
-    var qui = e.date ? "Enregistré le " + e.date + (e.par ? " par " + e.par : "") : e.par ? "Enregistré par " + e.par : "";
-    var meta = [qui, v.duree].filter(Boolean).join(", ");
+    var meta = [v.duree, e.date ? "enregistré le " + e.date + (e.par ? " par " + e.par : "") : e.par ? "enregistré par " + e.par : ""].filter(Boolean).join(" · ");
     var etiquette = TYPES[v._type] && TYPES[v._type].etiquette;
-    var lecteur = v.audio
-      ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio })
+    var lecteur = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio })
       : el("div", { classe: "audio-absent", texte: voix.mode === "prive" ? "Fichier audio en cours de transfert" : "Extrait audio à venir" });
+    if (v.audio) {
+      // On reprend un extrait là où on l'avait laissé (gardé sur cet appareil)
+      lecteur.addEventListener("loadedmetadata", function () { var t = S.reprise.position("voix", v.id); if (t) lecteur.currentTime = t; }, { once: true });
+      lecteur.addEventListener("play", function () { S.reprise.suivre(lecteur, "voix", { id: v.id, titre: v.titre }); }, { once: true });
+    }
     return el("article", { classe: "extrait", id: v.id }, [
-      el("div", { classe: "extrait__tete" }, [
-        el("h3", { texte: v.titre }),
-        etiquette ? el("span", { classe: "etiquette etiquette--" + v._type.replace(/\s+/g, "-").replace("à", "a"), texte: etiquette }) : null
-      ]),
-      meta ? el("p", { classe: "meta", texte: meta }) : null,
+      el("div", { classe: "tete-info" }, [el("h3", { texte: v.titre }), window.FAVORIS ? window.FAVORIS.bouton("voix", v.id, v.titre) : null]),
+      el("p", { classe: "meta" }, [etiquette ? el("span", { classe: "etiquette etiquette--" + v._type.replace(/\s+/g, "-").replace("à", "a"), texte: etiquette }) : null, meta]),
       lecteur,
       v.resume ? el("p", { classe: "resume-extrait", texte: v.resume }) : null,
       (v.divergences || []).length ? el("div", { classe: "divergence" }, [el("strong", { texte: "Écart avec le livre" })].concat(
         v.divergences.map(function (d) { return el("p", { texte: d }); }))) : null,
-      v.notes ? el("p", { classe: "meta note-extrait", texte: v.notes }) : null,
-      v.transcription ? el("details", null, [
-        el("summary", { texte: "Lire la transcription" }),
-        el("blockquote", { classe: "transcription", texte: v.transcription }),
-        v.note_transcription ? el("p", { classe: "meta note-transcription", texte: v.note_transcription }) : null
-      ]) : null,
       liste("Personnes évoquées : ", (v.personnes || []).map(S.nomComplet)),
       liste("Lieux : ", v.lieux),
-      origine(v),
-      v.statut && voix.mode === "demo" ? el("div", { classe: "liens-croises" }, [el("span", { classe: "etiquette", texte: STATUTS[v.statut] || v.statut })]) : null
+      reserve(v),
+      origine(v)
     ]);
   }
 
@@ -130,12 +137,11 @@
   }
 
   function rendre() {
-    var mots = S.normaliser(document.getElementById("q-voix").value).split(/\s+/).filter(Boolean);
-    var t = selType.value, k = selEnr.value;
+    var q = champ.value.trim(), mots = S.normaliser(q).split(/\s+/).filter(Boolean);
+    var entendus = entendu.q === q ? entendu.ids : [];
     var choisis = extraits.filter(function (v) {
-      var e = v.enregistrement || {};
-      return (!t || v._type === t) && (!k || e.code === k || e.fichier === k) &&
-        mots.every(function (m) { return v._texte.indexOf(m) !== -1; });
+      return (!choix.type || v._type === choix.type) && (!choix.partie || partieDe(v) === choix.partie) &&
+        (mots.every(function (m) { return v._texte.indexOf(m) !== -1; }) || entendus.indexOf(v.id) !== -1);
     });
     var groupes = {}, ordre = [];
     choisis.forEach(function (v) {
@@ -153,7 +159,7 @@
       if (n === "hors") section.appendChild(el("p", { classe: "discret", texte: "Des souvenirs et des conversations qui ne correspondent à aucun chapitre." }));
       // « Voir dans le livre » ouvre le chapitre lui-même, comme « Lire la suite » dans le fil (Samuel, 8/12/2026)
       else section.appendChild(el("p", { classe: "liens-croises" }, [el("a", { href: S.racine + "livre/lire.html#chapitre-" + n, texte: "Voir dans le livre" })]));
-      g.extraits.forEach(function (v) { section.appendChild(carteExtrait(v)); });
+      section.appendChild(el("div", { classe: "grille-extraits" }, g.extraits.map(carteExtrait)));
       zone.appendChild(section);
     });
     var audibles = choisis.filter(function (v) { return v.audio; }).length;
@@ -169,35 +175,37 @@
     Array.prototype.forEach.call(document.querySelectorAll("audio"), function (a) { if (a !== e.target) a.pause(); });
   }, true);
 
-  var minuterie;
-  document.getElementById("q-voix").addEventListener("input", function () { clearTimeout(minuterie); minuterie = setTimeout(rendre, 150); });
-  selType.addEventListener("change", rendre);
-  selEnr.addEventListener("change", rendre);
+  // Les mots prononcés : le serveur dit dans quels extraits ils se trouvent, sans jamais envoyer la
+  // transcription. Une seule question par recherche, après une pause dans la frappe.
+  var champ = document.getElementById("q-voix"), entendu = { q: "", ids: [] }, minuterie;
+  champ.addEventListener("input", function () {
+    clearTimeout(minuterie);
+    minuterie = setTimeout(function () {
+      rendre();
+      var q = champ.value.trim();
+      S.entendu(q).then(function (ids) { if (ids.length && q === champ.value.trim()) { entendu = { q: q, ids: ids }; rendre(); } });
+    }, 350);
+  });
+  if (voix.mode === "prive") champ.placeholder = "Un mot prononcé, un lieu, un prénom…";
   rendre();
 
-  var cible = S.ancre();
-  if (cible) {
-    var transcription = cible.querySelector(".transcription");
-    if (cible.classList.contains("extrait") && transcription) transcription.closest("details").open = true;
-    cible.scrollIntoView();
+  function montrerCible() {
+    var cible = S.ancre();
+    if (cible) cible.scrollIntoView({ block: cible.classList.contains("extrait") ? "center" : "start" });
   }
+  montrerCible();
+  window.addEventListener("hashchange", montrerCible);
 
-  // Provenance : chargée pour l'administrateur de l'espace famille (rôle vérifié par le serveur),
-  // ou sur l'ordinateur de Samuel quand le dossier prive/ est présent.
-  function chargerProvenance() {
-    var s = document.createElement("script");
-    s.src = S.racine + "prive/voix-provenance.js";
-    s.onload = function () { if (window.VOIX_PROVENANCE) rendre(); };
-    s.onerror = function () { s.remove(); };
-    document.body.appendChild(s);
-  }
-  if (voix.mode === "prive" && !window.VOIX_PROVENANCE) {
-    if (!S.espaceFamille) chargerProvenance();
-    else if (location.protocol === "https:" && window.fetch) {
-      window.fetch("/api/corrections/etat", { credentials: "same-origin", cache: "no-store", redirect: "error" })
-        .then(function (r) { return r.ok ? r.json() : null; })
-        .then(function (etat) { if (etat && etat.responsable === true) chargerProvenance(); })
-        .catch(function () { /* rôle non vérifiable : pas de provenance */ });
-    }
+  // Provenance et transcriptions : pour l'administrateur de l'espace famille (rôle vérifié par le serveur,
+  // qui refuse ces fichiers à tous les autres), ou sur l'ordinateur de Samuel avec le dossier prive/.
+  if (voix.mode === "prive") {
+    var ajout = function () {
+      if (Array.prototype.some.call(document.querySelectorAll("audio"), function (a) { return !a.paused; })) return void setTimeout(ajout, 3000);
+      rendre();
+      montrerCible();
+    };
+    Promise.all(["prive/voix-provenance.js", "prive/voix-transcriptions.js"].map(function (f) {
+      return S.chargerReserve(f).then(function () { return true; }, function () { return false; });
+    })).then(function (r) { if (r.some(Boolean)) ajout(); });
   }
 })();

@@ -822,8 +822,18 @@
     });
   }
 
+  // Enregistrements où les mots sont prononcés : des identifiants, jamais la transcription (/api/voix/recherche)
+  function entendu(q) {
+    if (!ESPACE_FAMILLE || !window.fetch || !/\S{3}/.test(q)) return Promise.resolve([]);
+    return window.fetch("/api/voix/recherche?q=" + encodeURIComponent(q.slice(0, 160)), { credentials: "same-origin", redirect: "error" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (d) { return Array.isArray(d.ids) ? d.ids : []; })
+      .catch(function () { return []; });
+  }
+
   // Outils partagés par les pages de rubrique
   window.SITE = {
+    entendu: entendu,
     rail: rail,
     carteMedia: carteMedia,
     affiche: affiche,

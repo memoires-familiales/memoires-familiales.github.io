@@ -47,3 +47,4 @@
 @media (prefers-reduced-motion: reduce) {
   .raconte__couche, .raconte__titre { transition: none; }
 }
+#raconte-depart { justify-items: start; }
