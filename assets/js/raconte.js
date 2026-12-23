@@ -30,7 +30,7 @@
     });
     var legende = el("p", { classe: "raconte__legende", hidden: "" }), titre = el("div", { classe: "raconte__titre" });
     couches.concat([legende, titre]).forEach(function (n) { scene.appendChild(n); });
-    var son = new Audio(), k = -1, n = 0, c = null, plan = null, rang = -1, demande = 0, minuteur = 0, note = 0, verrou = null;
+    var son = new Audio(), titreLu = false, k = -1, n = 0, c = null, plan = null, rang = -1, demande = 0, minuteur = 0, note = 0, verrou = null;
     son.preload = "auto";
 
     function bouton(texteBouton, action, classe) {
@@ -65,6 +65,19 @@
       for (var i = 0; i < n; i++) t += c.sons[i].duree;
       return t;
     }
+    // Une image chargée est montrée même si le navigateur refuse de la décoder d'avance (decode() échoue parfois).
+    function chargee(image) {
+      return new Promise(function (oui, non) {
+        function pret() {
+          if (!image.naturalWidth) { non(); return; }
+          var secours = setTimeout(oui, 1500);
+          Promise.resolve(image.decode ? image.decode() : null).catch(function () {}).then(function () { clearTimeout(secours); oui(); });
+        }
+        if (image.complete) pret(); else { image.onload = pret; image.onerror = non; }
+      });
+    }
+    // Le titre ne s'efface que devant une photo : jamais d'écran vide.
+    function effacerTitre() { if (titreLu && couches.some(function (x) { return x.classList.contains("visible"); })) titre.classList.add("efface"); }
     function montrer(p) {
       var moi = ++demande, j = couches[0].classList.contains("visible") ? 1 : 0;
       var nouvelle = couches[j], image = nouvelle.lastChild;
@@ -72,9 +85,10 @@
       nouvelle.firstChild.src = S.racine + (p.images.miniature || p.images.web);
       image.src = S.racine + p.images.web;
       image.alt = noms.length ? "Photo de " + noms.join(", ") : "Photo de famille";
-      image.decode().then(function () {
+      chargee(image).then(function () {
         if (moi !== demande) return;
         nouvelle.classList.add("visible");
+        effacerTitre();
         couches[1 - j].classList.remove("visible");
         couches[1 - j].lastChild.alt = "";
         legende.replaceChildren(
@@ -122,10 +136,10 @@
       couches.forEach(function (x) { x.classList.remove("visible"); });
       legende.hidden = true;
       titre.replaceChildren(el("p", { texte: nomDe(c) }), el("h2", { texte: c.titre }), c.annees ? el("p", { texte: c.annees }) : "");
-      titre.classList.remove("efface");
+      titre.classList.remove("efface"); titreLu = false;
       clearTimeout(minuteur);
       // Sans photo, le titre reste à l'écran pendant tout le chapitre
-      if (plan.photos.length) minuteur = setTimeout(function () { titre.classList.add("efface"); }, TITRE);
+      if (plan.photos.length) minuteur = setTimeout(function () { titreLu = true; effacerTitre(); }, TITRE);
       avant.disabled = k === 0; apres.disabled = k === chapitres.length - 1;
       Array.prototype.forEach.call(liste.querySelectorAll("button"), function (b, j) { if (j === k) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current"); });
       depart.hidden = true;

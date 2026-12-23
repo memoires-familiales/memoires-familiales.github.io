@@ -53,3 +53,10 @@ test("chapitres : photos du livre, titre écrit sur la photo, extraits du livre 
   assert.equal(c.length, 1);
   assert.deepEqual([c[0].photos, c[0].debut, c[0].fin, R.duree(c[0])], [["A", "B", "C"], 1929, 1937, 65]);
 });
+
+test("chapitre sans photo : des photos datées de la narratrice, sauf celles d'un autre chapitre", () => {
+  const c = { ...chapitre(60, []), debut: null, fin: null, rattachees: ["epoque"] };
+  assert.deepEqual(R.composer(c, photos, "Narratrice", []).photos.map(p => p.id), ["ailleurs"]);
+  assert.equal(R.photosDuChapitre(chapitre(60, []), photos, "Narratrice").repli.length, 0);
+  assert.equal(R.composer(c, [], "Narratrice", []).photos.length, 0);
+});
