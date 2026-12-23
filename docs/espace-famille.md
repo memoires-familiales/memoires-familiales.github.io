@@ -151,6 +151,26 @@ du kit), sans frais de sortie ; au-delà, environ 0,015 $ par Go et par mois.
   - Contrôles : `tests/serveur/tele.test.mjs` (signature, expiration, film d'à côté, plages, R2 simulé) et
     `controler_tele` (`tests/navigateur/test_pages.py`, AirPlay et API simulés).
 
+## Application télé (12/2026)
+
+Une application Android minimale (`tv/memoires-tv.apk`, page d'installation `memoires-familiales.github.io/tv`) ouvre
+`/tele/accueil` en plein écran et transmet les touches de la télécommande. Interface et souvenirs viennent du site : une photo
+ajoutée ou une correction validée apparaît sur les télés sans nouvelle application.
+
+- **Connexion** : la télé affiche un code (et son QR code) valable 10 minutes, une seule fois. Un membre connecté l'approuve sur
+  `connecter/` (derrière Access, menu « Sur la télé »). La télé est rattachée à **son** compte. Règles : `functions/_lib/televiseurs.js`.
+- **Clé de la télé** : tirée au hasard, dans un cookie `HttpOnly` limité à `/tele` ; la base D1 n'en garde que l'empreinte.
+  Tables `televiseurs` et `codes_televiseurs`, créées à la première demande. Aucun secret dans l'application.
+- **Déconnexion** : par le membre sur `connecter/`, par l'administrateur pour toutes les télés (lien depuis `/administration/membres`).
+  Suspendre ou révoquer un membre coupe aussi ses télés. Effet au plus tard une minute après ; la télé efface alors ce qu'elle gardait.
+- **Lecture seule** : `functions/tele/prive/` ne sert qu'une liste fermée (photos, voix, films, livre, points de cadrage, photos choisies). Ne pas y
+  ajouter les transcriptions, la provenance des voix ni l'arbre.
+- **Ne jamais placer un vrai dossier `tele/`** à la racine du site : l'adresse `/tele` est ouverte sans connexion (Access « Bypass »),
+  seules les fonctions doivent y répondre.
+- **Quota** : chaque photo et chaque morceau de son ou de film vu à la télé compte comme une requête (offre gratuite : 100 000 par jour).
+- Interface : `assets/tele/` (page de 960 × 540 points). Essai sur ordinateur : ouvrir `/tele/accueil`, flèches, Entrée et Échap.
+- Contrôles : `tests/serveur/televiseurs.test.mjs`, `tests/serveur/catalogue-tele.test.mjs`, `controler_televiseurs` (`tests/navigateur/test_pages.py`).
+
 ## Gestion des membres et demandes d’accès (cadrage N01 du 30/11/2026)
 
 Ce qui est en place dans le code :

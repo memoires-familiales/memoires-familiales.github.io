@@ -34,7 +34,7 @@ PAGES = [
     "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "livre/raconte.html", "recettes/index.html", "arbre/index.html",
     "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html", "favoris/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
-    "demander-un-acces/index.html", "confidentialite/index.html", "tv/index.html",
+    "demander-un-acces/index.html", "confidentialite/index.html", "connecter/index.html", "tv/index.html",
 ]
 SEULEMENT_PUBLIC = {"tv/index.html"}   # pages absentes de l'espace famille (EXCLUS_SITE)
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
@@ -947,6 +947,116 @@ RECETTES_ESSAI = {"categories": ["Plats", "Desserts"], "recettes": [
     {"id": "r2", "titre": "Oreillettes", "categorie": "Desserts", "personnes": ["Lucienne Ferrer"], "ingredients": ["500 g de farine"], "preparation": ["Pétrir."]}]}
 
 
+PAGES_TELE = """
+import { environnement, appeler } from "./tests/serveur/outils.mjs";
+const accueil = (await import("./functions/tele/accueil.js")).onRequest, env = environnement(), url = "https://essai/tele/accueil";
+const inconnue = (await appeler(accueil, { url, env })).texte;
+env.CORRECTIONS.prepare = () => ({ bind: () => ({ first: async () => ({ id: 1, nom: "Salon" }), run: async () => ({}) }) });
+const connue = (await appeler(accueil, { url, env, cookie: "__Secure-tele=" + "A".repeat(43) })).texte;
+console.log(JSON.stringify([inconnue, connue]));
+"""
+
+
+def controler_televiseurs(navigateur, base, site):
+    """Application télé : le code à approuver, puis l'accueil avec les exemples, à la télécommande ; et, sur un
+    téléphone, la page qui approuve et déconnecte une télé. Pages produites par functions/tele/accueil.js, API simulée."""
+    inconnue, connue = json.loads(subprocess.run(["node", "--no-warnings", "--input-type=module", "-e", PAGES_TELE],
+                                                 cwd=RACINE, capture_output=True, text=True, check=True).stdout)
+    etat = {"connectee": False, "refusee": False}
+
+    def tele(route):
+        chemin = route.request.url.split("/tele/")[1].split("?")[0]
+        def rendre(corps, statut=200):
+            route.fulfill(status=statut, content_type="application/json", body=json.dumps(corps))
+        if chemin == "accueil":
+            return route.fulfill(content_type="text/html; charset=utf-8", body=connue if etat["connectee"] else inconnue)
+        if chemin == "api/code":
+            return rendre({"code": "BCDF-GHJK", "expire_le": ""}, 201)
+        if chemin == "api/attente":
+            return rendre({"etat": "connectee" if etat["connectee"] else "expire" if etat["refusee"] else "attente"})
+        if chemin == "api/etat":
+            return rendre({"nom": "Salon"}, 200 if etat["connectee"] else 401)
+        if chemin == "api/corrections":
+            photo = json.loads(re.search(r"=\s*(\{.*\});?\s*$", (site / "data/demo/photos.js").read_text(encoding="utf-8"), re.S).group(1))["photos"][0]
+            return rendre({"corrections": [{"id": 1, "statut": "confirmée", "photo": {"id": photo["id"], "numero": photo["numero"]}, "actuel": {"evenement": photo.get("evenement") or ""},
+                                            "valeur": {"evenement": "Corrigé par la famille"}}]})
+        fichier = {"app/recit.js": "assets/js/recit.js", "app/corrections-validees.js": "assets/js/corrections-validees.js"}.get(
+            chemin, chemin.replace("app/", "assets/tele/").replace("prive/", "data/demo/"))
+        if not (site / fichier).is_file():
+            return route.fulfill(status=404, body="")
+        contenu = (site / fichier).read_bytes()
+        if chemin.startswith("prive/") and chemin.endswith(".js"):
+            contenu = contenu.replace(b'"mode":"demo"', b'"mode":"prive"')
+        route.fulfill(content_type={"js": "text/javascript", "css": "text/css"}.get(chemin.split(".")[-1], "application/octet-stream"), body=contenu)
+
+    contexte = navigateur.new_context(viewport={"width": 960, "height": 540})
+    contexte.route("**/tele/**", tele)
+    page, erreurs, requetes = ouvrir(contexte, base + "tele/accueil", attente=600)
+    nom = "[télé]"
+    verifier(page.inner_text(".code") == "BCDF-GHJK" and page.locator("canvas").count() == 1, f"{nom} code et QR code attendus")
+    verifier(page.evaluate("document.querySelector('canvas').getBoundingClientRect().left >= 45 && document.querySelector('.secours').getBoundingClientRect().bottom <= 515"),
+             f"{nom} l'écran de connexion sort de la zone visible d'une télé")
+    verifier(not [u for u in requetes if "/prive/" in u], f"{nom} une télé inconnue ne doit demander aucune donnée")
+    verifier(page.evaluate("TV.touche('retour')") is False, f"{nom} Retour doit quitter l'application")
+    etat["refusee"] = True
+    page.wait_for_selector(".connexion.message button", timeout=9000)
+    verifier("plus valable" in page.inner_text(".connexion"), f"{nom} code périmé : à dire")
+    etat["refusee"] = False
+    page.evaluate("TV.touche('ok')")
+    page.wait_for_selector(".code")
+    etat["connectee"] = True
+    page.wait_for_selector(".accroche", timeout=9000)
+    verifier(page.evaluate("document.activeElement.textContent") == "▶ Lancer le diaporama", f"{nom} le diaporama doit être choisi d'office")
+    verifier(page.evaluate("TV.catalogue.photos.some(p => p.evenement === 'Corrigé par la famille')"), f"{nom} les corrections validées doivent s'appliquer")
+    page.evaluate("TV.touche('ok')")
+    verifier(page.evaluate("TV.ecran().etat().enMarche"), f"{nom} OK doit lancer le diaporama")
+    verifier(page.evaluate("TV.touche('retour')") is True, f"{nom} Retour doit rendre l'accueil")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    etat["connectee"] = False
+    page.evaluate("Date.now = (d => () => d() + 120000)(Date.now); TV.reveil()")
+    page.wait_for_selector(".code", timeout=9000)
+    contexte.close()
+
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"])
+    teles, envois = [], []
+
+    def api(route):
+        requete = route.request
+        def rendre(corps, statut=200):
+            route.fulfill(status=statut, content_type="application/json", body=json.dumps(corps))
+        if "/api/televiseurs" not in requete.url:
+            return rendre({})
+        if requete.method == "GET":
+            if "code=" in requete.url:
+                return rendre({"code": "BCDF-GHJK", "modele": "Essai"}) if "BCDF" in requete.url else rendre({"message": "Ce code n’est plus valable."}, 404)
+            return rendre({"admin": False, "teles": teles})
+        c = requete.post_data_json
+        envois.append(c)
+        teles[:] = [{"id": 1, "nom": c["nom"], "modele": "Essai", "connecte_le": "2026-12-23T10:00:00Z", "vu_le": None}] if c["action"] == "approuver" else []
+        rendre({"ok": True})
+    contexte.route("**/api/**", api)
+    nom = "[connecter une télé]"
+    page, erreurs, _ = ouvrir(contexte, base + "connecter/index.html?code=BCDFGHJK")
+    verifier(page.inner_text("#code-demande") == "BCDF-GHJK" and "code" not in page.url, f"{nom} code à comparer, retiré de l'adresse")
+    verifier(page.evaluate("document.querySelector('#demande [type=submit]').getBoundingClientRect().bottom < document.querySelector('.barre-onglets').getBoundingClientRect().top"),
+             f"{nom} le bouton doit être visible sans défiler")
+    verifier(not envois, f"{nom} rien ne doit être approuvé sans toucher le bouton")
+    page.fill("#nom-tele", "Salon")
+    page.click("#demande [type=submit]")
+    page.wait_for_selector("#liste-teles button")
+    verifier(envois == [{"action": "approuver", "code": "BCDF-GHJK", "nom": "Salon"}] and "C’est fait" in page.inner_text("#message-tele"), f"{nom} approbation : {envois}")
+    page.click("#liste-teles button")
+    verifier(len(envois) == 1, f"{nom} déconnecter doit demander confirmation")
+    page.click("#liste-teles button")
+    page.wait_for_selector("#liste-teles .discret:has-text('Aucune')")
+    verifier(envois[-1] == {"action": "retirer", "id": 1}, f"{nom} déconnexion : {envois[-1]}")
+    page.fill("#code", "XXXX-XXXX")
+    page.click("#saisie-code button")
+    page.wait_for_function("document.getElementById('message-tele').textContent.includes('plus valable')")
+    verifier(not erreurs and debordement(page) <= 1, f"{nom} erreurs {erreurs} ou débordement")
+    contexte.close()
+
+
 def simuler_api(contexte, envois, responsable=False, corrections=None, attente="", panne=False):
     favoris = []
 
@@ -1207,6 +1317,8 @@ def main():
         with serveur(espace_avec_exemples(tmp, espace, site)) as base:
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
+            print("Application télé et connexion d'une télé…")
+            controler_televiseurs(navigateur, base, site)
         with serveur(site) as base:
             print("Site public…")
             controler_pages(navigateur, base, "public")

@@ -145,6 +145,7 @@
   var OUTILS = [{ id: "participer", titre: "Participer", chemin: "participer/index.html" }];
   if (RECHERCHE_DISPONIBLE) OUTILS.unshift({ id: "favoris", icone: "favori", titre: "Favoris", chemin: "favoris/index.html" });
   if (ESPACE_FAMILLE) OUTILS.push({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" });
+  if (ESPACE_FAMILLE) OUTILS.push({ id: "connecter", icone: "tele", titre: "Sur la télé", chemin: "connecter/index.html" });
   var SORTIE = ESPACE_FAMILLE ? { id: "deconnexion", icone: "famille", titre: "Se déconnecter", chemin: "/cdn-cgi/access/logout" }
     : ADRESSE_ESPACE_FAMILLE ? { id: "espace", icone: "famille", titre: "Espace famille", chemin: ADRESSE_ESPACE_FAMILLE } : null;
 

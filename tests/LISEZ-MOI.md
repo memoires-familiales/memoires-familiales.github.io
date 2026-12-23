@@ -23,6 +23,8 @@ Il faut Node.js 22 (module `node:sqlite`), Python 3 avec `pillow`, et pour le na
 | `serveur/corrections.test.mjs` | Propositions de corrections : envoi, nom de membre imposé, avis, retrait par l'auteur, décisions et révisions, exports réservés, ce que voit la famille. |
 | `serveur/films.test.mjs` | Films dans R2 (simulé en mémoire) : lecture réservée à la famille, plages (`Range`), 304, 416, noms refusés ; envoi en plusieurs morceaux réservé à l'administrateur, depuis le site seulement, sans jamais remplacer ni supprimer ; page `/administration/films`. |
 | `serveur/membres.test.mjs` | Demandes d'accès (limites, robots, CORS), membres et visites, décisions, synchronisation avec la règle Cloudflare (sans jamais la vider), purge à un an, sauvegarde affichée, provenance des voix et pages d'administration réservées. |
+| `serveur/televiseurs.test.mjs` | Application télé : code à usage unique, approbation, contenus en lecture seule, déconnexion par télé et par membre. |
+| `serveur/catalogue-tele.test.mjs` | Rangées de la télé tirées des catalogues du site, QR code. |
 | `serveur/recit.test.mjs` | Livre raconté en images : photos retenues par chapitre (datées ou rattachées par le livre), rythme, tirage. |
 | `navigateur/test_pages.py` | Les 15 pages sur ordinateur et téléphone, sur disque avec les exemples, dans l'espace famille assemblé sans données, et sur le site public : aucune erreur JavaScript, menu complet, pas de défilement horizontal, recherche, boutons A− / A+ (taille gardée, rien ne déborde à 160 %). |
 

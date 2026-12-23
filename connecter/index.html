@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Connecter une télé — Mémoires familiales</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+<link rel="stylesheet" href="../assets/css/connecter.css">
+</head>
+<body data-racine="../" data-page="connecter">
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page">
+  <div class="tete">
+    <h1>Connecter une télé</h1>
+    <p class="resume">Les photos, la voix de Mamili et les films de famille se regardent aussi sur la télévision. Un membre de la famille connecte la télé depuis son téléphone, une seule fois.</p>
+  </div>
+  <p><a class="bouton" href="https://espace-famille.pages.dev/connecter/">Se connecter à l’espace famille</a></p>
+  <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+</main>
+
+<template data-rubrique-famille>
+<main class="page connecter">
+  <div class="tete">
+    <h1>Connecter une télé</h1>
+    <p class="resume">La télé pourra montrer les photos, la voix de Mamili et les films, sans rien pouvoir modifier.</p>
+  </div>
+
+  <form class="formulaire connecter__code" id="saisie-code">
+    <label><span>Code affiché sur la télé</span>
+      <input type="text" id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" placeholder="BCDF-GHJK" required></label>
+    <button type="submit" class="bouton">Continuer</button>
+  </form>
+
+  <form class="formulaire connecter__demande" id="demande" hidden>
+    <p class="connecter__lettres" id="code-demande"></p>
+    <p>Regardez la télé : montre-t-elle exactement ce code ? Si vous n’êtes pas devant elle, ne la connectez pas.</p>
+    <label><span>Nom de cette télé</span>
+      <input type="text" id="nom-tele" autocomplete="off" maxlength="60" placeholder="Salon, chez Mamie…"></label>
+    <div class="actions">
+      <button type="submit" class="bouton">Connecter cette télé</button>
+      <button type="button" class="bouton bouton--discret" id="refuser">Ce n’est pas ma télé</button>
+    </div>
+  </form>
+
+  <p class="connecter__message" id="message-tele" role="status"></p>
+
+  <section aria-labelledby="titre-teles">
+    <h2 id="titre-teles">Mes télés</h2>
+    <p><button type="button" class="bouton bouton--discret" id="toutes-les-teles" hidden>Voir les télés de toute la famille</button></p>
+    <ul class="connecter__liste" id="liste-teles" role="list"></ul>
+  </section>
+</main>
+<script data-src="../assets/js/connecter.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+<script src="../assets/js/site.js"></script>
+</body>
+</html>
