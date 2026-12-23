@@ -44,22 +44,15 @@
   }
   function nomChapitre(n) { return n === 0 ? "Prologue" : "Chapitre " + n; }
 
-  // Carte sans photo à elle : mêmes règles que « Le livre en images » (assets/js/recit.js), une photo datée des
-  // mêmes années où l'on voit la narratrice, sinon son portrait daté le plus proche. Une photo ne revient que s'il n'y en a plus d'autre.
-  var raconte = window.RECIT.narratrice(photos), montrees = [], rattachees = [];
-  Object.keys(chapitres).forEach(function (n) { rattachees = rattachees.concat(chapitres[n].photos || []); });
-  function photoDesAnnees(annees) {
-    var a = String(annees || "").match(/\d{4}/g), debut = a ? +a[0] : null;
-    var choix = window.RECIT.photosDuChapitre({ photos: [], debut: debut, fin: a ? +a[a.length - 1] : null, rattachees: rattachees }, photos, raconte);
-    function ecart(p) { return choix.epoque.length || !debut ? 0 : Math.abs(p.date.annee - debut); }
-    function deja(p) { return montrees.indexOf(p) < 0 ? 0 : 1; }
-    function seule(p) { return p.personnes.length === 1 && !p.inconnus ? 0 : 1; }
-    var p = melanger(choix.epoque.length ? choix.epoque : choix.repli)
-      .sort(function (x, y) { return deja(x) - deja(y) || seule(x) - seule(y) || ecart(x) - ecart(y); })[0];
-    if (p) montrees.push(p);
-    return p;
+  // Photo d'un enregistrement ou d'une partie du livre : celle choisie dans prive/illustrations.js
+  // (« audio-012 » ou « partie-3 » → numéro de photo), sinon celle du chapitre. Rien qui corresponde : le
+  // pictogramme, jamais une photo prise au hasard (demande de Samuel, 23/12/2026).
+  var choisies = window.ILLUSTRATIONS || {};
+  function numeroChapitre(v) { return v.chapitre && v.chapitre.numero != null ? Number(v.chapitre.numero) : null; }
+  function photoVoix(v) { return parNumero[choisies[v.id]] || illustration(numeroChapitre(v)); }
+  function photoDuChapitre(n) {
+    return illustration(n) || voix.filter(function (v) { return numeroChapitre(v) === n; }).map(photoVoix).filter(Boolean)[0];
   }
-  function photoDuChapitre(n) { return illustration(n) || photoDesAnnees((chapitres[n] || {}).annees); }
 
   /* ---------- La photo du jour ---------- */
 
@@ -105,7 +98,7 @@
   }
   [["film", "films", films, "affiche"], ["voix", "voix", voix, null]].forEach(function (g) {
     var r = encours[g[0]], x = r && g[2].filter(function (o) { return o.id === r.id; })[0];
-    if (x) aReprendre.push({ genre: g[0], le: r.le, carte: { href: page(g[1], x.id), image: g[3] ? (x[g[3]] ? racine + x[g[3]] : null) : image(photoDuChapitre(x.chapitre && x.chapitre.numero)), icone: g[1], lire: true, avance: r.t / r.d, titre: x.titre, detail: "à " + S.temps(r.t) + " sur " + S.temps(r.d) } });
+    if (x) aReprendre.push({ genre: g[0], le: r.le, carte: { href: page(g[1], x.id), image: g[3] ? (x[g[3]] ? racine + x[g[3]] : null) : image(photoVoix(x)), icone: g[1], lire: true, avance: r.t / r.d, titre: x.titre, detail: "à " + S.temps(r.t) + " sur " + S.temps(r.d) } });
   });
   if (aReprendre.length) {
     aReprendre.sort(function (a, b) { return b.le - a.le; });
@@ -133,15 +126,16 @@
     return S.carteMedia({ href: page("films", f.id), image: f.affiche ? racine + f.affiche : null, icone: "films", lire: !!f.fichier, etiquette: f.duree, titre: f.titre, detail: [f.date && f.date.libelle, lieuCourt(f.lieu)].filter(Boolean).join(" · ") });
   }), page("films"));
 
-  ajouter("La voix de Mamili", melanger(voix.filter(function (v) { return v.audio; }).concat(voix.some(function (v) { return v.audio; }) ? [] : voix)).slice(0, 12).map(function (v) {
-    var n = v.chapitre && v.chapitre.numero != null ? Number(v.chapitre.numero) : null;
-    return S.carteMedia({ href: page("voix", v.id), image: image(photoDuChapitre(n)), icone: "voix", lire: !!v.audio, etiquette: v.duree, titre: v.titre, detail: n != null ? nomChapitre(n) : "Hors du livre" });
-  }), page("voix"));
+  ajouter("La voix de Mamili", melanger(voix.filter(function (v) { return v.audio; }).concat(voix.some(function (v) { return v.audio; }) ? [] : voix)).slice(0, 12)
+    .sort(function (a, b) { return (photoVoix(a) ? 0 : 1) - (photoVoix(b) ? 0 : 1); }).map(function (v) {
+      var n = numeroChapitre(v);
+      return S.carteMedia({ href: page("voix", v.id), image: image(photoVoix(v)), icone: "voix", lire: !!v.audio, etiquette: v.duree, titre: v.titre, detail: n != null ? nomChapitre(n) : "Hors du livre" });
+    }), page("voix"));
 
   ajouter("Le livre de Mamili", (livre.parties || []).map(function (p) {
     var premier = (p.chapitres || [])[0];
     var avecPhoto = (p.chapitres || []).map(function (c) { return illustration(c.numero); }).filter(Boolean)[0];
-    return S.carteMedia({ href: page("livre", "partie-" + p.numero), image: image(avecPhoto || photoDesAnnees(p.annees)), icone: "livre", titre: p.titre, detail: "Partie " + p.numero + (premier ? " · " + S.pluriel(p.chapitres.length, "chapitre", "chapitres") : "") });
+    return S.carteMedia({ href: page("livre", "partie-" + p.numero), image: image(parNumero[choisies["partie-" + p.numero]] || avecPhoto), icone: "livre", titre: p.titre, detail: "Partie " + p.numero + (premier ? " · " + S.pluriel(p.chapitres.length, "chapitre", "chapitres") : "") });
   }), racine + "livre/index.html");
 
   ajouter("Recettes de famille", melanger(recettes.filter(function (r) { return r.photo; })).concat(melanger(recettes.filter(function (r) { return !r.photo && (r.ingredients || []).length; }))).slice(0, 12).map(function (r) {

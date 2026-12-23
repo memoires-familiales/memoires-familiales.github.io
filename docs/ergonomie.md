@@ -41,6 +41,7 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - En haut (V2) : une photo de famille tirée au hasard à chaque visite (favorites et photos datées avec des personnes d'abord), montrée entière, jamais recadrée, sur un fond flou tiré de la même photo. Boutons « Voir la photo » et « Au fil des souvenirs ».
 - « Reprendre » : le chapitre du livre, le livre en images, le film et l'enregistrement laissés en cours. Cela reste sur l'appareil (`localStorage`, clés `memoires-lecture-livre`, `memoires-reprise`), rien n'est envoyé, et rien ne démarre seul au retour. Un bouton efface ces reprises. Une vidéo muette lancée par le fil n'est pas retenue.
 - Puis une rangée par rubrique, et les tuiles de tout le site.
+- **Photo d'un enregistrement ou d'une partie du livre** : celle choisie dans `prive/illustrations.js` (dépôt privé, `window.ILLUSTRATIONS`, « audio-012 » ou « partie-3 » → numéro de photo), sinon la première photo rattachée au chapitre, sinon le pictogramme. Jamais une photo au hasard : elle doit montrer les personnes, le lieu ou l'époque dont parle Mamili, et rester la même d'une visite à l'autre (demande de Samuel du 23/12/2026). Pour corriger, changer le numéro, ou retirer la ligne pour revenir au chapitre ou au pictogramme. Les enregistrements illustrés passent en premier dans la rangée.
 
 ## Noms des personnes
 
