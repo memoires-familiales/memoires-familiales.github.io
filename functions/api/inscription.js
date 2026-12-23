@@ -62,11 +62,10 @@ export async function onRequest({ request, env }) {
 
   const d = {
     prenom: texte(c.prenom, 80), nom: texte(c.nom, 80), email: texte(c.email, 200).toLowerCase(),
-    lien: texte(c.lien, 300), message: texte(c.message, 2000), engagement: c.engagement === true
+    message: texte(c.message, 2000), engagement: c.engagement === true
   };
   if (!d.prenom || !d.nom) return erreur(400, "nom", "Indiquez votre prénom et votre nom.", entetes);
   if (!adresseValide(d.email)) return erreur(400, "email", "L’adresse électronique semble incomplète.", entetes);
-  if (!d.lien) return erreur(400, "lien", "Précisez votre lien avec la famille.", entetes);
   if (!d.engagement) return erreur(400, "engagement", "L’engagement de confidentialité est nécessaire.", entetes);
 
   const ip = request.headers.get("CF-Connecting-IP") || "";
@@ -94,9 +93,11 @@ export async function onRequest({ request, env }) {
   // pour ne rien révéler sur les adresses connues.
   if (compte.meme) return reponse({ ok: true }, 200, entetes);
 
+  // « Lien avec la famille » n'est plus demandé depuis la V2 (23/12/2026) : la colonne reste, vide pour les
+  // nouvelles demandes, et les réponses déjà données sont gardées.
   const r = await db.prepare(`INSERT INTO demandes_acces (cree_le, prenom, nom, email, lien, message, engagement, statut, empreinte)
     VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, 'en attente', ?7)`)
-    .bind(maintenantISO(), d.prenom, d.nom, d.email, d.lien, d.message, empr).run();
+    .bind(maintenantISO(), d.prenom, d.nom, d.email, "", d.message, empr).run();
   await journal(db, { email: d.email, demande: r.meta?.last_row_id ?? null, action: "demande reçue", par: "formulaire public" }).run();
   return reponse({ ok: true }, 200, entetes);
 }

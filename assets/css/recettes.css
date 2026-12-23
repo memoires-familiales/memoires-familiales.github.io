@@ -1,75 +1,38 @@
-.recettes .tete { max-width: 50rem; }
-.recettes .tete h1 { font-size: clamp(2.45rem, 5vw, 4.2rem); line-height: 1.06; }
 .recettes .resume { max-width: 38rem; }
-
-.filtres-recettes {
-  display: grid; grid-template-columns: 1.2fr 1fr 0.8fr 1.1fr; gap: 0.95rem;
-  padding: 1rem 1.15rem; border-block: 1px solid var(--filet); background: var(--carton);
-}
-.filtres-recettes label {
-  display: grid; min-width: 0; gap: 0.35rem;
-  font: 600 0.9375rem/1.5 var(--sans);
-}
-.filtres-recettes input, .filtres-recettes select {
-  width: 100%; min-width: 0; padding: 0.55rem 0.7rem;
-  border: 1px solid var(--cafe-fonce); border-radius: 3px;
-  background: var(--carton); color: var(--encre); font: 1rem var(--sans);
-}
-.recettes__compte, .recette__meta {
-  margin: 0.7rem 0; font: 0.9375rem/1.45 var(--sans); color: var(--cafe-fonce);
-}
+.recettes__de-qui { margin-top: 0.8rem; font-family: var(--sans); }
+.recettes__de-qui summary { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--cafe-fonce); font-weight: 600; cursor: pointer; }
+.recettes__compte, .recette__meta { margin: 0.7rem 0; font: 1rem/1.45 var(--sans); color: var(--encre-douce); }
 .categorie-recettes { margin-block: 1.65rem; }
-.categorie-recettes h2 {
-  margin: 0 0 0.7rem; padding-bottom: 0.45rem; border-bottom: 1px solid var(--filet);
-  font-size: clamp(1.45rem, 3.2vw, 2rem); font-weight: 400; line-height: 1.2;
-}
-.grille-recettes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.7rem; align-items: start; }
-.recette { border: 1px solid var(--filet); border-radius: 5px; background: var(--carton); overflow-wrap: anywhere; }
-.recette summary {
-  display: flex; align-items: center; gap: 0.8rem; padding: 0.85rem;
-  cursor: pointer; list-style: none;
-}
-.recette summary::-webkit-details-marker { display: none; }
-.recette summary::after {
-  content: "+"; margin-inline-start: auto; padding-inline: 0.25rem;
-  font: 1.4rem/1 var(--sans); color: var(--cafe-fonce);
-}
-.recette[open] summary::after { content: "−"; }
-.recette summary:hover { background: var(--papier); }
-.recette__image { width: 5.25rem; height: 4.5rem; object-fit: cover; border-radius: 3px; }
-.recette__titre { display: block; font-size: 1.25rem; line-height: 1.2; }
-.recette__meta { display: block; margin: 0.35rem 0 0; }
-.recette__personnes { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.4rem; }
-.recette__personne {
-  padding: 0.2rem 0.55rem;
-  border-radius: 0.5rem;
-  background: var(--papier);
-  color: var(--encre);
-  font: 0.9375rem/1.35 var(--sans);
-}
-.recette__contenu { padding: 0.85rem 1rem 1rem; border-top: 1px solid var(--filet); }
-.recette__contenu h3 { margin: 0.65rem 0 0.25rem; font-size: 1.1rem; }
-.recette__contenu ul, .recette__contenu ol { margin: 0; padding-inline-start: 1.4rem; }
-.recette__contenu li + li { margin-top: 0.35rem; }
-.recette__contenu p { margin: 0.65rem 0 0; }
-.recette__origine { color: var(--cafe-fonce); font: 0.9375rem/1.55 var(--sans); }
+.categorie-recettes h2 { margin: 0 0 0.7rem; font: 600 1.3rem/1.3 var(--sans); }
+.grille-recettes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr)); gap: 0.8rem; }
+.recette { display: flex; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); overflow: hidden; }
+.recette:hover { border-color: var(--cafe-fonce); }
+.recette__bouton { display: flex; flex: 1; align-items: center; gap: 0.9rem; min-width: 0; min-height: 4.8rem; padding: 0.8rem 1rem; border: 0; background: none; color: var(--encre); font: 1rem/1.35 var(--sans); text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.recette__bouton > span { display: grid; gap: 0.2rem; min-width: 0; }
+.recette__image { flex: none; width: 6rem; height: 5rem; object-fit: cover; border-radius: 0.5rem; }
+.recette__titre { font-size: 1.15rem; line-height: 1.25; }
+.recette__personnes { color: var(--encre-douce); }
+.recette .recette__meta { margin: 0; color: var(--cafe-fonce); }
 
-@media (max-width: 55rem) {
-  .filtres-recettes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 40rem) {
-  .grille-recettes, .filtres-recettes { grid-template-columns: 1fr; }
-}
-
-/* Refonte, lot 4 : tablette (barre du bas) */
-@media (max-width: 74.99rem) {
-  .filtres-recettes { padding: 1rem; border-radius: 0.8rem; border: 1px solid var(--filet); }
-  .filtres-recettes label { font-size: 1.0625rem; }
-  .filtres-recettes input, .filtres-recettes select { min-height: 3.25rem; padding: 0.5rem 0.9rem; border-width: 1.5px; border-radius: 0.7rem; font-size: 1.125rem; }
-  .recettes__compte, .recette__meta { font-size: 1.0625rem; }
-  .recette summary { min-height: 4.5rem; padding: 1rem; }
-  .recette__titre { font-size: 1.35rem; }
-  .recette__personne { font-size: 1.0625rem; }
-  .recette__contenu { font-size: 1.125rem; }
-  .recette__origine { font-size: 1.0625rem; }
-}
+/* La recette ouverte (cadre « fiche » de phototheque.css) */
+.recette__fiche { max-width: 60rem; margin: 0 auto; padding: 1.2rem var(--marge) 3rem; font: 1.125rem/1.55 var(--sans); }
+.recette__fiche h2 { margin: 0; font: 400 clamp(1.7rem, 4vw, 2.4rem)/1.15 var(--serif); }
+.recette__fiche h3 { margin: 1.4rem 0 0.5rem; font: 600 1.2rem/1.3 var(--sans); }
+.recette__categorie { margin: 0 0 0.2rem; color: var(--cafe-fonce); font-weight: 600; }
+.recette__photo { display: block; width: 100%; max-height: 50vh; margin-bottom: 1.2rem; object-fit: contain; border-radius: 0.7rem; background: var(--creux); }
+.recette__origine { color: var(--encre-douce); }
+.recette__colonnes { display: grid; gap: 0 2.5rem; }
+@media (min-width: 46rem) { .recette__colonnes { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); } }
+.recette__colonnes > :only-child { grid-column: 1 / -1; }
+.recette__liste ul, .recette__liste ol { margin: 0; padding: 0; list-style: none; counter-reset: etape; }
+.recette__liste li { border-bottom: 1px solid var(--filet); }
+.recette__liste label { display: flex; align-items: flex-start; gap: 0.8rem; min-height: 3rem; padding: 0.65rem 0; cursor: pointer; }
+.recette__liste input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; accent-color: var(--cafe-fonce); }
+.recette__liste ol span::before { counter-increment: etape; content: counter(etape) ". "; color: var(--cafe-fonce); font-weight: 600; }
+.recette__liste input:checked + span { color: var(--encre-douce); text-decoration: line-through; text-decoration-thickness: 1px; }
+.recette__scan img { display: block; max-width: 100%; max-height: 80vh; border-radius: 0.5rem; }
+.fiche-recette .fiche__barre button[aria-pressed="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
+.fiche-recette--cuisine .recette__fiche { font-size: 1.45rem; }
+.fiche-recette--cuisine :is(.recette__photo, .recette__scan, .recette__origine) { display: none; }
+.fiche-recette--cuisine .recette__liste input { width: 2rem; height: 2rem; }
+@media (max-width: 46rem) { .fiche-recette .fiche__position, .fiche-recette .fiche__fermer { white-space: nowrap; } }

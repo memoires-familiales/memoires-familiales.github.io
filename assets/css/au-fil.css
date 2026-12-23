@@ -1,74 +1,37 @@
 /* Au fil des souvenirs : fil au hasard (photos, films, recettes, voix, livre, archives) */
 
-.fil .tete { max-width: 40rem; margin: 0 auto; }
-.fil .avis { max-width: 40rem; margin-left: auto; margin-right: auto; }
-
-.fil-outils {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  max-width: 40rem;
-  margin: 0 auto 1.5rem;
-}
-
-.fil-genres { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-
-.fil-genre {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--filet);
-  border-radius: 999px;
-  background: var(--carton);
-  color: var(--encre-douce);
-  font-family: var(--sans);
-  font-size: 0.9375rem;
-  cursor: pointer;
-}
-.fil-genre:hover { border-color: var(--cafe); color: var(--encre); }
-.fil-genre[aria-pressed="true"] { background: var(--cafe-fonce); border-color: var(--cafe-fonce); color: var(--carton); }
-.fil-genre__nombre { font-size: 0.9375rem; opacity: 0.75; }
-.fil-genre { min-height: 2.3rem; }
-.fil-melanger { min-height: 2.3rem; padding: 0.35rem 0.9rem; font-size: 0.9375rem; }
-.fil-carte__titre a { display: inline-block; padding: 0.25rem 0; }
+.fil .fil-tete { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.75rem; max-width: 46rem; margin: 0 auto; padding: 0.4rem 0; }
+.fil .fil-tete h1 { margin: 0; font-size: clamp(1.5rem, 4.5vw, 2.1rem); }
+.fil-melanger { flex: none; min-height: 2.9rem; padding: 0.3rem 1.1rem; }
+.fil .avis { max-width: 46rem; margin-left: auto; margin-right: auto; }
+.fil .fil-genres { max-width: 46rem; margin: 0.4rem auto 1rem; }
+@media (max-width: 46rem) { .fil .fil-genres { margin-inline: calc(-1 * var(--marge)); } }
+.fil-genre__nombre { opacity: 0.75; }
+.choix-type .fil-videos { border-style: dashed; background: none; }
+.choix-type .fil-videos[aria-pressed="true"] { border-color: var(--cafe); background: none; color: var(--encre); }
 
 .fil-cartes {
   display: grid;
   gap: 1.75rem;
-  max-width: 40rem;
+  max-width: 46rem;
   margin: 0 auto;
 }
 
 .fil-carte {
-  overflow: hidden;
   border: 1px solid var(--filet);
-  border-radius: 4px;
+  border-radius: 0.9rem;
   background: var(--carton);
-  box-shadow: 0 1px 3px rgba(69, 55, 42, 0.06);
 }
+.fil-carte > .fil-carte__visuel { overflow: hidden; border-radius: 0.85rem 0.85rem 0 0; }
 
-.fil-carte__genre {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0;
-  padding: 0.6rem 1rem;
-  border-bottom: 1px solid var(--filet);
-  color: var(--cafe-fonce);
-  font-family: var(--sans);
-  font-size: 0.9375rem;
-  letter-spacing: 0.02em;
-}
-.fil-carte__genre .icone { display: inline-flex; color: var(--cafe); }
-.fil-carte__genre .icone svg { width: 1.1rem; height: 1.1rem; }
+.fil-carte__genre { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.15rem; color: var(--cafe-fonce); font: 600 0.9375rem/1.3 var(--sans); }
+.fil-carte__genre .icone { display: inline-flex; }
+.fil-carte__genre .icone svg { width: 1.15rem; height: 1.15rem; }
 
 .fil-carte__visuel {
   display: flex;
   justify-content: center;
-  background: #ece3d2;
+  background: var(--creux);
 }
 .fil-carte__visuel img {
   display: block;
@@ -77,7 +40,7 @@
   max-height: 75vh;
   object-fit: contain;
 }
-.fil-carte__visuel--film { position: relative; background: #1d1813; }
+.fil-carte__visuel--film { position: relative; background: #0b0d0c; }
 /* Film lancé tout seul, son coupé : grand bouton bien visible (iPad de Mamie Jo, téléphone) */
 .fil-son {
   position: absolute;
@@ -95,14 +58,13 @@
 }
 .fil-son:hover, .fil-son:focus-visible { background: rgba(29, 24, 19, 0.95); }
 .fil-son[hidden] { display: none; }
-.fil-carte__visuel--film video { display: block; width: 100%; max-height: 75vh; background: #1d1813; }
+.fil-carte__visuel--film video { display: block; width: 100%; max-height: 75vh; background: #0b0d0c; }
 
 .fil-carte__corps { padding: 0.9rem 1rem 1rem; }
 .fil-carte__corps > * { margin: 0; }
 .fil-carte__corps > * + * { margin-top: 0.5rem; }
 
-.fil-carte__surtitre { color: var(--encre-douce); font-family: var(--sans); font-size: 0.9375rem; }
-.fil-carte__titre { font-size: 1.3rem; font-weight: normal; line-height: 1.25; }
+.fil-carte__titre { margin: 0; font: 600 1.25rem/1.3 var(--sans); }
 .fil-carte__titre a { color: var(--encre); text-decoration: none; }
 .fil-carte__titre a:hover { text-decoration: underline; }
 .fil-carte__infos { color: var(--encre-douce); font-family: var(--sans); font-size: 0.9375rem; }
@@ -143,24 +105,30 @@
 }
 .fil-fin p { margin: 0 0 0.8rem; font-style: italic; }
 
+/* Ce qui manque, à compléter sur place */
+.fil-carte__completer { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.fil-carte__participation > :empty { display: none; }
+.fil-carte__participation > * + * { margin-top: 0.6rem; }
+.fil-carte__propositions .propositions { margin-bottom: 0.4rem; }
+.fil-carte__merci { padding: 0.7rem 0.9rem; border-radius: 0.7rem; background: var(--fond-valide); color: var(--valide); font-family: var(--sans); }
+.express { display: grid; flex: 1 1 100%; gap: 0.7rem; min-width: 0; padding: 0.9rem 1rem; border: 1px solid var(--cafe); border-radius: 0.8rem; background: var(--creux); font-family: var(--sans); }
+.express > * { min-width: 0; margin: 0; }
+.express__titre { font-weight: 600; }
+.express input[type="text"], .express textarea { width: 100%; min-height: 3.1rem; padding: 0.6rem 0.85rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--carton); color: var(--encre); font: 1.0625rem/1.35 var(--sans); }
+.express summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--cafe-fonce); cursor: pointer; }
+.express details > input + textarea { margin-top: 0.6rem; }
+
 @media (max-width: 40rem) {
   .fil-cartes { gap: 1.25rem; }
-  .fil-carte { border-radius: 0; border-left: 0; border-right: 0; margin: 0 -1.25rem; }
-  .fil-outils { align-items: flex-start; }
+  .fil-carte { border-radius: 0; border-left: 0; border-right: 0; margin: 0 calc(-1 * var(--marge)); }
+  .fil-carte > .fil-carte__visuel { border-radius: 0; }
 }
 
-/* Refonte, lot 4 : tablette (barre du bas) */
+/* Tablette et téléphone (barre du bas) */
 @media (max-width: 74.99rem) {
-  .fil .tete { max-width: 46rem; }
-  .fil-cartes, .fil-outils { max-width: 46rem; }
-  .fil-genres { gap: 0.6rem; }
-  .fil-genre { min-height: 2.9rem; padding: 0.3rem 1rem; border-width: 1.5px; font-size: 1.0625rem; }
-  .fil-genre__nombre { font-size: 1rem; }
-  .fil-carte__titre a { display: inline-block; padding: 0.3rem 0; }
-  .fil-melanger { min-height: 2.9rem; padding: 0.3rem 1.1rem; font-size: 1.0625rem; }
   .fil-carte__genre { font-size: 1rem; }
-  .fil-carte__surtitre, .fil-carte__infos, .fil-carte__mention { font-size: 1.0625rem; }
-  .fil-carte__titre { font-size: 1.45rem; }
+  .fil-carte__infos, .fil-carte__mention { font-size: 1.0625rem; }
+  .fil-carte__titre { font-size: 1.35rem; }
   .fil-carte__personnes, .fil-carte__texte { font-size: 1.125rem; }
   .fil-carte__citation { font-size: 1.2rem; }
   .fil-carte__liens { font-size: 1.0625rem; gap: 0.2rem 1.4rem; }

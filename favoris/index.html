@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Mes favoris — Mémoires familiales</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+</head>
+<body data-racine="../" data-page="favoris">
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page">
+  <div class="tete">
+    <h1>Mes favoris</h1>
+    <p class="resume">Dans l’espace famille, chacun peut garder ses photos, ses films, ses enregistrements et ses pages préférés, et les retrouver sur tous ses appareils.</p>
+  </div>
+  <p><a class="bouton" href="https://espace-famille.pages.dev/favoris/">Se connecter à l’espace famille</a></p>
+  <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+</main>
+
+<template data-rubrique-famille>
+<main class="page favoris">
+  <div class="tete">
+    <h1>Mes favoris</h1>
+    <p class="resume">Touchez le cœur « Favoris » d’une photo, d’un film ou d’un enregistrement pour le retrouver ici, sur tous vos appareils. Vous seul et Samuel voyez vos favoris.</p>
+  </div>
+  <p><button type="button" class="bouton bouton--discret" id="favoris-voir-membres" hidden>Voir les favoris des membres</button></p>
+  <div class="choix-type" id="favoris-membres" role="group" aria-label="Favoris de" hidden></div>
+  <div class="choix-type" id="favoris-genres" role="group" aria-label="Que montrer ?"></div>
+  <p class="discret" id="favoris-etat" role="status">Chargement…</p>
+  <ul class="grille-cartes" id="favoris-liste" role="list"></ul>
+</main>
+<script data-src="../prive/identites.js"></script>
+<script data-src="../assets/js/identites.js"></script>
+<script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
+<script data-src="../assets/js/page-favoris.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+<script src="../assets/js/site.js"></script>
+</body>
+</html>

@@ -34,7 +34,7 @@
 .champ select { font-family: var(--sans); font-size: 0.9375rem; }
 
 .recherche input:focus,
-.champ select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35); }
+.champ select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
 
 /* La frise des décennies : chaque barre dit combien de photos elle contient. */
 
@@ -160,7 +160,7 @@
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  background: #efe6d5;
+  background: var(--creux);
   border-radius: 2px;
 }
 
@@ -172,7 +172,7 @@
   max-height: calc(100% - 2 * var(--marge-tirage));
   width: auto;
   height: auto;
-  border: 3px solid #fbf7ee;
+  border-radius: 3px;
   box-shadow: 0 1px 2px rgba(69, 55, 42, 0.28), 0 3px 8px rgba(69, 55, 42, 0.12);
   transition: transform 0.2s ease;
 }
@@ -275,14 +275,14 @@
   place-items: center;
   margin: 0;
   padding: 1.5rem;
-  background: #efe6d5;
+  background: var(--creux);
   min-height: 18rem;
 }
 
 .fiche__image img {
   max-height: calc(100vh - 9rem);
   width: auto;
-  border: 5px solid #fbf7ee;
+  border-radius: 3px;
   box-shadow: 0 2px 4px rgba(69, 55, 42, 0.3), 0 8px 24px rgba(69, 55, 42, 0.18);
 }
 
@@ -447,7 +447,7 @@
 .correction textarea { resize: vertical; margin-top: 0.4rem; }
 .correction input:focus,
 .correction textarea:focus,
-.correction select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35); }
+.correction select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
 .correction input:disabled { opacity: 0.5; }
 
 /* Champ avec suggestions : les noms s'écrivent comme dans la photothèque */
@@ -515,7 +515,7 @@
 .correction__envoi { display: grid; gap: 0.35rem; padding-top: 0.9rem; border-top: 1px solid var(--filet); }
 .correction__envoi label { margin-top: 0.35rem; }
 .correction__boutons { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 0.8rem; }
-.correction__erreur { margin: 0.5rem 0 0; color: #8a2f1d; font-family: var(--sans); font-size: 0.9375rem; }
+.correction__erreur { margin: 0.5rem 0 0; color: var(--alerte); font-family: var(--sans); font-size: 0.9375rem; }
 .correction__copie { display: grid; gap: 0.45rem; margin-top: 1.2rem; text-align: left; }
 .correction__classique { display: inline; margin: 0; }
 .correction__copie summary { cursor: pointer; margin-top: 0.3rem; }
@@ -578,7 +578,7 @@
 /* ---------- Albums : par personne, par lieu, par année, photos à préciser (refonte, lot 2) ---------- */
 
 .albums { margin: 0 0 1.8rem; }
-.albums__tris { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; margin: 0 0 1rem; border-radius: 0.7rem; background: #eadfcb; }
+.albums__tris { display: inline-grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 4px; margin: 0 0 1rem; border-radius: 0.7rem; background: var(--selection); }
 .albums__tris button { min-height: 2.5rem; padding: 0 1rem; border: 0; border-radius: 0.5rem; background: none; color: var(--encre-douce); font: 600 1rem/1.15 var(--sans); cursor: pointer; }
 .albums__tris button:hover { color: var(--encre); }
 .albums__tris button[aria-pressed="true"] { background: var(--carton); color: var(--encre); box-shadow: 0 1px 2px rgba(60, 40, 20, 0.2); }
@@ -600,13 +600,13 @@
   text-align: left;
   cursor: pointer;
 }
-.album img, .album__sans-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; background: #efe6d5; }
+.album img, .album__sans-image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: 50% 30%; background: var(--creux); }
 .album strong { display: block; padding: 0.55rem 0.75rem 0; font-size: 1.1rem; font-weight: normal; line-height: 1.2; overflow-wrap: anywhere; }
 .album small { display: block; padding: 0.15rem 0.75rem 0.65rem; font: 0.95rem/1.3 var(--sans); color: var(--encre-douce); }
 .album small b { display: block; font-weight: normal; color: var(--cafe-fonce); }
 .album:hover { border-color: var(--cafe); }
 .album:hover strong { text-decoration: underline; text-underline-offset: 0.2em; }
-.album[aria-pressed="true"] { border: 2px solid var(--cafe-fonce); box-shadow: 0 0 0 3px rgba(122, 90, 60, 0.18); }
+.album[aria-pressed="true"] { border: 2px solid var(--cafe-fonce); box-shadow: 0 0 0 3px var(--halo); }
 .albums__suite { margin: 0.9rem 0 0; }
 .photos-tete { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.2rem; margin: 0 0 0.6rem; scroll-margin-top: 8rem; }
 .photos-titre { margin: 0; font-size: 1.6rem; font-weight: normal; scroll-margin-top: 8rem; }
@@ -684,3 +684,105 @@
   .album strong { font-size: 1.25rem; }
   .grille { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ==================== V2 « Cinéma patrimonial » (décembre 2026) ==================== */
+
+/* Onglets : des pastilles, l'onglet ouvert plein */
+.albums__tris { display: flex; flex-wrap: wrap; gap: 0.55rem; padding: 0; border-radius: 0; background: none; }
+.albums__tris button { min-height: 2.75rem; padding: 0.3rem 1.05rem; border: 1.5px solid var(--cafe); border-radius: 999px; color: var(--encre); }
+.albums__tris button:hover { border-color: var(--cafe-fonce); }
+.albums__tris button[aria-pressed="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); box-shadow: none; }
+
+/* Albums : une rangée qui défile ; « Voir les autres » l'ouvre en grille */
+.albums__liste { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 4.7 * 1rem) / 5.7); gap: 1rem; margin: 0 calc(-1 * var(--marge)); padding: 0.3rem var(--marge) 0.5rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 var(--marge); scrollbar-width: thin; scrollbar-color: var(--filet) transparent; }
+.albums__liste > li { scroll-snap-align: start; }
+.albums__liste--tout { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr)); overflow: visible; }
+.album { border-width: 1px; }
+.album img, .album__sans-image { aspect-ratio: 16 / 10; object-position: 50% 25%; background: var(--creux); }
+.album strong { font: 600 1rem/1.3 var(--sans); }
+.album[aria-pressed="true"] { border: 1px solid var(--cafe-fonce); box-shadow: 0 0 0 2px var(--cafe-fonce); }
+.photos-titre { font: 650 1.35rem/1.25 var(--sans); }
+
+/* Grille : les photos bord à bord ; la photo entière s'ouvre dans la visionneuse */
+.grille { grid-template-columns: repeat(auto-fill, minmax(min(11rem, 100%), 1fr)); gap: 1.1rem 0.8rem; }
+.tirage { overflow: hidden; border-radius: 0.5rem; background: var(--creux); }
+.tirage img { position: static; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; object-fit: cover; object-position: 50% 28%; border-radius: 0; box-shadow: none; }
+.vignette:hover .tirage img, .vignette:focus-visible .tirage img { transform: scale(1.04); }
+.vignette:focus-visible .tirage { outline: 3px solid var(--cafe-fonce); }
+.legende-v { font-weight: 600; }
+.legende-v .v-lieu { font-weight: 400; }
+.legende-v .v-incertaine { font-style: normal; font-weight: 400; }
+
+/* Visionneuse : toute la fenêtre, la photo entière d'abord, ses informations dessous */
+.fiche { width: 100vw; max-width: 100vw; height: 100vh; height: 100dvh; max-height: 100vh; max-height: 100dvh; border: 0; border-radius: 0; }
+.fiche__barre { background: var(--nav); padding-left: max(1rem, env(safe-area-inset-left)); }
+.fiche__nav button { border-color: var(--cafe); border-radius: 0.55rem; min-height: 2.75rem; }
+.fiche__nav .fiche__diaporama { font-size: 1rem; font-weight: 600; }
+.fiche__nav .fiche__diaporama[aria-pressed="true"] { background: var(--cafe-fonce); color: var(--sur-accent); }
+.fiche__corps { display: block; }
+.fiche__image { min-height: 12rem; padding: 1rem; background: #0b0d0c; }
+html[data-theme="clair"] .fiche__image { background: var(--creux); }
+.fiche__image img { max-width: 100%; max-height: 72vh; max-height: 72dvh; border-radius: 0.3rem; box-shadow: none; }
+.fiche__texte { max-width: 62rem; margin: 0 auto; padding: 1.3rem 1.25rem calc(2.5rem + env(safe-area-inset-bottom)); }
+.fiche__texte h2 { font: 400 1.75rem/1.2 var(--serif); }
+.fiche__texte h2::first-letter { text-transform: uppercase; }
+.fiche__lieu { font-style: normal; }
+.fiche__texte > dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); gap: 0 2.5rem; margin-top: 0.6rem; }
+.fiche__texte > dl > dt { grid-column: 1 / -1; }
+.fiche__texte > dl > dd { grid-column: 1 / -1; }
+.fiche--diaporama .fiche__texte { display: none; }
+.fiche--diaporama .fiche__image { height: 100%; padding: 0.5rem; }
+.fiche--diaporama .fiche__image img { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); animation: apparaitre 0.6s ease; }
+@keyframes apparaitre { from { opacity: 0; } }
+
+/* Correction : « Certain / Probable / À vérifier » en trois boutons */
+.certitude { min-width: 0; margin: 0.3rem 0 0.4rem; padding: 0; border: 0; }
+.certitude legend { padding: 0 0 0.4rem; }
+.certitude__choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.certitude__choix label { position: relative; display: flex; margin: 0; }
+.certitude__choix input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.certitude__choix span { flex: 1; display: grid; place-items: center; min-height: 3rem; padding: 0.3rem 0.4rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--carton); font: 600 1rem/1.2 var(--sans); text-align: center; cursor: pointer; }
+.certitude__choix input:checked + span { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
+.certitude__choix input:focus-visible + span { outline: 3px solid var(--cafe-fonce); outline-offset: 3px; }
+.certitude__note { margin: 0.5rem 0 0; color: var(--encre-douce); font-size: 1rem; }
+.proposition__privee { border-color: var(--stylo); color: var(--stylo); }
+.correction, .correction input[type="text"], .correction textarea, .correction select, .suggestions, .proposition, .correction__barre .fiche__fermer { border-radius: 0.6rem; }
+.correction__barre h2 { font: 400 1.4rem/1.2 var(--serif); }
+
+@media (max-width: 74.99rem) {
+  .albums__tris { display: flex; width: auto; padding: 0; border-radius: 0; }
+  .albums__tris button { min-height: 3.1rem; padding: 0.3rem 1.1rem; border-radius: 999px; font-size: 1.0625rem; }
+  .albums__liste { grid-template-columns: none; grid-auto-columns: calc((100% - 2.3 * 1rem) / 3.3); gap: 1rem; }
+  .albums__liste--tout { grid-auto-columns: auto; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .album strong { padding: 0.6rem 0.8rem 0; font-size: 1.0625rem; }
+  .album small { padding: 0.15rem 0.8rem 0.7rem; font-size: 1.0625rem; }
+  .album { border-width: 1px; }
+  .photos-titre { font-size: 1.4rem; }
+  .grille { gap: 1.2rem 0.9rem; }
+  .legende-v { font-size: 1.0625rem; }
+  .legende-v .v-lieu { font-size: 1.0625rem; }
+  .fiche__nav .fiche__diaporama { padding: 0 1rem; font-size: 1.0625rem; }
+}
+@media (max-width: 40rem) {
+  .albums__tris { flex-wrap: nowrap; margin: 0 calc(-1 * var(--marge)) 0.8rem; padding: 0.2rem var(--marge); overflow-x: auto; scrollbar-width: none; }
+  .albums__tris button { flex: none; white-space: nowrap; }
+  .albums__liste { grid-auto-columns: calc((100% - 0.85 * 0.8rem) / 1.85); gap: 0.8rem; }
+  .albums__liste--tout { grid-auto-columns: auto; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .album strong { font-size: 1.0625rem; }
+  .fiche__image { padding: 0.4rem; }
+  .fiche__image img { max-height: 60vh; max-height: 60dvh; }
+  .fiche__position { font-size: 0.95rem; }
+  .fiche__barre { gap: 0.4rem; padding: 0.4rem 0.5rem 0.4rem 0.8rem; }
+  .fiche__nav { gap: 0.35rem; }
+  .fiche__nav button { min-width: 2.9rem; height: 2.9rem; }
+  .fiche__nav .fiche__fermer, .fiche__nav .fiche__diaporama { padding: 0 0.7rem; font-size: 1rem; }
+}
+
+/* Choix en boutons (radios) dans les formulaires de proposition */
+.choix-radios { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
+.choix-radios legend { padding: 0 0 0.4rem; }
+.choix-radios label { position: relative; display: inline-flex; margin: 0; }
+.choix-radios input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.choix-radios span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; border: 1.5px solid var(--cafe); border-radius: 999px; background: var(--carton); font: 1rem/1.2 var(--sans); cursor: pointer; }
+.choix-radios input:checked + span { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); font-weight: 600; }
+.choix-radios input:focus-visible + span { outline: 3px solid var(--cafe-fonce); outline-offset: 3px; }

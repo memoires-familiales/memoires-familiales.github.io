@@ -42,7 +42,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from catalogue_voix import separer_provenance
+from catalogue_voix import separer_provenance, separer_transcriptions, texte_transcriptions
 
 RACINE = Path(__file__).resolve().parent.parent
 DEPOT_PUBLIC = "memoires-familiales.github.io"
@@ -69,6 +69,7 @@ INDEX_VOIX = "prive/voix.js"
 # « D'où vient cet extrait » : jamais dans prive/voix.js, remis au seul administrateur
 # (functions/_middleware.js, route ajoutée à _routes.json).
 PROVENANCE_VOIX = "prive/voix-provenance.js"
+TRANSCRIPTIONS_VOIX = "prive/voix-transcriptions.js"   # même protection (V2, 23/12/2026)
 # rubrique : (fichier de prive/, dossier de médias, jeu vide quand la rubrique n'est pas publiée)
 RUBRIQUES = {
     "voix": ("voix.js", "audio", 'window.VOIX = {"modele":2,"mode":"prive","extraits":[],"exclusions":[]};'),
@@ -232,6 +233,22 @@ def separer_provenance_voix(prive, sortie, a_copier, a_ecrire):
                                  + json.dumps(provenance, ensure_ascii=False, separators=(",", ":")) + ";")
 
 
+def separer_transcriptions_voix(prive, sortie, a_copier, a_ecrire):
+    """Sort les transcriptions de prive/voix.js vers prive/voix-transcriptions.js (administrateur)."""
+    if INDEX_VOIX not in a_ecrire:
+        return
+    entete, donnees = lire_variable_js(a_ecrire[INDEX_VOIX], "VOIX")
+    public, transcriptions = separer_transcriptions(donnees)
+    for source in (prive / Path(TRANSCRIPTIONS_VOIX).name, sortie / TRANSCRIPTIONS_VOIX):
+        if source.is_file():
+            transcriptions = {**lire_variable_js(source.read_text(encoding="utf-8"), "VOIX_TRANSCRIPTIONS")[1], **transcriptions}
+            break
+    gardes = {e["id"] for e in public["extraits"]}
+    a_copier.pop(TRANSCRIPTIONS_VOIX, None)
+    a_ecrire[INDEX_VOIX] = entete + "window.VOIX = " + json.dumps(public, ensure_ascii=False, separators=(",", ":")) + ";"
+    a_ecrire[TRANSCRIPTIONS_VOIX] = texte_transcriptions({k: v for k, v in transcriptions.items() if k in gardes}).rstrip()
+
+
 def ecrire_site(sortie, a_copier, vides, code_seulement):
     """Remet le dossier de sortie à l'image du site, puis écrit les fichiers propres à l'espace famille.
     Renvoie la liste des fichiers trop gros pour Cloudflare Pages."""
@@ -265,11 +282,12 @@ def ecrire_site(sortie, a_copier, vides, code_seulement):
     for nom, contenu in ((".gitignore", ".DS_Store\n"), ("LISEZ-MOI.md", LISEZ_MOI)):
         if not (sortie / nom).exists():
             (sortie / nom).write_text(contenu, encoding="utf-8")
-    # Seules l’API, l’administration, la provenance de la voix et les films rangés dans R2
+    # Seules l’API, l’administration, la provenance et les transcriptions de la voix, et les films rangés dans R2
     # (/prive/videos/*, et /tele/* pour la lecture sur la télévision) passent par Pages Functions.
     if any(r.startswith("functions/") for r in a_copier):
         (sortie / "_routes.json").write_text(json.dumps({
-            "version": 1, "include": ["/api/*", "/administration", "/administration/*", "/" + PROVENANCE_VOIX, "/prive/videos/*", "/tele/*"],
+            "version": 1, "include": ["/api/*", "/administration", "/administration/*", "/" + PROVENANCE_VOIX, "/" + TRANSCRIPTIONS_VOIX,
+                        "/prive/videos/*", "/tele/*"],
             "exclude": []
         }, separators=(",", ":")) + "\n", encoding="utf-8")
     return trop_gros
@@ -439,6 +457,7 @@ def main():
     if not args.sans_donnees:
         appliquer_retraits_voix(args.prive, sortie, a_copier, retraits)
         separer_provenance_voix(args.prive, sortie, a_copier, retraits)
+        separer_transcriptions_voix(args.prive, sortie, a_copier, retraits)
     elif (sortie / RETRAITS_VOIX).is_file():
         sys.exit("Le dossier de sortie contient déjà des retraits audio. Utilisez un dossier vide pour --sans-donnees.")
 

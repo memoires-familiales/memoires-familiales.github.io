@@ -2,6 +2,8 @@
 
 Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maquettes iPad et ordinateur - espace famille » (Drive, dossier « 01 - Suivi et passation »). Elle est développée sur la branche `refonte` et montrée sur l'aperçu privé `apercu.espace-famille.pages.dev` (branche `apercu` du dépôt privé) avant d'être publiée.
 
+**V2 « Cinéma patrimonial » (décembre 2026)** : grandes images, rangées à faire défiler, thème sombre ou clair, sur les mêmes données et les mêmes adresses. Les règles ci-dessous tiennent compte de la V2 ; ce qui a changé est daté.
+
 ## Pour qui
 
 - **Tablette et téléphone** (moins de 75 rem, soit 1 200 px) : d'abord Mamie Jo, sur un iPad 10,2 pouces (810 × 1 080 points). Grands boutons, peu de choix à la fois, rien de caché derrière un menu.
@@ -10,14 +12,22 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 ## Règles
 
 - Sur tablette, rien d'écrit sous 17 px (1,0625 rem) dans les pages refaites ; tout ce qui se touche fait au moins 48 points de haut (44 au minimum). Sur ordinateur, textes de 15 à 20 px et boutons de 40 px.
+- Des boutons plutôt que des listes déroulantes quand les choix sont peu nombreux (V2). Une liste reste quand il y en a beaucoup (chapitres, personnes).
 - Texte du livre aligné à gauche sur tablette (lot 3).
 - L'avertissement « réservé à la famille » n'apparaît plus qu'en bas de l'accueil de l'espace famille (`SITE.avis` le masque ailleurs pour les données privées). Les avis d'exemples fictifs et de données locales restent.
+
+## Thèmes sombre et clair (V2, `assets/js/theme.js`, `assets/css/site.css`)
+
+- `html[data-theme]` vaut `sombre` (par défaut) ou `clair` ; toutes les couleurs viennent des variables de `site.css`. `theme.js` est chargé dans l'en-tête de chaque page avant les styles, pour qu'elle ne s'affiche jamais un instant dans l'autre thème.
+- Le bouton soleil / lune du bandeau montre le thème où il mène. Le même choix est écrit en toutes lettres dans « Tout le site » (tablette et téléphone). Il est gardé sur l'appareil (`localStorage`, clé `memoires-theme`) et ne recharge pas la page.
+- Contrastes contrôlés dans les deux thèmes : au moins 4,5 pour le texte courant, 3 pour les grands titres. La liseuse a son propre fond, indépendant du thème (voir plus bas).
+- Les pages d'administration ont le même bandeau et les mêmes thèmes (gabarit `functions/_lib/page-admin.js`).
 
 ## Navigation (`assets/js/site.js`, `assets/css/site.css`)
 
 - La liste `RUBRIQUES` donne l'ordre du menu. `barre: true` : entrée de la barre du bas ; `court` : intitulé sur téléphone ; `fil: true` : seulement là où les données sont lisibles (pas sur le site public).
-- **Ordinateur** : ligne du haut (nom du site, recherche, A− / A+, Participer, Mes propositions, Se déconnecter ou Espace famille, Administration pour le responsable), puis le menu complet : Accueil, Photos de famille, Au fil des souvenirs, Films de famille, Le livre, La voix de Mamili, Recettes, L'arbre, Archives.
-- **Tablette et téléphone** : en haut, le nom, A− / A+ et « Chercher » (vers la page de recherche) ; en bas, une barre fixe : Accueil, Photos de famille, Au fil des souvenirs (au milieu, pastille de couleur), Films de famille, Tout le site. « Tout le site » ouvre un panneau plein écran avec toutes les rubriques, la recherche, Participer, Mes propositions et la sortie (Échap ou « Fermer » le referme).
+- **Ordinateur** : ligne du haut (nom du site, recherche, soleil / lune, A− / A+, Favoris, Participer, Mes propositions, Se déconnecter ou Espace famille, Administration pour le responsable), puis le menu complet : Accueil, Photos de famille, Au fil des souvenirs, Films de famille, Le livre, La voix de Mamili, Recettes, L'arbre, Archives.
+- **Tablette et téléphone** : en haut, le nom, soleil / lune, A− / A+ et « Chercher » (vers la page de recherche) ; en bas, une barre fixe : Accueil, Photos de famille, Au fil des souvenirs (au milieu, icône A2 : un cœur entouré d'une photo, d'un film, d'un livre et d'un micro), Films de famille, Tout le site. « Tout le site » ouvre un panneau plein écran avec toutes les rubriques, la recherche, Favoris, Participer, Mes propositions, la sortie et le choix du thème (Échap ou « Fermer » le referme).
 - Le bas des pages est décalé de la hauteur de la barre (`body.avec-barre`).
 - L'icône de l'écran d'accueil de l'iPad est `apple-touch-icon.png`, propre au dépôt privé. Le mode « application plein écran » n'est pas activé : sur iOS, il aurait ses propres cookies, et la connexion Cloudflare Access (code reçu par courriel) y serait pénible. Le site s'ouvre donc dans Safari, qui garde son bouton Retour.
 
@@ -28,9 +38,9 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 ## Accueil de l'espace famille (`index.html`, gabarit `data-rubrique-famille`, `assets/js/accueil.js`, `assets/css/accueil.css`)
 
 - Le site public garde son accueil (connexion, demande d'accès, rubriques).
-- « Au fil des souvenirs » : une photo (favorites et photos datées avec des personnes d'abord), un extrait de la voix de Mamili et un passage du livre, tirés au hasard à chaque visite.
-- Tablette : le premier souvenir en grand, avec « Voir d'autres souvenirs » ; la tuile du livre, élargie, porte « Reprendre au chapitre N » (`localStorage` « memoires-lecture-livre », écrit par la page de lecture) ; puis Photos, La voix, Recettes, Films ; « Aussi dans le site » : Arbre, Archives, Participer, Mes propositions.
-- Ordinateur : les trois souvenirs côte à côte ; sur le côté, « Reprendre la lecture » et « Photos à préciser » (mêmes règles que les filtres de la photothèque : `?id=1`, `?sans-date=1`, `?sans-lieu=1`) ; huit tuiles.
+- En haut (V2) : une photo de famille tirée au hasard à chaque visite (favorites et photos datées avec des personnes d'abord), montrée entière, jamais recadrée, sur un fond flou tiré de la même photo. Boutons « Voir la photo » et « Au fil des souvenirs ».
+- « Reprendre » : le chapitre du livre, le livre en images, le film et l'enregistrement laissés en cours. Cela reste sur l'appareil (`localStorage`, clés `memoires-lecture-livre`, `memoires-reprise`), rien n'est envoyé, et rien ne démarre seul au retour. Un bouton efface ces reprises. Une vidéo muette lancée par le fil n'est pas retenue.
+- Puis une rangée par rubrique, et les tuiles de tout le site.
 
 ## Noms des personnes
 
@@ -57,13 +67,14 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 
 - Tablette et téléphone : une colonne. En haut, « Sommaire » et « Page du livre », puis la liste des chapitres sur toute la largeur. Sous le titre du chapitre, la carte « Écouter Mamili raconter ce chapitre » avec le gros lecteur. Texte à 21 px, aligné à gauche. En bas, deux grands boutons « Chapitre précédent / Chapitre suivant ».
 - Ordinateur (75rem et plus) : à gauche les chapitres de la partie (`#lecture-sommaire`, chapitre ouvert marqué), au milieu le texte (19 px), à droite la voix et les miniatures des photos du chapitre (`#lecture-annexe`). Les deux colonnes restent visibles en descendant. La voix change de place quand on passe d'une largeur à l'autre (`placerVoix`).
+- **Liseuse** (V2, `assets/js/liseuse.js`) : bouton « Affichage » avec le fond (clair, sépia, nuit), la taille, l'interligne et la police ; marque-pages ; avancée dans le chapitre. Tout est gardé sur l'appareil. Changer la taille garde sous les yeux le paragraphe qu'on lisait. Les photos du chapitre viennent après le texte.
 - À l'ouverture d'un chapitre sans position retenue, la page se place sur la barre « Sommaire » (juste sous le bandeau, d'après `scroll-padding-top`).
 - Sommaire du livre (`livre/index.html`) : sur tablette, titres de 20 px, liens « Lire », dates, photos et voix sur des lignes de 44 px, boutons « Lire le livre » et « Reprendre » de 54 px.
 
 ## Autres pages (lot 4)
 
 - Tailles : aucun texte sous 15 px sur ordinateur ; sur tablette, étiquettes et textes secondaires à 17 px, champs et listes de 52 px, boutons de 50 px, pastilles de filtre de 46 px, résumés « Lire la transcription » de 44 px avec leur petit triangle redessiné.
-- Filtres repliés (voix, recettes) : le bloc porte `data-filtres-repliables`, le champ de recherche `data-toujours`. Sur tablette et téléphone, `site.js` ajoute à côté de la recherche un bouton « Filtres » qui déplie les listes et dit combien sont choisies (« Filtres (1) ») ; sur ordinateur, tout reste affiché. Le bouton est posé après l'insertion de la vue famille (`replierFiltres()` en fin de `site.js`).
+- Filtres en boutons (V2 ; voix, recettes, archives, fil) : affichés directement, avec leur nombre, à la place des listes repliées. Seul le choix d'une personne dans les recettes reste une liste, repliée sous « De qui ? ».
 - Très grand texte : le lecteur audio passe le temps sous la barre sur téléphone ; le bandeau d'ordinateur passe à la ligne au lieu de déborder.
 
 ## Lots

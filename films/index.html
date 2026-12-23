@@ -7,6 +7,7 @@
 <meta name="description" content="Les films tournés en famille, numérisés, en courts extraits.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 <link rel="stylesheet" href="../assets/css/rubriques.css">
 <link rel="stylesheet" href="../assets/css/phototheque.css"><!-- fenêtre « Proposer une correction » -->
@@ -31,7 +32,7 @@
 <main class="page films">
   <div class="tete">
     <h1>Les films de famille</h1>
-    <p class="resume">Les films tournés en famille, une fois numérisés, en courts extraits. Chaque film a sa fiche, comme les photos : date, lieu, événement et personnes, que chacun peut compléter ou corriger.</p>
+    <p class="resume">Les films tournés en famille, une fois numérisés, à regarder un par un ou à la suite.</p>
   </div>
 
   <p class="avis" id="avis" hidden></p>
@@ -56,18 +57,32 @@
 
   <div class="photos-tete" id="films-tete" hidden>
     <h2 class="photos-titre" id="films-titre" tabindex="-1">Tous les films</h2>
+    <button type="button" class="bouton" id="films-enchainer" hidden>Regarder à la suite</button>
     <button type="button" class="bouton bouton--discret" id="films-tout" hidden>Voir tous les films</button>
   </div>
   <p class="compte-films" id="films-compte" hidden></p>
 
-  <div id="films"></div>
+  <div id="films" class="grille-cartes"></div>
 </main>
+
+<dialog class="fiche fiche-film" id="fiche-film" aria-labelledby="fiche-film-titre">
+  <div class="fiche__barre">
+    <span class="fiche__position" id="film-position"></span>
+    <div class="fiche__nav">
+      <button type="button" id="film-precedent" aria-label="Film précédent">‹</button>
+      <button type="button" id="film-suivant" aria-label="Film suivant">›</button>
+      <button type="button" id="film-fermer" class="fiche__fermer" aria-label="Fermer le film">Fermer</button>
+    </div>
+  </div>
+  <div class="fiche__corps" id="fiche-film-corps"></div>
+</dialog>
 <script data-src="../data/demo/films.js"></script>
 <script data-src="../prive/films.js"></script>
 <script data-src="../prive/identites.js"></script>
 <script data-src="../assets/js/identites.js"></script>
 <script data-src="../assets/js/correction-photo.js"></script>
 <script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
 <script data-src="../assets/js/films.js"></script>
 </template>
 

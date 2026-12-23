@@ -7,8 +7,10 @@
 <meta name="description" content="Une photo, une recette, un extrait de la voix de Mamili ou du livre, pris au hasard dans tout le site.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 <link rel="stylesheet" href="../assets/css/rubriques.css">
+<link rel="stylesheet" href="../assets/css/phototheque.css">
 <link rel="stylesheet" href="../assets/css/au-fil.css">
 </head>
 <body data-racine="../" data-page="au-fil">
@@ -29,17 +31,14 @@
 
 <template data-rubrique-famille>
 <main class="page fil">
-  <div class="tete">
+  <div class="tete fil-tete">
     <h1>Au fil des souvenirs</h1>
-    <p class="resume">Une photo, une recette, un extrait de sa voix, un passage du livre… pris au hasard dans tout le site. Faites défiler : d’autres arrivent toujours.</p>
+    <button type="button" class="bouton bouton--discret fil-melanger" id="fil-melanger" aria-label="Mélanger : un nouveau fil au hasard">Mélanger</button>
   </div>
 
   <p class="avis" id="avis" hidden></p>
 
-  <div class="fil-outils" id="fil-outils">
-    <div class="fil-genres" id="fil-genres" role="group" aria-label="Que montrer ?"></div>
-    <button type="button" class="bouton bouton--discret fil-melanger" id="fil-melanger">Mélanger</button>
-  </div>
+  <div class="choix-type choix-type--defile fil-genres" id="fil-genres" role="group" aria-label="Que montrer ?"><button type="button" class="fil-videos" id="fil-videos" hidden></button></div>
 
   <div class="fil-cartes" id="fil" aria-live="polite"></div>
   <div class="fil-suite" id="fil-suite" aria-hidden="true"></div>
@@ -64,6 +63,8 @@
 <script data-src="../prive/identites.js"></script>
 <script data-src="../assets/js/identites.js"></script>
 <script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/correction-photo.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
 <script data-src="../assets/js/au-fil.js"></script>
 </template>
 

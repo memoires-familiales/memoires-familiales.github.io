@@ -8,6 +8,7 @@
 <meta name="description" content="Les photographies de la famille de Mamili, classées par personne, lieu, année et chapitre du livre.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 <link rel="stylesheet" href="../assets/css/phototheque.css">
 </head>
@@ -130,6 +131,7 @@
   <div class="fiche__barre">
     <span class="fiche__position" id="fiche-position"></span>
     <div class="fiche__nav">
+      <button type="button" id="diaporama" class="fiche__diaporama" aria-pressed="false" title="Faire défiler ces photos toutes seules">Diaporama</button>
       <button type="button" id="precedente" aria-label="Photo précédente" title="Photo précédente (←)">‹</button>
       <button type="button" id="suivante" aria-label="Photo suivante" title="Photo suivante (→)">›</button>
       <button type="button" id="fermer" class="fiche__fermer" aria-label="Fermer la fiche" title="Fermer (Échap)">Fermer</button>
@@ -138,8 +140,12 @@
   <div class="fiche__corps">
     <figure class="fiche__image" id="fiche-image"></figure>
     <div class="fiche__texte">
-      <h2 id="fiche-titre"></h2>
-      <p class="fiche__lieu" id="fiche-lieu"></p>
+      <div class="tete-info" id="fiche-tete">
+        <div>
+          <h2 id="fiche-titre"></h2>
+          <p class="fiche__lieu" id="fiche-lieu"></p>
+        </div>
+      </div>
       <dl id="fiche-details"></dl>
     </div>
   </div>
@@ -151,6 +157,7 @@
 <script data-src="../assets/js/identites.js"></script>
 <script data-src="../assets/js/correction-photo.js"></script>
 <script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
 <script data-src="../assets/js/phototheque.js"></script>
 </template>
 

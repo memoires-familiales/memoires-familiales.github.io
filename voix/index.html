@@ -4,9 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>La voix de Mamili — Mémoires familiales</title>
-<meta name="description" content="Des extraits des enregistrements de Mamili, avec leur transcription, rangés selon les chapitres du livre.">
+<meta name="description" content="Des extraits des enregistrements de Mamili, rangés selon les chapitres du livre.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 <link rel="stylesheet" href="../assets/css/rubriques.css">
 </head>
@@ -20,7 +21,7 @@
 <main class="page voix">
   <div class="tete">
     <h1>La voix de Mamili</h1>
-    <p class="resume">Écoutez des extraits des enregistrements de Mamili et lisez leur transcription. Les extraits sont classés par chapitre du livre. D’autres témoignages prolongent les récits des cahiers.</p>
+    <p class="resume">Écoutez des extraits des enregistrements de Mamili. Les extraits sont classés par chapitre du livre. D’autres témoignages prolongent les récits des cahiers.</p>
   </div>
   <p><a class="bouton" href="https://espace-famille.pages.dev/">Se connecter à l’espace famille</a></p>
   <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
@@ -30,25 +31,18 @@
 <main class="page voix">
   <div class="tete">
     <h1>La voix de Mamili</h1>
-    <p class="resume">Des extraits de ses enregistrements, rangés selon les chapitres du livre, avec leur transcription et leur origine. On garde sa voix telle qu'elle est : les silences, les rires, ses expressions. À la fin, des témoignages que le livre ne raconte pas.</p>
+    <p class="resume">Des extraits de ses enregistrements, rangés selon les chapitres du livre. On garde sa voix telle qu'elle est : les silences, les rires, ses expressions.</p>
   </div>
+  <p><a class="bouton" href="../livre/raconte.html">Écouter le livre en images</a></p>
 
   <p class="avis" id="avis" hidden></p>
 
-  <div class="filtres-voix" data-filtres-repliables>
-    <div class="champ champ-recherche" data-toujours>
-      <label for="q-voix">Chercher dans les extraits</label>
-      <input id="q-voix" type="search" autocomplete="off" placeholder="Un mot, un lieu, un prénom…">
-    </div>
-    <div class="champ">
-      <label for="type-voix">Afficher</label>
-      <select id="type-voix"><option value="">Tous les extraits</option></select>
-    </div>
-    <div class="champ">
-      <label for="enregistrement-voix">Enregistrement</label>
-      <select id="enregistrement-voix"><option value="">Tous</option></select>
-    </div>
+  <div class="champ-recherche">
+    <label for="q-voix">Chercher dans les extraits</label>
+    <input id="q-voix" type="search" autocomplete="off" placeholder="Un mot, un lieu, un prénom…">
   </div>
+  <div class="choix-type choix-type--defile" id="choix-partie" role="group" aria-label="Partie du livre" hidden></div>
+  <div class="choix-type" id="choix-type" role="group" aria-label="Nature de l'extrait" hidden></div>
   <p class="discret" id="compte-voix" role="status"></p>
   <div id="extraits"></div>
 </main>
@@ -56,6 +50,7 @@
 <script data-src="../prive/livre.js"></script>
 <script data-src="../data/demo/voix.js"></script>
 <script data-src="../prive/voix.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
 <script data-src="../assets/js/voix.js"></script>
 </template>
 

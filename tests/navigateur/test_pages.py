@@ -17,6 +17,7 @@ et lecteur audio.
 import contextlib
 import functools
 import http.server
+import json
 import re
 import shutil
 import subprocess
@@ -31,14 +32,14 @@ from playwright.sync_api import sync_playwright
 RACINE = Path(__file__).resolve().parents[2]
 PAGES = [
     "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "livre/raconte.html", "recettes/index.html", "arbre/index.html",
-    "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html",
+    "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html", "favoris/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
     "demander-un-acces/index.html", "confidentialite/index.html", "tv/index.html",
 ]
 SEULEMENT_PUBLIC = {"tv/index.html"}   # pages absentes de l'espace famille (EXCLUS_SITE)
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
 ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "Ferrer",
-           "archives/index.html": "Ferrer", "films/index.html": "Ferrer", "livre/lire.html": "Ferrer"}
+           "archives/index.html": "Ferrer", "films/index.html": "Vacances à la plage", "livre/lire.html": "Ferrer"}
 ECRANS = {"ordinateur": {"width": 1280, "height": 800}, "telephone": {"width": 390, "height": 844}}
 # iPad 10,2 pouces (celui de Mamie Jo) : barre du bas, grands boutons
 TABLETTE = {"width": 810, "height": 1080}
@@ -156,10 +157,19 @@ def controler_films(navigateur, base):
         texte = page.inner_text("main")
         verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
         verifier(page.locator("article.film").count() == 2, f"{nom} les deux films d'exemple doivent s'afficher")
+        for attendu in ("Vacances à la plage", "été 1956"):
+            verifier(attendu in texte, f"{nom} « {attendu} » absent de la carte")
+        page.locator("article.film").first.locator("button").first.click()
+        verifier(page.locator("#fiche-film[open]").count() == 1, f"{nom} toucher un film doit ouvrir sa fiche")
+        fiche = page.inner_text("#fiche-film")
         for attendu in ("Vacances à la plage", "été 1956", "Mohammédia, Maroc", "Congés payés", "Lieu", "Événement"):
-            verifier(attendu in texte, f"{nom} « {attendu} » absent de la fiche")
+            verifier(attendu in fiche, f"{nom} « {attendu} » absent de la fiche")
+        texte += fiche
+        verifier(debordement(page) <= 1, f"{nom} la fiche déborde")
         for interne in internes + ["Séquences", "Support et durée", "Super 8"]:
             verifier(interne not in texte, f"{nom} « {interne} » ne doit pas s'afficher")
+        page.keyboard.press("Escape")
+        verifier(page.locator("#fiche-film[open]").count() == 0, f"{nom} Échap doit refermer la fiche")
         verifier(page.locator(".film ol, .film h3").count() == 0, f"{nom} plus de liste de séquences")
         contexte.close()
     contexte = navigateur.new_context(viewport=ECRANS["telephone"])
@@ -421,6 +431,8 @@ def controler_lecture(navigateur, base):
              "[lecture] la page 40 du livre doit ouvrir le chapitre 3, qui commence page 34")
     verifier(page.locator(".lecture__texte em").count() >= 1, "[lecture] italiques absentes")
     verifier(page.locator(".lecture__folio").count() >= 2, "[lecture] repères de page absents")
+    verifier(not page.locator("#numero-page").is_visible(), "[lecture] les options doivent être repliées à l'ouverture")
+    page.locator("#ouvrir-reglages").click()
     page.locator("#numero-page").fill("36")
     page.locator("#aller-page button").click()
     page.wait_for_timeout(500)
@@ -512,40 +524,23 @@ def controler_mise_en_page_lecture(navigateur, base):
     contexte.close()
 
 
-def controler_filtres_replies(navigateur, base):
-    """Refonte, lot 4 : sur tablette, la recherche reste visible et les autres filtres se déplient avec
-    « Filtres » ; sur ordinateur, tout est affiché. Voix et recettes (exemples)."""
-    for chemin, liste in (("voix/index.html", "#type-voix"), ("recettes/index.html", "#type-recettes")):
-        contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
-        page, erreurs, _ = ouvrir(contexte, base + chemin, attente=900)
-        if not page.locator("[data-filtres-repliables]").is_visible():   # rubrique sans exemples (recettes)
-            page.close()
-            contexte.close()
-            continue
-        bouton = page.locator(".bascule-replis")
-        verifier(bouton.count() == 1 and bouton.is_visible(), f"[filtres tablette] {chemin} : bouton « Filtres » absent")
-        champ = page.locator("[data-filtres-repliables] input[type=search]")
-        verifier(champ.is_visible(), f"[filtres tablette] {chemin} : la recherche doit rester visible")
-        verifier(not page.locator(liste).is_visible(), f"[filtres tablette] {chemin} : les listes doivent être repliées")
-        if bouton.count():
-            hauteur = bouton.bounding_box()["height"]
-            verifier(hauteur >= 48, f"[filtres tablette] {chemin} : bouton « Filtres » trop petit ({hauteur} px)")
-            bouton.click()
-            verifier(page.locator(liste).is_visible() and bouton.get_attribute("aria-expanded") == "true",
-                     f"[filtres tablette] {chemin} : « Filtres » doit déplier les listes")
-            if page.locator(liste + " option").count() > 1:
-                page.select_option(liste, index=1)
-                page.wait_for_timeout(200)
-                verifier("Filtres (1)" in bouton.inner_text(), f"[filtres tablette] {chemin} : le bouton doit compter le filtre choisi")
-        verifier(debordement(page) <= 0, f"[filtres tablette] {chemin} : la page déborde")
-        verifier(not erreurs, f"[filtres tablette] {chemin} : erreurs JavaScript {erreurs}")
-        page.close()
-        contexte.close()
-        contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
-        page, _, _ = ouvrir(contexte, base + chemin, attente=600)
-        verifier(page.locator(liste).is_visible() and not page.locator(".bascule-replis").is_visible(),
-                 f"[filtres ordinateur] {chemin} : toutes les listes affichées, sans bouton « Filtres »")
-        page.close()
+def controler_filtres_boutons(navigateur, base):
+    """V2 : les filtres de « La voix de Mamili » sont des boutons, plus des listes déroulantes."""
+    for ecran, taille in (("tablette", TABLETTE), ("ordinateur", ECRANS["ordinateur"])):
+        contexte = navigateur.new_context(viewport=taille, has_touch=ecran == "tablette")
+        page, erreurs, _ = ouvrir(contexte, base + "voix/index.html", attente=600)
+        nom = f"[filtres, {ecran}]"
+        verifier(page.locator("main select").count() == 0, f"{nom} plus de liste déroulante")
+        verifier(page.locator(".champ-recherche input").first.is_visible(), f"{nom} la recherche doit rester visible")
+        total = page.locator(".extrait:visible").count()
+        boutons = page.locator("#choix-type button")
+        verifier(boutons.count() >= 2 and boutons.first.get_attribute("aria-pressed") == "true", f"{nom} boutons de tri absents")
+        verifier(min(b.bounding_box()["height"] for b in boutons.all()) >= (44 if ecran == "tablette" else 32), f"{nom} boutons trop petits")
+        boutons.nth(1).click()
+        page.wait_for_timeout(200)
+        verifier(0 < page.locator(".extrait:visible").count() < total, f"{nom} un bouton doit filtrer les extraits")
+        verifier(debordement(page) <= 0, f"{nom} la page déborde")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
         contexte.close()
 
 
@@ -610,7 +605,7 @@ def controler_films_albums(navigateur, base):
                  and page.inner_text("#films-titre") == "Montpellier, France", f"{nom} ?lieu= ouvre l'onglet et l'album du lieu")
         page.close()
         page, erreurs, _ = ouvrir(contexte, base + "films/index.html?lieu=Montpellier%2C%20France#f01", attente=500)
-        verifier(page.locator("#f01").is_visible(), f"{nom} un film visé par l'adresse (#f01) reste visible")
+        verifier(page.locator("#fiche-film[open]").count() == 1 and "Vacances à la plage" in page.inner_text("#fiche-film"), f"{nom} un film visé par l'adresse (#f01) doit s'ouvrir")
         verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
         page.close()
         contexte.close()
@@ -675,7 +670,7 @@ def controler_navigation(navigateur, base, mode):
 
 
 def controler_accueil(navigateur, base, mode):
-    """Accueil de l'espace famille : souvenirs tirés au hasard, reprise de la lecture, nombres par rubrique."""
+    """Accueil de l'espace famille : une photo au hasard, reprise, rangées par rubrique, tout le site."""
     contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
     page, erreurs, _ = ouvrir(contexte, base + "index.html", attente=600)
     nom = f"[{mode}, accueil]"
@@ -687,28 +682,27 @@ def controler_accueil(navigateur, base, mode):
     verifier(page.locator(".accueil--famille").count() == 1, f"{nom} accueil de la famille absent")
     verifier(page.locator(".accueil-note").is_visible(), f"{nom} avertissement « réservé à la famille » absent")
     if mode == "exemples":
-        verifier(page.locator(".souvenir").count() >= 2, f"{nom} les souvenirs du fil manquent")
-        verifier(page.locator(".souvenir--photo img").count() == 1, f"{nom} la photo du souvenir manque")
-        verifier("photo" in page.inner_text("[data-compte='photos']"), f"{nom} nombre de photos absent")
-        verifier(page.locator("#accueil-reprendre").is_visible(), f"{nom} « Reprendre la lecture » absent (ordinateur)")
-        page.evaluate("localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: 3, position: 0.4}))")
+        verifier(page.locator(".affiche img").count() >= 1 and page.locator(".affiche a", has_text="Voir la photo").is_visible(), f"{nom} la photo du jour manque")
+        titres = page.locator("#accueil-rangees h2").all_inner_texts()
+        for t in ("Photos par époque", "Films de famille", "La voix de Mamili", "Le livre de Mamili", "Vous pouvez aider"):
+            verifier(t in titres, f"{nom} rangée « {t} » absente : {titres}")
+        verifier(page.locator("#accueil-tuiles a").count() >= 9, f"{nom} « Tout le site » incomplet")
+        verifier(page.locator("#accueil-reprendre").count() == 0, f"{nom} rien à reprendre à la première visite")
+        page.evaluate("localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: 3, position: 0.4, le: new Date().toISOString()}))")
+        page.reload()
+        page.wait_for_timeout(500)
+        verifier("Chapitre 3" in page.inner_text("#accueil-reprendre"), f"{nom} « Reprendre » doit proposer le chapitre 3")
+        page.locator("#accueil-reprendre .lien-effacer").click()
+        verifier(page.locator("#accueil-reprendre").count() == 0 and page.evaluate("localStorage.getItem('memoires-lecture-livre')") is None,
+                 f"{nom} « Effacer cette liste » doit oublier les reprises")
         page.close()
         contexte.close()
         contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
         page, erreurs2, _ = ouvrir(contexte, base + "index.html", attente=600)
         erreurs += erreurs2
-        verifier(page.locator(".souvenir").first.is_visible() and not page.locator(".souvenir").nth(1).is_visible(),
-                 f"{nom} sur tablette, un seul souvenir en grand")
-        verifier(page.locator(".souvenir__suite").first.is_visible(), f"{nom} « Voir d’autres souvenirs » absent (tablette)")
-        verifier(not page.locator("#accueil-reprendre").is_visible() and page.locator(".accueil-tuile__reprendre").is_visible(),
-                 f"{nom} sur tablette, « Reprendre » va dans la tuile du livre")
-        page.evaluate("localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: 3, position: 0.4}))")
-        page.reload()
-        page.wait_for_timeout(500)
-        verifier(page.inner_text(".accueil-tuile__reprendre") == "Reprendre au chapitre 3", f"{nom} la tuile du livre doit proposer le chapitre 3")
-        verifier(debordement(page) <= 1, f"{nom} la page déborde sur tablette")
+        verifier(page.locator(".affiche").is_visible() and debordement(page) <= 1, f"{nom} la page déborde sur tablette")
     else:
-        verifier(page.locator(".vide-rubrique").count() == 1, f"{nom} sans données, un message doit remplacer les souvenirs")
+        verifier("arriveront" in page.inner_text(".affiche"), f"{nom} sans données, un message doit remplacer la photo du jour")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     page.close()
     contexte.close()
@@ -739,10 +733,11 @@ def controler_livre_raconte(navigateur, base, dossier):
     contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
     # Les exemples fictifs n'ont pas de son : on en donne un, avec une durée courte
     contexte.add_init_script("""let voix; Object.defineProperty(window, 'VOIX', { configurable: true, get: () => voix, set: v => {
-      voix = v; (v.extraits || []).forEach(e => { e.audio = 'essai-son.wav'; e.duree = '0:03'; }); } });""")
+      voix = v; (v.extraits || []).forEach(e => { e.audio = 'essai-son.wav'; e.duree = '0:03'; }); } });
+      HTMLImageElement.prototype.decode = () => Promise.reject(new DOMException('refus', 'EncodingError'));""")
     page, erreurs, _ = ouvrir(contexte, base + "livre/index.html")
     nom = "[livre raconté]"
-    page.get_by_role("link", name="L’écouter en images").click()
+    page.get_by_role("link", name="Écouter le livre en images").click()
     page.wait_for_selector(".raconte-liste__chapitre")
     nb = page.locator(".raconte-liste__chapitre").count()
     verifier(nb >= 2, f"{nom} chapitres racontés absents de la liste ({nb})")
@@ -752,7 +747,7 @@ def controler_livre_raconte(navigateur, base, dossier):
     verifier(page.locator("[aria-current]").filter(has=page.locator(".raconte-liste__titre")).count() == 1, f"{nom} chapitre en cours non signalé")
     hauteur = page.evaluate("Math.min(...[...document.querySelectorAll('.raconte__commandes button')].map(b => b.getBoundingClientRect().height))")
     verifier(hauteur >= 48, f"{nom} boutons trop petits ({hauteur} px)")
-    page.wait_for_function("document.querySelectorAll('.raconte__couche.visible').length === 1", timeout=5000)
+    page.wait_for_function("document.querySelectorAll('.raconte__couche.visible').length === 1", timeout=5000)   # decode() est refusé ici
     verifier(page.locator(".raconte__legende a").count() == 1, f"{nom} lien vers la fiche de la photo absent")
     page.wait_for_function("!document.querySelector('.raconte__etat').textContent.startsWith('Chapitre 2,')", timeout=8000)
     verifier("Chapitre 5" in page.inner_text(".raconte__etat"), f"{nom} le chapitre suivant doit s'enchaîner : {page.inner_text('.raconte__etat')}")
@@ -927,6 +922,184 @@ def controler_taille_texte(navigateur, base, mode):
     contexte.close()
 
 
+# API de l'espace famille simulée : ce que répondent les fonctions Cloudflare (contrôlées, elles, par tests/serveur)
+RECETTES_ESSAI = {"categories": ["Plats", "Desserts"], "recettes": [
+    {"id": "r1", "titre": "Riz du dimanche", "categorie": "Plats", "personnes": ["Lucienne Ferrer"],
+     "ingredients": ["400 g de riz", "1 oignon"], "preparation": ["Faire revenir l'oignon.", "Ajouter le riz."]},
+    {"id": "r2", "titre": "Oreillettes", "categorie": "Desserts", "personnes": ["Lucienne Ferrer"], "ingredients": ["500 g de farine"], "preparation": ["Pétrir."]}]}
+
+
+def simuler_api(contexte, envois, responsable=False, corrections=None, attente="", panne=False):
+    favoris = []
+
+    def repondre(route, corps, statut=200):
+        route.fulfill(status=statut, content_type="application/json", body=json.dumps(corps))
+
+    def api(route):
+        requete, chemin = route.request, route.request.url.split("/api/")[1]
+        envois.append((requete.method, chemin, requete.post_data_json if requete.method == "POST" else None))
+        if panne and requete.method == "POST":
+            return repondre(route, {"message": "Base indisponible."}, 503)
+        if chemin.startswith("favoris"):
+            if requete.method == "POST":
+                c = requete.post_data_json
+                favoris[:] = [f for f in favoris if (f["type"], f["id"]) != (c["type"], c["id"])]
+                if c["favori"]:
+                    favoris.insert(0, {"type": c["type"], "id": c["id"], "le": "2026-12-23T10:00:00Z"})
+                return repondre(route, {"ok": True, "favori": c["favori"]})
+            if "membres=1" in chemin:
+                return repondre(route, {"favoris": [{"type": "film", "id": "f01", "le": "", "email": "marie@example.org", "membre": "Marie ESSAI"}]})
+            return repondre(route, {"favoris": favoris})
+        if chemin.startswith("corrections/etat"):
+            return repondre(route, {"base": True, "email": "essai@example.org", "nom": "Alice ESSAI", "responsable": responsable, "apercu": False})
+        if chemin.startswith("corrections"):
+            if requete.method == "POST":
+                return repondre(route, {"ok": True, "id": 1}, 201)
+            return repondre(route, {"corrections": corrections or [], "email": "essai@example.org", "responsable": responsable, "attente": attente})
+        if chemin.startswith("voix/recherche"):
+            return repondre(route, {"ids": ["v02"]})
+        return repondre(route, {})
+    contexte.route("**/api/**", api)
+
+
+def controler_v2(navigateur, base):
+    """V2 « Cinéma patrimonial », espace famille avec les exemples fictifs et une API simulée : thème, favoris,
+    contribution depuis le fil, certitude, recherche dans la voix, liseuse, recette, arbre, transcriptions réservées."""
+    nom, envois = "[V2]", []
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    simuler_api(contexte, envois)
+
+    # Thème : sombre d'abord, choix gardé d'une page à l'autre
+    page, erreurs, _ = ouvrir(contexte, base + "index.html", attente=500)
+    theme = "document.documentElement.getAttribute('data-theme')"
+    verifier(page.evaluate(theme) == "sombre", f"{nom} thème sombre attendu à la première visite")
+    page.locator(".bandeau__theme:visible").first.click()
+    verifier(page.evaluate(theme) == "clair", f"{nom} le bouton soleil doit passer au thème clair")
+    page.goto(base + "films/index.html")
+    page.wait_for_timeout(400)
+    verifier(page.evaluate(theme) == "clair", f"{nom} le thème doit suivre d'une page à l'autre")
+    # le même choix, en toutes lettres, dans « Tout le site » ; le bouton du bandeau suit
+    page.locator(".barre-onglets button").click()
+    sombre = page.locator(".tout-le-site__themes button", has_text="Thème sombre")
+    sombre.click()
+    verifier(page.evaluate(theme) == "sombre" and sombre.get_attribute("aria-pressed") == "true", f"{nom} thème sombre choisi dans « Tout le site »")
+    verifier(page.locator(".bandeau__theme").get_attribute("aria-label") == "Passer au thème clair", f"{nom} le bouton du bandeau doit suivre le choix fait dans « Tout le site »")
+    page.locator(".tout-le-site__themes button", has_text="Thème clair").click()
+    page.locator(".tout-le-site__fermer").click()
+
+    # Favoris : le cœur de la fiche, puis la page « Mes favoris » et le retrait direct
+    page.locator("article.film button").first.click()
+    coeur = page.locator("#fiche-film .bouton-favori")
+    verifier(coeur.get_attribute("aria-pressed") == "false" and "Favoris" in coeur.inner_text(), f"{nom} cœur « Favoris » absent de la fiche du film")
+    coeur.click()
+    page.wait_for_timeout(200)
+    verifier(coeur.get_attribute("aria-pressed") == "true", f"{nom} le cœur doit se remplir une fois enregistré")
+    page.goto(base + "favoris/index.html")
+    page.wait_for_timeout(600)
+    verifier("Vacances à la plage" in page.inner_text("#favoris-liste"), f"{nom} le film doit être dans « Mes favoris »")
+    verifier(not page.locator("#favoris-voir-membres").is_visible(), f"{nom} un membre ne doit pas se voir proposer les favoris des autres")
+    page.locator("#favoris-liste .bouton-favori").first.click()
+    page.wait_for_timeout(200)
+    verifier(envois[-1][2] == {"type": "film", "id": "f01", "favori": False}, f"{nom} retrait direct du favori : {envois[-1]}")
+    verifier(sum(e[0] == "GET" and e[1].startswith("favoris") for e in envois) <= 1, f"{nom} une seule demande de favoris par visite")
+
+    # Fil : une information manquante se propose dans la carte, par le circuit des corrections
+    page.goto(base + "au-fil/index.html?genre=photos")
+    page.wait_for_timeout(700)
+    boutons = page.locator(".fil-carte__completer button")
+    for _ in range(6):   # l'ordre est tiré au hasard : on descend jusqu'à une photo à compléter
+        if boutons.count():
+            break
+        page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
+        page.wait_for_timeout(200)
+    verifier(boutons.count() >= 1, f"{nom} le fil doit proposer de compléter une photo")
+    if boutons.count():
+        boutons.first.click()
+        formulaire = page.locator(".express")
+        page.wait_for_timeout(300)
+        verifier(formulaire.locator("input[type=text]:visible").count() == 1, f"{nom} le petit formulaire ne demande qu'une information")
+        verifier("Alice ESSAI" in formulaire.inner_text(), f"{nom} l'identité du compte doit être reprise")
+        formulaire.locator("input[type=text]:visible").fill("essai")
+        formulaire.get_by_text("Certain", exact=True).click()
+        verifier("Samuel" in formulaire.inner_text(), f"{nom} « Certain » doit prévenir que la proposition reste privée")
+        formulaire.get_by_role("button", name="Envoyer").click()
+        page.wait_for_timeout(400)
+        envoi = [e for e in envois if e[0] == "POST" and e[1] == "corrections"][-1][2]
+        verifier(envoi["certitude"] == "J'en suis sûr(e)" and envoi["auteur"]["nom"] == "Alice ESSAI", f"{nom} proposition envoyée : {envoi}")
+        remplis = [k for k, v in envoi["propose"].items() if v]
+        verifier(len(remplis) == 1, f"{nom} une seule information proposée : {remplis}")
+
+    # Voix : jamais de transcription pour un membre, mais la recherche en tient compte
+    page.goto(base + "voix/index.html")
+    page.wait_for_timeout(500)
+    verifier("transcription" not in page.inner_text("main").lower(), f"{nom} un membre ne doit voir aucune transcription")
+    page.locator(".champ-recherche input").first.fill("motjamaisecrit")
+    page.wait_for_timeout(900)
+    verifier(page.locator(".extrait:visible").count() == 1, f"{nom} la recherche doit garder l'extrait trouvé par le serveur")
+
+    # Liseuse : fond indépendant du thème du site, marque-page
+    page.goto(base + "livre/lire.html#chapitre-3")
+    page.wait_for_timeout(500)
+    verifier(page.get_attribute(".lecture-page", "data-fond") == "sepia", f"{nom} liseuse en sépia au départ")
+    page.click("#poser-signet")
+    page.click("#ouvrir-reglages")
+    page.click('#lecture-reglages [data-valeur="nuit"]')
+    verifier(page.get_attribute(".lecture-page", "data-fond") == "nuit" and page.evaluate(theme) == "clair", f"{nom} le fond nuit ne change pas le thème du site")
+    verifier("Chapitre 3" in page.inner_text(".lecture-signets"), f"{nom} le marque-page doit être dans la liste")
+
+    # Recette : cadre, cases à cocher, mode cuisine ; arbre : arbre puis fiche
+    page.goto(base + "recettes/index.html")
+    page.wait_for_timeout(500)
+    page.locator(".recette__bouton").first.click()
+    case = page.locator("#fiche-recette input[type=checkbox]").first
+    case.check()
+    page.click("#recette-cuisine")
+    verifier(page.get_attribute("#recette-cuisine", "aria-pressed") == "true" and case.is_checked(), f"{nom} mode cuisine et cases cochées")
+    page.click("#recette-fermer")
+    page.goto(base + "arbre/index.html")
+    page.wait_for_timeout(500)
+    verifier(page.locator("#famille").is_visible() and not page.locator("#fiche-personne").is_visible(), f"{nom} l'arbre s'ouvre d'abord")
+    page.click("#onglet-fiche")
+    verifier(page.locator("#fiche-personne").is_visible() and not page.locator("#famille").is_visible(), f"{nom} l'onglet « Fiche et contenus » remplace l'arbre")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    contexte.close()
+
+    # Envoi refusé : rien n'est annoncé comme enregistré
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    simuler_api(contexte, [], panne=True)
+    page, _, _ = ouvrir(contexte, base + "films/index.html#f01", attente=600)
+    coeur = page.locator("#fiche-film .bouton-favori")
+    coeur.click()
+    page.wait_for_timeout(200)
+    verifier(coeur.get_attribute("aria-pressed") == "false" and "Non enregistré" in coeur.inner_text(), f"{nom} un favori refusé ne doit pas paraître enregistré")
+    contexte.close()
+
+    # Administrateur : favoris des membres, sans pouvoir les changer
+    contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+    simuler_api(contexte, [], responsable=True)
+    page, erreurs, _ = ouvrir(contexte, base + "favoris/index.html#membres", attente=700)
+    page.locator("#favoris-membres button", has_text="Marie ESSAI").click()
+    page.wait_for_timeout(500)
+    verifier("Vacances à la plage" in page.inner_text("#favoris-liste") and page.locator("#favoris-liste .bouton-favori").count() == 0,
+             f"{nom} l'administrateur voit les favoris d'un membre, sans bouton pour les changer")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    contexte.close()
+
+
+def espace_avec_exemples(dossier, espace, site):
+    """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
+    sortie = dossier / "espace-exemples"
+    shutil.copytree(espace, sortie)
+    shutil.copytree(site / "data", sortie / "data")
+    shutil.copytree(site / "data" / "demo", sortie / "prive", ignore=shutil.ignore_patterns("*.json", "images"), dirs_exist_ok=True)
+    subprocess.run([sys.executable, str(RACINE / "outils/catalogue_voix.py"), "--separer-transcriptions", "--prive", str(sortie / "prive")],
+                   check=True, capture_output=True, text=True)
+    for f in (sortie / "prive").glob("*.js"):   # comme en ligne : les contributions n'existent pas en mode « demo »
+        f.write_text(f.read_text(encoding="utf-8").replace('"mode":"demo"', '"mode":"prive"'), encoding="utf-8")
+    (sortie / "prive/recettes.js").write_text("window.RECETTES = " + json.dumps(RECETTES_ESSAI) + ";", encoding="utf-8")
+    return sortie
+
+
 def main():
     with tempfile.TemporaryDirectory() as tmp, sync_playwright() as p:
         tmp = Path(tmp)
@@ -957,7 +1130,7 @@ def main():
         controler_livre_raconte(navigateur, site.as_uri() + "/", site)
         controler_liens_voix_livre(navigateur, site.as_uri() + "/")
         controler_films_albums(navigateur, site.as_uri() + "/")
-        controler_filtres_replies(navigateur, site.as_uri() + "/")
+        controler_filtres_boutons(navigateur, site.as_uri() + "/")
         with serveur(espace) as base:
             print("Espace famille sans données…")
             controler_pages(navigateur, base, "espace")
@@ -965,6 +1138,9 @@ def main():
             controler_taille_texte(navigateur, base, "espace")
             controler_navigation(navigateur, base, "espace")
             controler_accueil(navigateur, base, "espace")
+        with serveur(espace_avec_exemples(tmp, espace, site)) as base:
+            print("Nouveautés de la V2, API simulée…")
+            controler_v2(navigateur, base)
         with serveur(site) as base:
             print("Site public…")
             controler_pages(navigateur, base, "public")

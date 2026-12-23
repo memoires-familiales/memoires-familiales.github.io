@@ -319,6 +319,7 @@
       classe: "vignette",
       href: "#" + encodeURIComponent(p.numero || p.id),
       "data-index": String(index),
+      title: noms || null,
       "aria-label": [p.numero, date.libelle, lieu, noms ? "avec " + noms : ""].filter(Boolean).join(", ")
     }, [
       tirage,
@@ -398,6 +399,9 @@
     titre.textContent = date.libelle || "Date inconnue";
     if (date.approximative && date.precision !== "inconnue") titre.appendChild(el("span", { classe: "approx", texte: "Date approximative" }));
     $("fiche-lieu").textContent = texteLieu(p, false);
+    var ancienCoeur = $("fiche-tete").querySelector(".bouton-favori"), coeur = window.FAVORIS && window.FAVORIS.bouton("photo", p.id, titre.textContent);
+    if (ancienCoeur) ancienCoeur.remove();
+    if (coeur) $("fiche-tete").appendChild(coeur);
 
     var dl = $("fiche-details");
     dl.textContent = "";
@@ -458,11 +462,26 @@
 
   function naviguer(pas) {
     var i = courante + pas;
-    if (i < 0 || i >= resultats.length) return;
+    if (i < 0 || i >= resultats.length) { if (defilement) diaporama(false); return; }
+    if (defilement) relancer();
     courante = i;
     remplirFiche();
     fiche.querySelector(".fiche__corps").scrollTop = 0;
   }
+
+  // Diaporama : les photos de la liste en cours (album, recherche…) défilent, en grand, sans la fiche.
+  // Rien d'automatique : il commence et s'arrête à la demande, et s'arrête à la fin ou à la fermeture.
+  var PAUSE = 6000, defilement = null;
+  function relancer() { clearTimeout(defilement); defilement = setTimeout(function () { naviguer(1); }, PAUSE); }
+  function diaporama(oui) {
+    clearTimeout(defilement);
+    defilement = null;
+    fiche.classList.toggle("fiche--diaporama", oui);
+    $("diaporama").setAttribute("aria-pressed", String(oui));
+    $("diaporama").textContent = oui ? "Arrêter" : "Diaporama";
+    if (oui) relancer();
+  }
+  $("diaporama").addEventListener("click", function () { diaporama(!defilement); });
 
   function fermerFiche() { if (fiche.open) fiche.close(); }
 
@@ -472,6 +491,7 @@
   }
 
   fiche.addEventListener("close", function () {
+    diaporama(false);
     remplacerAdresse(location.pathname + location.search);
     if (courante >= affichees) { while (affichees <= courante && affichees < resultats.length) afficherSuite(); }
     var cible = $("grille").querySelector('[data-index="' + courante + '"]') || declencheur;
@@ -662,7 +682,7 @@
     var choisi = albums.filter(function (a) { return memeFiltre(etat, a.etat); })[0];
     $("photos-titre").textContent = choisi ? choisi.titre : filtreActif ? "Photos choisies" : "Toutes les photos";
     $("photos-tout").hidden = !filtreActif;
-    var normal = ecranLarge.matches ? 12 : 6;
+    var normal = 14;
     var limite = triAlbums === "personne" && !albumsEtendus ? normal : albums.length;
     var intro = $("albums-intro");
     if (triAlbums === "preciser") {
@@ -674,6 +694,7 @@
     }
     var liste = $("albums-liste");
     liste.textContent = "";
+    liste.classList.toggle("albums__liste--tout", albumsEtendus || triAlbums === "preciser");
     albums.slice(0, limite).forEach(function (a) {
       var actif = memeFiltre(etat, a.etat);
       var bouton = el("button", { type: "button", classe: "album", "aria-pressed": String(actif), title: a.long || null }, [

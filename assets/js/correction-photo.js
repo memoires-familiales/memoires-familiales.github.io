@@ -18,7 +18,21 @@
   var PAGE_MERCI = "https://memoires-familiales.github.io/participer/merci.html";
   var ORIGINE_MERCI = "https://memoires-familiales.github.io";
   var DELAI_CONFIRMATION = 45000; // FormSubmit répond parfois lentement
-  var CERTITUDES = ["J'en suis sûr(e)", "Je crois, à vérifier", "Je ne sais pas trop"];
+  // Trois réponses, en boutons. Les valeurs enregistrées restent celles d'avant la V2 : les propositions déjà
+  // faites et l'administration ne changent pas. « Certain » rend la proposition privée : c'est le serveur qui
+  // l'assure (functions/_lib/confidentialite.js), la page ne fait que l'expliquer.
+  var CERTITUDES = [
+    { valeur: "J'en suis sûr(e)", titre: "Certain", note: "Privé : seuls vous et Samuel verrez cette proposition." },
+    { valeur: "Je crois, à vérifier", titre: "Probable", note: "La famille verra cette proposition et pourra donner son avis." },
+    { valeur: "Je ne sais pas trop", titre: "À vérifier", note: "La famille verra cette proposition et pourra vous aider." }
+  ];
+
+  // Case d'une information dans le tableau « attente » du serveur (functions/_lib/confidentialite.js)
+  function place(id, champ) {
+    var h = 2166136261;
+    Array.from(id + "|" + champ).forEach(function (c) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); });
+    return (h >>> 0) % 1024;
+  }
 
   function el(tag, attrs, enfants) {
     var n = document.createElement(tag);
@@ -32,6 +46,31 @@
       if (e != null) n.appendChild(typeof e === "string" ? document.createTextNode(e) : e);
     });
     return n;
+  }
+
+  // « Êtes-vous sûr(e) ? » : trois boutons (des boutons radio), « À vérifier » par défaut. .value donne la réponse.
+  var groupes = 0;
+  function choixCertitude() {
+    var nom = "certitude-" + (++groupes);
+    var note = el("p", { classe: "certitude__note petit", role: "status" });
+    var radios = CERTITUDES.map(function (c, i) {
+      var r = el("input", { type: "radio", name: nom, value: c.valeur, onchange: maj });
+      r.checked = i === CERTITUDES.length - 1;
+      return r;
+    });
+    function choisie() { return CERTITUDES[Math.max(0, radios.findIndex(function (r) { return r.checked; }))]; }
+    function maj() { note.textContent = choisie().note; }
+    var bloc = el("fieldset", { classe: "certitude" }, [
+      el("legend", { classe: "petit", texte: "Êtes-vous sûr(e) ?" }),
+      el("div", { classe: "certitude__choix" }, radios.map(function (r, i) {
+        return el("label", null, [r, el("span", { texte: CERTITUDES[i].titre })]);
+      })),
+      note
+    ]);
+    Object.defineProperty(bloc, "value", { get: function () { return choisie().valeur; } });
+    Object.defineProperty(bloc, "privee", { get: function () { return choisie() === CERTITUDES[0]; } });
+    maj();
+    return bloc;
   }
 
   function texteLieu(p) {
@@ -189,8 +228,12 @@
     if (a.nom && (a.verrouille || champ.value === saisieInitiale)) champ.value = a.nom;
     champ.readOnly = !!a.verrouille;
     champ.classList.toggle("champ-verrouille", !!a.verrouille);
+    // Nom de la fiche de membre : rien à saisir, la proposition part à son nom
+    champ.hidden = !!a.verrouille;
+    var etiquette = fenetre.querySelector('label[for="corr-auteur"]');
+    if (etiquette) etiquette.hidden = champ.hidden;
     if (note && a.email) {
-      note.textContent = a.verrouille ? "Nom repris de votre accès à l'espace famille (" + a.email + ")." : "Connecté(e) avec " + a.email;
+      note.textContent = a.verrouille ? "Proposition envoyée en votre nom : " + a.nom : "Connecté(e) avec " + a.email;
       note.hidden = false;
     }
   }
@@ -291,7 +334,7 @@
     var memo = {};
     try { memo = JSON.parse(localStorage.getItem(MEMOIRE) || "{}"); } catch (e) { /* pas de mémoire locale */ }
 
-    var certitude = el("select", { id: "corr-certitude" }, CERTITUDES.map(function (c) { return el("option", { texte: c }); }));
+    var certitude = choixCertitude();
     var remarque = el("textarea", { id: "corr-remarque", rows: "2", placeholder: "Un détail, un souvenir, une source… (facultatif)", oninput: majEnvoi });
     var auteur = el("input", { type: "text", id: "corr-auteur", autocomplete: "name", value: memo.nom || "", placeholder: "Votre prénom et votre nom" });
     var pot = el("input", { type: "text", name: "_honey", tabindex: "-1", autocomplete: "off", classe: "pot-de-miel", "aria-hidden": "true" });
@@ -306,7 +349,7 @@
         el("label", { "for": "corr-remarque", classe: "correction__titre", texte: "Autre chose à signaler" }), remarque
       ]),
       el("div", { classe: "correction__envoi" }, [
-        el("label", { "for": "corr-certitude", classe: "petit", texte: "Votre certitude" }), certitude,
+        certitude,
         el("label", { "for": "corr-auteur", classe: "petit", texte: "De la part de" }), auteur,
         el("p", { classe: "identite petit", hidden: "" }),
         pot,
@@ -329,7 +372,7 @@
         vignette ? el("img", { src: vignette, alt: "" }) : null,
         el("p", null, [el("strong", { texte: type === "film" ? p.titre || "Film" : p.numero || "Photo" }), el("br"), document.createTextNode([date.libelle, texteLieu(p)].filter(Boolean).join(" · "))])
       ]),
-      el("p", { classe: "petit", texte: "Choisissez ce qui est à corriger ou à compléter. Votre proposition sera visible " + mots().sous + ", et " + mots().maj + "." }),
+      el("p", { classe: "petit", texte: "Choisissez ce qui est à corriger ou à compléter. Rien ne change avant la validation de Samuel." }),
       formulaire
     ]));
     var saisieInitiale = auteur.value;
@@ -428,13 +471,14 @@
     var donnees = JSON.parse(champs["Données pour la mise à jour"]);
     var photoEnvoyee = photo;
     // 1. La base des corrections de l'espace famille (même site : pas de service extérieur)
+    var privee = etat.certitude.privee;
     var cible = type === "film" ? { film: donnees.film } : { photo: donnees.photo };
     api("", { method: "POST", body: Object.assign(cible, { actuel: donnees.actuel, propose: donnees.propose,
       certitude: donnees.certitude, auteur: { nom: nom } }) })
       .then(function () {
         console.info("[correction] enregistrée dans la base de l'espace famille");
         cache = null;
-        merci(corps, true);
+        merci(corps, true, privee);
         if (rafraichir) rafraichir(photoEnvoyee);
       })
       .catch(function (err) {
@@ -493,7 +537,7 @@
 
   // ---------------------------------------------------------------- base des corrections
 
-  var cache = null, rafraichir = null;
+  var cache = null, rafraichir = null, attente = "";
   function api(chemin, options) {
     options = options || {};
     if (!/^https?:$/.test(location.protocol) || !window.fetch) return Promise.reject(new Error("hors ligne"));
@@ -513,12 +557,22 @@
     }, function (e) { clearTimeout(minuterie); throw e; });
   }
   function toutes() {
-    if (!cache) cache = api("").then(function (j) { return j.corrections || []; }).catch(function (e) { cache = null; throw e; });
+    if (!cache) cache = api("").then(function (j) { attente = j.attente || ""; return j.corrections || []; }).catch(function (e) { cache = null; throw e; });
     return cache;
   }
 
+  // Une information (« date », « lieu », « personnes ») a-t-elle déjà une proposition en attente ? Le tableau du
+  // serveur mélange exprès quelques cases au hasard : « oui » ne dit pas qu'une proposition existe.
+  function enAttente(o, champ) {
+    if (!attente) return false;
+    return [o.id, o.numero].filter(Boolean).some(function (id) {
+      var n = place(id, champ);
+      return !!(parseInt(attente.substr((n >> 3) * 2, 2), 16) & (1 << (n & 7)));
+    });
+  }
+
   function resume(c) {
-    var p = c.propose || {}, a = c.actuel || {}, lignes = [];
+    var p = c.propose || c.valeur || {}, a = c.actuel || {}, lignes = [];
     if (c.personne) return [p.champ + " : " + p.remarque, p.source ? "Source : " + p.source : ""].filter(Boolean);
     if (p.date) lignes.push("Date : " + p.date + (a.date ? " (au lieu de « " + a.date + " »)" : ""));
     if (p.lieu) lignes.push("Lieu : " + p.lieu);
@@ -543,7 +597,8 @@
   }
 
   function carteProposition(c, apres) {
-    var douteuse = c.certitude && c.certitude !== CERTITUDES[0];
+    var douteuse = c.certitude && c.certitude !== CERTITUDES[0].valeur;
+    var libelle = (CERTITUDES.filter(function (x) { return x.valeur === c.certitude; })[0] || {}).titre || c.certitude;
     var date = c.cree_le ? new Date(c.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
     var compte = el("span", { classe: "proposition__avis petit" });
     function majCompte() {
@@ -569,7 +624,8 @@
     var statut = c.statut && c.statut !== "proposée" ? el("span", { classe: "etiquette", "data-statut": c.statut, texte: libelleStatut(c.statut) }) : null;
     // Les avis n'ont de sens que tant que la proposition n'est pas tranchée, et pas sur ses propres propositions
     var enCours = !c.statut || EN_COURS.indexOf(c.statut) >= 0;
-    var avisPossibles = enCours && !c.mien;
+    // … ni sur une proposition privée, que seuls son auteur et l'administrateur voient
+    var avisPossibles = enCours && !c.mien && !c.privee && !c.validee;
     // Son auteur peut la retirer tant que Samuel ne l'a pas tranchée (le serveur le vérifie aussi)
     var retrait = null;
     if (enCours && c.mien) {
@@ -598,8 +654,10 @@
     }
     return el("li", { classe: "proposition" + (douteuse ? " proposition--douteuse" : "") }, [
       el("p", { classe: "proposition__tete petit" }, [
-        document.createTextNode((c.auteur && c.auteur.nom ? c.auteur.nom : "Un proche") + (date ? ", le " + date : "")),
-        douteuse ? el("span", { classe: "proposition__doute", texte: " — " + c.certitude.toLowerCase() }) : null,
+        // Information validée, proposée à titre privé : ni l'auteur ni la date de la proposition ne sont donnés
+        document.createTextNode(c.validee ? "Information validée par Samuel" : (c.auteur && c.auteur.nom ? c.auteur.nom : "Un proche") + (date ? ", le " + date : "")),
+        douteuse ? el("span", { classe: "proposition__doute", texte: " — " + libelle.toLowerCase() }) : null,
+        c.privee ? el("span", { classe: "etiquette proposition__privee", texte: c.mien ? "Privé : vous et Samuel" : "Privé : " + (c.auteur && c.auteur.nom || "son auteur") + " et vous" }) : null,
         statut ? document.createTextNode(" ") : null, statut
       ]),
       el("ul", { classe: "proposition__lignes" }, resume(c).map(function (l) { return el("li", { texte: l }); })),
@@ -659,15 +717,16 @@
     ]);
   }
 
-  function merci(envoye, dansLaBase) {
+  function merci(envoye, dansLaBase, privee) {
     var corps = fenetre.querySelector(".correction__corps");
     corps.textContent = "";
     var m = mots();
     var retour = el("button", { type: "button", classe: "bouton", texte: m.retour, onclick: fermer });
     corps.appendChild(el("div", { classe: "correction__merci", role: "status" }, [
       el("p", { classe: "grand", texte: "Merci !" }),
-      el("p", { texte: dansLaBase
-        ? "Votre proposition pour " + nomCible() + " est enregistrée. Elle apparaît " + m.sous + " : les autres membres de la famille peuvent la confirmer, et " + m.maj + "."
+      el("p", { texte: dansLaBase && privee
+        ? "Votre proposition pour " + nomCible() + " est enregistrée. Elle est privée : seuls vous et Samuel la voyez. S'il la valide, " + m.maj + "."
+        : dansLaBase ? "Votre proposition pour " + nomCible() + " est enregistrée. Elle apparaît " + m.sous + " : les autres membres de la famille peuvent la confirmer, et " + m.maj + "."
         : "Votre proposition pour " + nomCible() + " est partie : Samuel la reçoit par e-mail et " + m.maj.replace("Samuel ", "") + "." }),
       dansLaBase ? el("p", { classe: "petit" }, [el("a", { href: (SITE.racine || "") + "participer/corrections.html#miennes", texte: "Suivre mes propositions" })]) : null,
       retour
@@ -675,9 +734,95 @@
     retour.focus();
   }
 
+  // ---------------------------------------------------------------- contribution express
+
+  // Une seule information à compléter, sur place (cartes d'« Au fil ») : « date », « lieu » ou « personnes ».
+  // Même circuit que la fenêtre : même envoi, mêmes certitudes, même nom, même validation par Samuel.
+  // o : { type, collection, auSucces(privee), auRetour() }
+  function express(p, champ, o) {
+    if (!listes) construireListes(o.collection || []);
+    var film = o.type === "film";
+    var REGLAGES = {
+      date: { titre: "Quand était-ce ?", exemple: "ex. : été 1958, 12 avril 1947, vers 1950", manque: "Indiquez une date, même approximative." },
+      lieu: { titre: "Où était-ce ?", exemple: "ex. : Casablanca, Maroc", liste: "lieux", libre: "nouveau lieu", manque: "Indiquez un lieu." },
+      personnes: { titre: "Qui reconnaissez-vous ?", exemple: "Tapez le début du nom…", liste: "personnes", libre: "nouveau nom", manque: "Indiquez une personne." }
+    }[champ];
+    var saisie = REGLAGES.liste
+      ? champSuggestions({ liste: function () { return listes[REGLAGES.liste]; }, exemple: REGLAGES.exemple, unite: ["photo", "photos"], libre: REGLAGES.libre })
+      : el("div", null, [el("input", { type: "text", id: "corr-" + (++compteur), autocomplete: "off", placeholder: REGLAGES.exemple })]);
+    var entree = saisie.querySelector("input");
+    var position = champ === "personnes" ? el("input", { type: "text", "aria-label": film ? "À quel moment ?" : "Où sur la photo ?", placeholder: MOTS[film ? "film" : "photo"].position }) : null;
+    var note = el("textarea", { rows: "2", "aria-label": "Précision", placeholder: "Un détail, un souvenir, une source…" });
+    var certitude = choixCertitude();
+    var nom = el("input", { type: "text", "aria-label": "Votre prénom et votre nom", placeholder: "Votre prénom et votre nom", value: nomMemorise(), hidden: "" });
+    var identite = el("p", { classe: "identite petit" });
+    var probleme = el("p", { classe: "correction__erreur", role: "alert", hidden: "" });
+    var envoi = el("button", { type: "submit", classe: "bouton", texte: "Envoyer" });
+    var formulaire = el("form", { classe: "express", novalidate: "" }, [
+      el("label", { "for": entree.id, classe: "express__titre", texte: REGLAGES.titre }), saisie,
+      el("details", null, [el("summary", { texte: "Ajouter une précision (facultatif)" }), position, note]),
+      certitude, nom, identite, probleme,
+      el("div", { classe: "correction__boutons" }, [envoi, el("button", { type: "button", classe: "bouton bouton--discret", texte: "Annuler", onclick: o.auRetour })])
+    ]);
+    var auteur = { nom: "" };
+    auteurConnecte().then(function (a) {
+      auteur = a;
+      nom.hidden = !!a.verrouille;
+      if (a.nom && !nom.value) nom.value = a.nom;
+      identite.textContent = a.verrouille ? "Proposition envoyée en votre nom : " + a.nom : "";
+    });
+    function dire(message, cible) {
+      probleme.textContent = message;
+      probleme.hidden = !message;
+      if (cible) cible.focus();
+    }
+    formulaire.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var valeur = entree.value.trim(), signature = auteur.verrouille ? auteur.nom : nom.value.trim();
+      if (!valeur) return dire(REGLAGES.manque, entree);
+      if (!signature) { nom.hidden = false; return dire("Indiquez votre prénom et votre nom, pour que Samuel sache qui propose.", nom); }
+      dire("");
+      envoi.disabled = true;
+      envoi.textContent = "Envoi en cours…";
+      var propose = { date: null, lieu: null, evenement: null, remplacer: [], retirer: [], ajouter: [], remarque: note.value.trim() };
+      if (champ === "personnes") {
+        var connue = listes.personnes.some(function (x) { return x.cle === normaliser(valeur); });
+        propose.ajouter.push({ nom: valeur, position: position.value.trim(), nouveau: !connue });
+      } else propose[champ] = valeur;
+      var corps = { propose: propose, certitude: certitude.value, auteur: { nom: signature },
+        actuel: { date: p.date && p.date.libelle || "", lieu: texteLieu(p), evenement: p.evenement || "", personnes: p.personnes || [] } };
+      corps[film ? "film" : "photo"] = film ? { id: p.id, titre: p.titre || "" } : { numero: p.numero || "", id: p.id };
+      api("", { method: "POST", body: corps }).then(function () {
+        if (!auteur.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: signature })); } catch (err) { /* rien */ }
+        cache = null;
+        o.auSucces(certitude.privee);
+      }, function () {
+        // Rien n'est annoncé comme fait : le texte reste là, et la fenêtre complète garde l'envoi par e-mail
+        envoi.disabled = false;
+        envoi.textContent = "Réessayer";
+        dire("Votre proposition n'a pas pu être enregistrée. Réessayez dans un instant.");
+      });
+    });
+    formulaire.entree = entree;
+    return formulaire;
+  }
+
   function fermer() { if (fenetre && fenetre.open) fenetre.close(); }
 
   window.CorrectionPhoto = {
+    choixCertitude: choixCertitude,
+    enAttente: enAttente,
+    toutes: toutes,
+    express: express,
+    // Propositions en cours pour une photo ou un film, dans la liste de « toutes » (déjà filtrée par le serveur)
+    enCours: function (liste, p, film) {
+      return liste.filter(function (c) {
+        if (c.validee || c.personne || EN_COURS.indexOf(c.statut || "proposée") < 0) return false;
+        if (film) return c.film && c.film.id === p.id;
+        return !c.film && c.photo && ((p.numero && c.photo.numero === p.numero) || (p.id && c.photo.id === p.id));
+      });
+    },
+    champSuggestions: function (options, collection) { if (!listes) construireListes(collection || []); options.liste = function () { return listes[options.de]; }; return champSuggestions(options); },
     // phototheque.js indique comment remettre à jour la fiche après un envoi
     surEnvoi: function (fn) { rafraichir = fn; },
     propositions: afficherPropositions,

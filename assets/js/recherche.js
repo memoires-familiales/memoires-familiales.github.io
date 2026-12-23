@@ -113,7 +113,9 @@
 
   (catalogue(window.VOIX).extraits || []).forEach(function (v) {
     if (v.statut === "exclu") return;
-    ajouter("voix", v.id, v.titre, [chapitre(v.chapitre), noms(v.personnes), v.lieux, v.type], [v.transcription, v.resume]);
+    ajouter("voix", v.id, v.titre, [chapitre(v.chapitre), noms(v.personnes), v.lieux, v.type], [v.resume]);
+    var e = entrées[entrées.length - 1];
+    if (e && e.type === "voix") e.id = v.id;
   });
 
   var personnes = catalogue(window.ARBRE).personnes || [];
@@ -274,15 +276,46 @@
     return el("li", { classe: "resultat-recherche" }, [
       el("h3", null, [el("a", { href: entrée.lecture ? entrée.lien + "&q=" + encodeURIComponent(Array.from(r.termes.keys()).join(" ")) : entrée.lien, texte: entrée.titre })]),
       entrée.meta ? el("p", { classe: "resultat-recherche__meta" }, texteMarqué(entrée.meta, repères, 0, entrée.meta.length)) : null,
-      aperçu(r)
+      r.entendu ? el("p", { classe: "resultat-recherche__apercu", texte: "Mamili en parle dans cet enregistrement." }) : aperçu(r)
     ]);
   }
 
   var PAR_GROUPE = 8;
-  var résultats = [], tolérance = false, recherche = "";
+  var résultats = [], tolérance = false, recherche = "", rubrique = "";
+
+  // Une rubrique à la fois : des boutons, avec leur nombre de résultats
+  function rendreFiltre() {
+    filtre.textContent = "";
+    var choix = Object.entries(RUBRIQUES).map(function ([type, titre]) {
+      return [type, titre, résultats.filter(function (r) { return r.entrée.type === type; }).length];
+    }).filter(function (c) { return c[2]; });
+    filtre.hidden = choix.length < 2;
+    if (!choix.some(function (c) { return c[0] === rubrique; })) rubrique = "";
+    [["", "Tout", résultats.length]].concat(choix).forEach(function (c) {
+      var b = el("button", { type: "button", "data-type": c[0], "aria-pressed": String(rubrique === c[0]) }, [c[1], el("small", { texte: " " + c[2] })]);
+      b.addEventListener("click", function () { rubrique = c[0]; rendreFiltre(); afficher(); filtre.querySelector('[aria-pressed="true"]').focus(); });
+      filtre.appendChild(b);
+    });
+  }
+
+  // Enregistrements où les mots sont prononcés : le serveur donne leurs identifiants, jamais la transcription
+  function ajouterEntendus(question) {
+    S.entendu(question).then(function (ids) {
+      if (question !== recherche) return;
+      var déjà = new Set(tolérance ? [] : résultats.map(function (r) { return r.entrée; }));
+      var plus = entrées.filter(function (e) { return e.type === "voix" && ids.includes(e.id) && !déjà.has(e); })
+        .map(function (e) { return { entrée: e, note: 0, termes: new Map(), entendu: true }; });
+      if (!plus.length) return;
+      résultats = (tolérance ? [] : résultats).concat(plus);
+      tolérance = false;
+      rendreFiltre();
+      afficher();
+    });
+  }
+
   function afficher() {
     zone.textContent = "";
-    var visibles = résultats.filter(function (r) { return !filtre.value || r.entrée.type === filtre.value; });
+    var visibles = résultats.filter(function (r) { return !rubrique || r.entrée.type === rubrique; });
     etat.textContent = visibles.length
       ? S.pluriel(visibles.length, "résultat", "résultats") + (tolérance ? " avec des orthographes proches." : ".")
       : "Aucun résultat. Essayez un autre mot ou changez de rubrique.";
@@ -311,7 +344,7 @@
     recherche = champ.value.trim();
     var groupes = critères(recherche);
     zone.textContent = "";
-    filtre.parentElement.hidden = true;
+    filtre.hidden = true;
     if (!entrées.length || !groupes.length) {
       etat.textContent = !entrées.length ? "Aucun contenu à rechercher pour le moment."
         : (recherche ? "Saisissez un mot d’au moins deux lettres ou une référence." : "Saisissez un terme pour afficher les résultats.");
@@ -320,14 +353,10 @@
     résultats = chercher(groupes, false);
     tolérance = résultats.length === 0;
     if (tolérance) résultats = chercher(groupes, true);
-    filtre.textContent = "";
-    filtre.appendChild(el("option", { value: "", texte: "Toutes les rubriques" }));
-    Object.entries(RUBRIQUES).forEach(function ([type, titre]) {
-      var compte = résultats.filter(function (r) { return r.entrée.type === type; }).length;
-      if (compte) filtre.appendChild(el("option", { value: type, texte: titre + " (" + compte + ")" }));
-    });
-    filtre.parentElement.hidden = filtre.options.length <= 2;
+    rubrique = "";
+    rendreFiltre();
     afficher();
+    ajouterEntendus(recherche);
   }
 
   function lireAdresse() {
@@ -339,11 +368,10 @@
   document.getElementById("formulaire-recherche").addEventListener("submit", function (e) {
     e.preventDefault();
     lancer();
-    // Le fragment garde la recherche au retour sur la page sans transmettre les termes au serveur.
+    // Le fragment garde la recherche au retour sur la page sans mettre les termes dans l’adresse envoyée au serveur.
     var fragment = recherche ? "#" + new URLSearchParams({ q: recherche }) : "";
     history.replaceState(null, "", location.href.split("#")[0] + fragment);
   });
-  filtre.addEventListener("change", afficher);
   window.addEventListener("hashchange", lireAdresse);
   lireAdresse();
   });

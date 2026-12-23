@@ -4,7 +4,8 @@
    Photos d'un chapitre (choix de Samuel du 23/12/2026) :
    - celles que le livre rattache au chapitre, même sans date ;
    - les autres seulement si elles sont datées dans les années du chapitre : même événement, ou même mois avec
-     une même personne ; puis, si le chapitre en manque, celles où l'on voit la narratrice ou une de ces personnes.
+     une même personne ; puis, si le chapitre en manque, celles où l'on voit la narratrice ou une de ces personnes ;
+   - pour un chapitre qui n'a rien de tout cela, des photos datées de la narratrice, prises à d'autres époques.
    Tout est recalculé à chaque ouverture : une photo que la famille vient de dater entre d'elle-même dans le récit.
    Tirage au sort à chaque écoute, calé sur la durée du son, en commençant par les photos pas encore vues. */
 (function () {
@@ -32,13 +33,15 @@
     ((d.texte || {}).chapitres || []).forEach(function (t) { textes[t.numero] = t; });
     if ((sommaire.liminaires || []).some(function (l) { return norm(l.titre) === "prologue"; })) liste.push({ numero: 0, titre: "Prologue" });
     (sommaire.parties || []).forEach(function (p) { liste = liste.concat(p.chapitres || []); });
-    return liste.map(function (c) {
+    var rattachees = [];
+    var racontes = liste.map(function (c) {
       var numeros = (c.photos || []).slice(), annees = String(c.annees || "").match(/\d{4}/g);
       ((textes[c.numero] || {}).blocs || []).forEach(function (b) { if (b[0] === "photo") numeros = numeros.concat(b[1] || []); });
       // Le numéro écrit sur la photo peut dater d'une version précédente du livre : c'est le titre qui fait foi.
       (d.photos || []).forEach(function (p) {
         if (p.chapitre && p.numero && norm(String(p.chapitre).replace(/^chapitre\s+\d+\s*[.:]?\s*/i, "")) === norm(c.titre)) numeros.push(p.numero);
       });
+      rattachees = rattachees.concat(numeros);
       return {
         numero: c.numero, titre: c.titre, annees: c.annees || "",
         debut: annees ? +annees[0] : null, fin: annees ? +annees[annees.length - 1] : null,
@@ -48,6 +51,8 @@
         }).map(function (v) { return { id: v.id, titre: v.titre, audio: v.audio || "", duree: secondes(v.duree) }; })
       };
     }).filter(function (c) { return c.sons.length; });
+    racontes.forEach(function (c) { c.rattachees = rattachees; });
+    return racontes;
   }
 
   // La personne qui raconte : Mamili, sinon (exemples fictifs) la personne la plus photographiée.
@@ -61,7 +66,7 @@
   function photosDuChapitre(c, photos, raconte) {
     var visibles = photos.filter(function (p) { return !p.retiree && p.images && p.images.web; });
     var livre = c.photos.map(function (n) { return visibles.filter(function (p) { return p.numero === n; })[0]; }).filter(Boolean);
-    var gens = [], evenements = [], lesMois = [], proches = [], epoque = [];
+    var gens = [], evenements = [], lesMois = [], proches = [], epoque = [], repli = [];
     livre.forEach(function (p) {
       gens = gens.concat(p.personnes || []);
       if (p.evenement) evenements.push(p.evenement);
@@ -72,7 +77,11 @@
       if (evenements.indexOf(p.evenement) >= 0 || (lesMois.indexOf(mois(p)) >= 0 && commun(p.personnes, gens))) proches.push(p);
       else if (commun(p.personnes, gens.concat(raconte))) epoque.push(p);
     });
-    return { livre: livre, chapitre: livre.concat(proches), epoque: epoque };
+    // Le livre peut rattacher une photo sans que la photo le dise : « rattachees » vient de chapitres().
+    if (!livre.length && !proches.length && !epoque.length) repli = visibles.filter(function (p) {
+      return datee(p) && !p.chapitre && (c.rattachees || []).indexOf(p.numero) < 0 && commun(p.personnes, [raconte]);
+    });
+    return { livre: livre, chapitre: livre.concat(proches), epoque: epoque, repli: repli };
   }
 
   // Les photos pas encore vues d'abord : au fil des écoutes, toutes passent.
@@ -93,6 +102,7 @@
     var max = Math.max(1, Math.floor(d / PAUSE_MIN)), voulu = Math.min(max, Math.ceil(d / PAUSE_VOULUE));
     var choix = tirer(dispo.chapitre, Math.min(max, dispo.chapitre.length), vues);
     if (choix.length < voulu) choix = choix.concat(tirer(dispo.epoque, Math.min(voulu - choix.length, dispo.epoque.length), vues));
+    if (!choix.length) choix = tirer(dispo.repli, Math.min(voulu, dispo.repli.length), vues);
     // Ordre des dates ; une photo du livre sans date reste après celle qui la précède dans le livre.
     var rang = {}, repere = c.debut ? c.debut + "-00" : "";
     dispo.livre.forEach(function (p) { if (datee(p)) repere = p.date.tri; rang[p.id] = repere; });

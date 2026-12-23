@@ -7,7 +7,9 @@
 <meta name="description" content="L'arbre généalogique de la famille : une fiche par personne, avec ses liens de parenté et ses photos.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/phototheque.css">
 <link rel="stylesheet" href="../assets/css/rubriques.css">
 </head>
 <body data-racine="../" data-page="arbre">
@@ -30,7 +32,7 @@
 <main class="page arbre">
   <div class="tete">
     <h1>Notre arbre généalogique</h1>
-    <p class="resume">Une fiche par personne : ses parents, son conjoint, ses enfants, ses dates et ses lieux, et le lien vers ses photos. Choisissez une personne pour vous déplacer dans l'arbre.</p>
+    <p class="resume">Touchez une personne pour la mettre au centre de l'arbre et ouvrir sa fiche.</p>
   </div>
 
   <p class="avis" id="avis" hidden></p>
@@ -45,17 +47,22 @@
       <ul class="liste-personnes" id="liste-personnes"></ul>
     </details>
     <div>
-      <div class="famille" id="famille" aria-live="polite"></div>
+      <div class="choix-type arbre-onglets" role="tablist" aria-label="Affichage">
+        <button type="button" role="tab" id="onglet-arbre" aria-controls="famille" aria-selected="true">Arbre familial</button>
+        <button type="button" role="tab" id="onglet-fiche" aria-controls="fiche-personne" aria-selected="false">Fiche et contenus</button>
+      </div>
+      <div class="famille" id="famille" role="tabpanel" aria-labelledby="onglet-arbre"></div>
       <template id="corr-arbre"><section class="corr-arbre"><details><summary class="bouton">Proposer une correction</summary>
 <form>
-<label>Information à corriger<select name="champ"><option>Identité</option><option>Naissance</option><option>Décès</option><option>Lien de parenté</option><option>Biographie</option><option>Source</option><option>Autre précision</option></select></label>
+<fieldset class="choix-radios"><legend>Information à corriger</legend><label><input type="radio" name="champ" value="Identité" checked><span>Identité</span></label><label><input type="radio" name="champ" value="Naissance"><span>Naissance</span></label><label><input type="radio" name="champ" value="Décès"><span>Décès</span></label><label><input type="radio" name="champ" value="Lien de parenté"><span>Lien de parenté</span></label><label><input type="radio" name="champ" value="Biographie"><span>Biographie</span></label><label><input type="radio" name="champ" value="Source"><span>Source</span></label><label><input type="radio" name="champ" value="Autre précision"><span>Autre précision</span></label></fieldset>
 <label>Votre proposition<textarea name="remarque" rows="3" maxlength="3000" required></textarea></label>
 <label>Source ou souvenir à l’appui (facultatif)<textarea name="source" rows="2" maxlength="1500"></textarea></label>
-<label>Degré de certitude<select name="certitude"><option>J'en suis sûr(e)</option><option selected>Je crois, à vérifier</option><option>Je ne sais pas trop</option></select></label>
+<div data-certitude></div>
+<p class="identite petit" hidden></p>
 <label>Votre prénom et votre nom<input name="auteur" autocomplete="name" maxlength="120" required></label>
 <button class="bouton" type="submit">Envoyer la proposition</button></form></details>
 <p role="status"></p><div class="avis-famille"></div><a href="../participer/corrections.html">Voir toutes les corrections proposées</a></section></template>
-      <article class="fiche-personne" id="fiche-personne"></article>
+      <article class="fiche-personne" id="fiche-personne" role="tabpanel" aria-labelledby="onglet-fiche" hidden></article>
     </div>
   </div>
 </main>
@@ -67,6 +74,7 @@
 <script data-src="../prive/identites.js"></script>
 <script data-src="../assets/js/identites.js"></script>
 <script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
 <script data-src="../assets/js/arbre.js"></script>
 </template>
 
