@@ -29,7 +29,7 @@
   cursor: pointer;
 }
 .fil-genre:hover { border-color: var(--cafe); color: var(--encre); }
-.fil-genre[aria-pressed="true"] { background: var(--cafe-fonce); border-color: var(--cafe-fonce); color: var(--carton); }
+.fil-genre[aria-pressed="true"] { background: var(--cafe-fonce); border-color: var(--cafe-fonce); color: var(--sur-accent); }
 .fil-genre__nombre { font-size: 0.9375rem; opacity: 0.75; }
 .fil-genre { min-height: 2.3rem; }
 .fil-melanger { min-height: 2.3rem; padding: 0.35rem 0.9rem; font-size: 0.9375rem; }
@@ -68,7 +68,7 @@
 .fil-carte__visuel {
   display: flex;
   justify-content: center;
-  background: #ece3d2;
+  background: var(--creux);
 }
 .fil-carte__visuel img {
   display: block;

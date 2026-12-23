@@ -67,7 +67,21 @@
     famille: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/>',
     participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>',
     propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>',
-    "au-fil": '<path d="M3.5 7.5h3c4.5 0 6.5 9 11 9h3"/><path d="M3.5 16.5h3c1.7 0 3-1.3 4-3M13.5 10.5c1-1.7 2.3-3 4-3h3"/><path d="m18 5 2.5 2.5L18 10M18 14l2.5 2.5L18 19"/>',
+    // Icône A2 choisie par Samuel : un cœur au centre ; photo, film, livre et voix se suivent en cercle
+    "au-fil": { boite: "4.5 5.5 83 81", trait: 2.4, dessin:
+      '<g stroke="var(--a2-brun)"><path d="M43.7 59.8C38 56.4 29 48.6 29 42.6c0-4 3-6.6 6.7-6.6 3.4 0 6.4 1.9 8 4.8 1.6-2.9 4.6-4.8 8-4.8 3.7 0 6.7 2.6 6.7 6.6 0 6-9 13.8-14.7 17.2Z"/>' +
+      '<rect x="33.8" y="8.6" width="19.6" height="14.5" rx="1.8"/><path d="m34.6 21.6 6.4-6.2 4.7 4.3 2.7-1.8 4.4 3.7Z" fill="var(--a2-brun)" stroke-width="0.6"/><circle cx="47.4" cy="13.3" r="1.9" fill="var(--a2-brun)" stroke="none"/>' +
+      '<rect x="67" y="38.7" width="18.1" height="15" rx="2.6"/><path d="m73.4 42.9 6 3.3-6 3.4Z" fill="var(--a2-brun)" stroke-width="1"/>' +
+      '<path d="M43.8 70.4c-2.7-2.6-6.6-2.8-10.2-1.3v12.9c3.6-1 7.6-.9 10.2 1.3 2.6-2.2 6.6-2.3 10.2-1.3V69.1c-3.6-1.5-7.5-1.3-10.2 1.3Zm0 0v12.9"/>' +
+      '<rect x="10.2" y="37.4" width="5.5" height="9.6" rx="2.75"/><path d="M7.3 44.9c0 3.8 2.3 6 5.7 6s5.7-2.2 5.7-6M13 50.9v3M10.7 53.9h4.7"/>' +
+      '<path d="M16 32.5c2.7-5.8 7.2-10.4 13-12.8M58.9 18.7c6.6 2.8 11.7 7.3 14.8 13.6m.3-6.2v6.6l-6.1-1.9"/></g>' +
+      '<g stroke="var(--a2-bleu)"><path d="M74 59.5c-2.5 7-7.7 12.4-14.4 15M28.3 74c-6.3-2.7-10.8-7.6-13.6-14M14.3 66.2V60l6 2.2"/></g>' },
+    favori: '<path d="M12 20s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 8.8 5.5c1.4 0 2.6.8 3.2 2 .6-1.2 1.8-2 3.2-2a4.2 4.2 0 0 1 4.3 4.2C19.5 15.4 12 20 12 20Z"/>',
+    soleil: '<circle cx="12" cy="12" r="3.8"/><path d="M12 3v2.2M12 18.8V21M3 12h2.2M18.8 12H21M5.6 5.6l1.6 1.6M16.8 16.8l1.6 1.6M18.4 5.6l-1.6 1.6M7.2 16.8l-1.6 1.6"/>',
+    lune: '<path d="M19.5 14.2A8 8 0 0 1 9.8 4.5a8 8 0 1 0 9.7 9.7Z"/>',
+    melanger: '<path d="M4 7h3c4 0 5 10 9.5 10H20M4 17h3c1.7 0 2.8-1.7 3.8-3.7M13 9.2C14 7.9 15 7 16.5 7H20"/><path d="m17.5 4.5 2.5 2.5-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/>',
+    diaporama: '<rect x="3.5" y="5" width="17" height="12" rx="1.5"/><path d="m10.5 8.3 4 2.7-4 2.7ZM9 20h6"/>',
+    oeil: '<path d="M3 12s3.3-6 9-6 9 6 9 6-3.3 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.6"/>',
     tout: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>',
     fermer: '<path d="m6 6 12 12M18 6 6 18"/>',
     tele: '<path d="M6.5 17H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-1.5"/><path d="m12 14 5 6H7z"/>',
@@ -83,7 +97,8 @@
     var span = document.createElement("span");
     span.className = "icone";
     span.setAttribute("aria-hidden", "true");
-    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + ICONES[id] + "</svg>";
+    var i = typeof ICONES[id] === "string" ? { boite: "0 0 24 24", trait: 1.5, dessin: ICONES[id] } : ICONES[id];
+    span.innerHTML = '<svg viewBox="' + i.boite + '" fill="none" stroke="currentColor" stroke-width="' + i.trait + '" stroke-linecap="round" stroke-linejoin="round">' + i.dessin + "</svg>";
     return span;
   }
 
@@ -135,6 +150,7 @@
 
   // Outils : participer, ses propositions, la recherche, puis la sortie (déconnexion ou espace famille)
   var OUTILS = [{ id: "participer", titre: "Participer", chemin: "participer/index.html" }];
+  if (RECHERCHE_DISPONIBLE) OUTILS.unshift({ id: "favoris", icone: "favori", titre: "Favoris", chemin: "favoris/index.html" });
   if (ESPACE_FAMILLE) OUTILS.push({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" });
   var SORTIE = ESPACE_FAMILLE ? { id: "deconnexion", icone: "famille", titre: "Se déconnecter", chemin: "/cdn-cgi/access/logout" }
     : ADRESSE_ESPACE_FAMILLE ? { id: "espace", icone: "famille", titre: "Espace famille", chemin: ADRESSE_ESPACE_FAMILLE } : null;
@@ -263,32 +279,73 @@
     } catch (e) { /* stockage indisponible : pas de signal */ }
   }
 
+  // Rôle de la personne connectée, dit par le serveur (/api/corrections/etat). Il ne change presque jamais :
+  // la réponse est gardée dix minutes pour l'onglet, au lieu d'une demande à chaque page. Il ne sert qu'à
+  // montrer ou cacher des boutons : chaque donnée réservée reste vérifiée par le serveur.
+  var CLE_ETAT = "memoires-etat", etatEnCours = null;
+  function etatMembre() {
+    if (etatEnCours) return etatEnCours;
+    if (!ESPACE_FAMILLE || !/^https?:$/.test(location.protocol) || !window.fetch) return (etatEnCours = Promise.resolve({}));
+    try {
+      var garde = JSON.parse(sessionStorage.getItem(CLE_ETAT) || "null");
+      if (garde && Date.now() - garde.le < 600000) return (etatEnCours = Promise.resolve(garde.etat));
+    } catch (e) { /* pas de mémoire : on demande */ }
+    return (etatEnCours = window.fetch("/api/corrections/etat", { credentials: "same-origin", cache: "no-store", redirect: "error" })
+      .then(function (r) { return r.ok ? r.json() : {}; })
+      .then(function (e) {
+        var etat = { responsable: e.responsable === true, apercu: e.apercu === true };
+        if (e.email) try { sessionStorage.setItem(CLE_ETAT, JSON.stringify({ le: Date.now(), etat: etat })); } catch (x) { /* rien */ }
+        return etat;
+      }).catch(function () { etatEnCours = null; return {}; }));
+  }
+  function oublierSession() {
+    try { [CLE_ETAT, "memoires-favoris"].forEach(function (c) { sessionStorage.removeItem(c); }); } catch (e) { /* rien */ }
+  }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest('a[data-rubrique="deconnexion"]');
+    if (a) { oublierSession(); document.cookie = "memoires-apercu=; Path=/; Max-Age=0; Secure; SameSite=Lax"; }
+  });
+  // « Voir comme un membre » (administration) : un cookie de session que le serveur lit pour retirer les droits
+  // d'administration et refuser tout envoi. Le bandeau ramène à l'administration, sans se déconnecter.
+  function apercu(oui) {
+    oublierSession();
+    document.cookie = "memoires-apercu=" + (oui ? "1; Path=/; Secure; SameSite=Lax" : "; Path=/; Max-Age=0; Secure; SameSite=Lax");
+    location.href = racine + (oui ? "index.html" : "administration/");
+  }
+  if (/(?:^|;\s*)memoires-apercu=1(?:;|$)/.test(document.cookie)) etatMembre().then(function (etat) {
+    if (!etat.apercu) return;
+    var bande = document.createElement("div"), retour = document.createElement("button"), texte = document.createElement("span");
+    bande.className = "apercu-membre";
+    bande.setAttribute("role", "status");
+    texte.textContent = "Vous voyez le site comme un membre, en consultation seulement.";
+    retour.type = "button";
+    retour.textContent = "Revenir à l’administration";
+    retour.addEventListener("click", function () { apercu(false); });
+    bande.appendChild(texte); bande.appendChild(retour);
+    document.body.insertBefore(bande, document.body.firstChild);
+  });
+
   // Administration : seulement pour le responsable (vérifié par le serveur), dans les outils et le panneau
-  if (ESPACE_FAMILLE && location.protocol === "https:" && window.fetch) {
+  if (ESPACE_FAMILLE) {
     var admin = { id: "administration", titre: "Administration", chemin: "administration/" };
     var entreesAdmin = [entree(admin), entree(admin)];
-    var verificationAdmin;
+    var pageCachee = false;
     var verifierMenuAdmin = function () {
-      verificationAdmin = new AbortController();
-      var signal = verificationAdmin.signal;
-      window.fetch("/api/corrections/etat", {
-        credentials: "same-origin", cache: "no-store", redirect: "error", signal: signal
-      }).then(function (r) {
-        return r.ok ? r.json() : null;
-      }).then(function (etat) {
-        if (!signal.aborted && etat?.responsable === true) {
+      etatMembre().then(function (etat) {
+        if (!pageCachee && etat.responsable === true) {
           listeOutils.insertBefore(entreesAdmin[0], listeOutils.querySelector(".lien-espace"));
           listePanneauOutils.insertBefore(entreesAdmin[1], listePanneauOutils.querySelector(".lien-espace"));
         }
-      }).catch(function () { /* L’entrée reste masquée si le rôle n’est pas vérifiable. */ });
+      });
     };
     verifierMenuAdmin();
     window.addEventListener("pagehide", function () {
-      verificationAdmin.abort();
+      pageCachee = true;
       entreesAdmin.forEach(function (n) { n.remove(); });
     });
     window.addEventListener("pageshow", function (e) {
-      if (e.persisted) verifierMenuAdmin();
+      pageCachee = false;
+      if (e.persisted) { etatEnCours = null; verifierMenuAdmin(); }
     });
   }
 
@@ -334,7 +391,10 @@
     chercher.className = "bandeau__chercher";
     chercher.href = adresseRecherche;
     chercher.appendChild(icone("recherche"));
-    chercher.appendChild(document.createTextNode("Chercher"));
+    var motChercher = document.createElement("span");
+    motChercher.className = "titre-long";
+    motChercher.textContent = "Chercher";
+    chercher.appendChild(motChercher);
     haut.appendChild(chercher);
   }
 
@@ -378,6 +438,25 @@
     };
     etatBoutonsLecture();
     outils.insertBefore(groupeLecture, listeOutils);
+
+    // Soleil / lune : le bouton montre le thème où il mène
+    if (window.THEME) {
+      var boutonTheme = document.createElement("button");
+      boutonTheme.type = "button";
+      boutonTheme.className = "bandeau__theme";
+      var majTheme = function () {
+        var clair = window.THEME.actuel() === "clair";
+        boutonTheme.replaceChildren(icone(clair ? "lune" : "soleil"));
+        boutonTheme.title = clair ? "Passer au thème sombre" : "Passer au thème clair";
+        boutonTheme.setAttribute("aria-label", boutonTheme.title);
+      };
+      boutonTheme.addEventListener("click", function () {
+        window.THEME.changer(window.THEME.actuel() === "clair" ? "sombre" : "clair");
+        majTheme();
+      });
+      majTheme();
+      outils.insertBefore(boutonTheme, groupeLecture);
+    }
   }
 
   // Une ombre légère sous la barre quand la page défile
@@ -613,8 +692,146 @@
    });
   }
 
+  function el(tag, attrs, enfants) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (attrs[k] == null || attrs[k] === false) return;
+      if (k === "texte") n.textContent = attrs[k];
+      else if (k === "classe") n.className = attrs[k];
+      else n.setAttribute(k, attrs[k]);
+    });
+    (enfants || []).forEach(function (e) {
+      if (e == null || e === "") return;
+      n.appendChild(typeof e === "string" ? document.createTextNode(e) : e);
+    });
+    return n;
+  }
+
+  // Une carte des rangées : image 16/9 (ou pictogramme), titre, détail. o.href → lien, o.action → bouton.
+  // { image, icone, etiquette, lire, avance (0 à 1), titre, detail, accent }
+  function carteMedia(o) {
+    var cadre = el("span", { classe: "carte-media__image" });
+    var secours = function () { cadre.insertBefore(icone(o.icone || "phototheque"), cadre.firstChild); };
+    if (o.image) {
+      var img = el("img", { src: o.image, alt: "", loading: "lazy", decoding: "async" });
+      img.addEventListener("error", function () { img.remove(); secours(); });
+      cadre.appendChild(img);
+    } else secours();
+    if (o.lire) { var rond = icone("lecture"); rond.className = "carte-media__lire"; cadre.appendChild(rond); }
+    if (o.etiquette) cadre.appendChild(el("span", { classe: "carte-media__etiquette", texte: o.etiquette }));
+    if (o.avance != null) cadre.appendChild(el("span", { classe: "carte-media__avance", style: "--avance:" + Math.round(Math.max(0.03, Math.min(1, o.avance)) * 100) + "%" }));
+    var carte = el(o.href ? "a" : "button", { classe: "carte-media", href: o.href, type: o.href ? null : "button", "aria-pressed": o.presse == null ? null : String(o.presse) }, [
+      cadre,
+      el("span", { classe: "carte-media__texte" }, [
+        el("strong", { texte: o.titre }),
+        o.detail || o.accent ? el("small", null, [o.detail, o.accent ? el("b", { texte: (o.detail ? " " : "") + o.accent }) : null]) : null
+      ])
+    ]);
+    if (o.action) carte.addEventListener("click", o.action);
+    return carte;
+  }
+
+  // Une rangée : titre, « Tout voir », cartes qui défilent. Les flèches (ordinateur) ne se montrent que
+  // si la rangée dépasse, et disparaissent aux extrémités.
+  var rangees = 0;
+  function rail(o) {
+    var id = "rail-" + (++rangees);
+    var piste = el("ul", { classe: "rail__piste", role: "list" }, o.cartes.map(function (c) { return el("li", null, [c]); }));
+    function fleche(sens) {
+      var b = el("button", { type: "button", classe: "rail__fleche rail__fleche--" + (sens < 0 ? "avant" : "apres"), tabindex: "-1", "aria-hidden": "true", texte: sens < 0 ? "‹" : "›" });
+      b.addEventListener("click", function () { piste.scrollBy({ left: sens * piste.clientWidth * 0.8, behavior: "smooth" }); });
+      return b;
+    }
+    var avant = fleche(-1), apres = fleche(1);
+    function maj() {
+      avant.hidden = piste.scrollLeft < 8;
+      apres.hidden = piste.scrollLeft + piste.clientWidth > piste.scrollWidth - 8;
+    }
+    piste.addEventListener("scroll", maj, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(maj).observe(piste); else maj();
+    return el("section", { classe: "rail", "aria-labelledby": id }, [
+      el("div", { classe: "rail__tete" }, [
+        el("h2", { id: id, texte: o.titre }),
+        o.lien ? el("a", { classe: "rail__lien", href: o.lien, "aria-label": (o.lienTexte || "Tout voir") + " : " + o.titre, texte: o.lienTexte || "Tout voir" }) : null
+      ]),
+      el("div", { classe: "rail__cadre" }, [avant, piste, apres])
+    ]);
+  }
+
+  // Bannière d'une page : une vraie photo entière, son fond flouté, un titre et des boutons
+  function affiche(o) {
+    var fond = el("div", { classe: "affiche__fond", "aria-hidden": "true" });
+    if (o.fond || o.image) fond.style.backgroundImage = 'url("' + (o.fond || o.image) + '")';
+    var img = o.image ? el("img", { src: o.image, alt: o.alt || "", decoding: "async" }) : null;
+    var cadre = img ? el(o.href ? "a" : "div", { classe: "affiche__image", href: o.href, tabindex: o.href ? "-1" : null }, [img]) : null;
+    if (img) img.addEventListener("error", function () { cadre.remove(); fond.remove(); });
+    return el("section", { classe: "affiche", "aria-label": o.titre }, [
+      fond,
+      el("div", { classe: "affiche__texte" }, [
+        o.surtitre ? el("p", { classe: "affiche__surtitre", texte: o.surtitre }) : null,
+        el(o.niveau || "h2", { texte: o.titre }),
+        o.detail ? el("p", { classe: "affiche__detail", texte: o.detail }) : null,
+        el("div", { classe: "affiche__actions" }, o.actions)
+      ]),
+      cadre
+    ]);
+  }
+
+  // « Reprendre » : ce qu'on a laissé en cours, gardé sur cet appareil seulement (jamais envoyé), au plus un
+  // contenu par genre, sans historique. Le livre a sa propre mémoire (memoires-lecture-livre).
+  var CLE_REPRISE = "memoires-reprise";
+  var reprise = {
+    lire: function () { try { return JSON.parse(localStorage.getItem(CLE_REPRISE) || "{}") || {}; } catch (e) { return {}; } },
+    ecrire: function (r) { try { localStorage.setItem(CLE_REPRISE, JSON.stringify(r)); } catch (e) { /* rien */ } },
+    // Suit une vidéo ou un son lancé par la personne : retenu après 15 s, oublié près de la fin
+    suivre: function (media, genre, infos) {
+      var dernier = 0;
+      function noter() {
+        var d = media.duration, t = media.currentTime;
+        if (media.muted || !isFinite(d) || d < 60) return;   // ni lecture automatique muette, ni extrait très court
+        var tout = reprise.lire();
+        if (t > 15 && t < d - 15) tout[genre] = Object.assign({ t: Math.round(t), d: Math.round(d), le: Date.now() }, infos);
+        else if (tout[genre] && tout[genre].id === infos.id) delete tout[genre];
+        else return;
+        reprise.ecrire(tout);
+      }
+      media.addEventListener("timeupdate", function () { if (Math.abs(media.currentTime - dernier) > 10) { dernier = media.currentTime; noter(); } });
+      ["pause", "ended"].forEach(function (e) { media.addEventListener(e, noter); });
+      window.addEventListener("pagehide", noter);
+    },
+    position: function (genre, id) { var r = reprise.lire()[genre]; return r && r.id === id ? r.t : 0; },
+    oublier: function (genre) { var r = reprise.lire(); delete r[genre]; reprise.ecrire(r); }
+  };
+
+  // Charge un fichier de données après coup (provenance et transcriptions, pour l'administrateur)
+  function charger(chemin) {
+    return new Promise(function (ok, ko) {
+      var script = document.createElement("script");
+      script.src = racine + chemin;
+      script.onload = ok;
+      script.onerror = function () { script.remove(); ko(new Error("absent")); };
+      document.body.appendChild(script);
+    });
+  }
+  // Fichiers réservés : le serveur les refuse aux membres ; on ne les demande donc que pour l'administrateur
+  // (ou sur l'ordinateur de Samuel, quand le dossier prive/ est présent).
+  function chargerReserve(chemin) {
+    return (ESPACE_FAMILLE ? etatMembre() : Promise.resolve({ responsable: true })).then(function (e) {
+      if (!e.responsable) throw new Error("réservé");
+      return charger(chemin);
+    });
+  }
+
   // Outils partagés par les pages de rubrique
   window.SITE = {
+    rail: rail,
+    carteMedia: carteMedia,
+    affiche: affiche,
+    reprise: reprise,
+    etat: etatMembre,
+    apercu: apercu,
+    charger: charger,
+    chargerReserve: chargerReserve,
     surLaTele: surLaTele,
     racine: racine,
     marquerRubrique: marquerRubrique,
@@ -643,20 +860,7 @@
     normaliser: function (s) {
       return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     },
-    el: function (tag, attrs, enfants) {
-      var n = document.createElement(tag);
-      Object.keys(attrs || {}).forEach(function (k) {
-        if (attrs[k] == null || attrs[k] === false) return;
-        if (k === "texte") n.textContent = attrs[k];
-        else if (k === "classe") n.className = attrs[k];
-        else n.setAttribute(k, attrs[k]);
-      });
-      (enfants || []).forEach(function (e) {
-        if (e == null || e === "") return;
-        n.appendChild(typeof e === "string" ? document.createTextNode(e) : e);
-      });
-      return n;
-    },
+    el: el,
     // Avis en tête de page : exemples fictifs en ligne, données privées en local
     avis: function (donnees, texteDemo) {
       var avis = document.getElementById("avis");

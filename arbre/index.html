@@ -7,6 +7,7 @@
 <meta name="description" content="L'arbre généalogique de la famille : une fiche par personne, avec ses liens de parenté et ses photos.">
 <meta name="robots" content="noindex">
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 <link rel="stylesheet" href="../assets/css/rubriques.css">
 </head>
@@ -51,7 +52,8 @@
 <label>Information à corriger<select name="champ"><option>Identité</option><option>Naissance</option><option>Décès</option><option>Lien de parenté</option><option>Biographie</option><option>Source</option><option>Autre précision</option></select></label>
 <label>Votre proposition<textarea name="remarque" rows="3" maxlength="3000" required></textarea></label>
 <label>Source ou souvenir à l’appui (facultatif)<textarea name="source" rows="2" maxlength="1500"></textarea></label>
-<label>Degré de certitude<select name="certitude"><option>J'en suis sûr(e)</option><option selected>Je crois, à vérifier</option><option>Je ne sais pas trop</option></select></label>
+<div data-certitude></div>
+<p class="identite petit" hidden></p>
 <label>Votre prénom et votre nom<input name="auteur" autocomplete="name" maxlength="120" required></label>
 <button class="bouton" type="submit">Envoyer la proposition</button></form></details>
 <p role="status"></p><div class="avis-famille"></div><a href="../participer/corrections.html">Voir toutes les corrections proposées</a></section></template>

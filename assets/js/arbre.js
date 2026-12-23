@@ -100,13 +100,17 @@
     fiche.appendChild(section);
     var form = section.querySelector("form"), champs = form.elements;
     var message = section.querySelector("[role=status]"), avis = section.querySelector(".avis-famille");
+    var certitude = C.choixCertitude();
+    section.querySelector("[data-certitude]").replaceWith(certitude);
     champs.auteur.value = C.nomMemorise();
     // Dans l'espace famille : nom de la fiche de membre (imposé), sinon celui donné par Google.
     if (C.auteur) C.auteur().then(function (a) {
       if (a.nom && (a.verrouille || !champs.auteur.value)) champs.auteur.value = a.nom;
       champs.auteur.readOnly = !!a.verrouille;
-      champs.auteur.classList.toggle("champ-verrouille", !!a.verrouille);
-      if (a.verrouille) champs.auteur.title = "Nom repris de votre accès à l'espace famille (" + a.email + ")";
+      champs.auteur.closest("label").hidden = !!a.verrouille;
+      var identite = section.querySelector(".identite");
+      identite.hidden = !a.verrouille;
+      identite.textContent = "Proposition envoyée en votre nom : " + a.nom;
     });
     var version = 0;
     function charger() {
@@ -129,15 +133,16 @@
       var auteur = champs.auteur.value.trim(), remarque = champs.remarque.value.trim();
       if (!auteur || !remarque) { message.textContent = "Indiquez votre nom et votre proposition."; return; }
       bouton.disabled = true;
+      var privee = certitude.privee;
       message.textContent = "Envoi en cours…";
       C.api("", { method: "POST", body: {
-        personne: { id: p.id, nom: nom(p) }, auteur: { nom: auteur }, certitude: champs.certitude.value,
+        personne: { id: p.id, nom: nom(p) }, auteur: { nom: auteur }, certitude: certitude.value,
         propose: { champ: champs.champ.value, remarque: remarque, source: champs.source.value.trim() }
       } }).then(function () {
         form.reset();
         champs.auteur.value = auteur;
         section.querySelector("details").open = false;
-        message.textContent = "Votre proposition a été enregistrée.";
+        message.textContent = "Votre proposition a été enregistrée." + (privee ? " Elle est privée : seuls vous et Samuel la voyez." : "");
         charger();
       }).catch(function () { message.textContent = "Envoi non confirmé. Votre saisie est conservée."; })
         .then(function () { bouton.disabled = false; });

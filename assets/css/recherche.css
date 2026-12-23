@@ -42,7 +42,7 @@
 .resultat-recherche h3 a { display: inline-block; padding: 0.3rem 0; }
 .resultat-recherche p { margin: 0.25rem 0 0; }
 .resultat-recherche__apercu { font-size: 1rem; line-height: 1.5; }
-.resultat-recherche mark { background: #f1e3c8; color: var(--encre); }
+.resultat-recherche mark { background: var(--marque); color: var(--encre); }
 .groupe-recherche .bouton { margin-top: 0.75rem; }
 
 @media (max-width: 30rem) {

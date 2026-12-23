@@ -24,7 +24,7 @@
     carte: '<path d="M8 16l14-6 20 6 14-6v38l-14 6-20-6-14 6z"/><path d="M22 10v38M42 16v38"/>'
   };
   function picto(type) {
-    var svg = '<svg viewBox="0 0 64 64" fill="none" stroke="#7a5a3c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PICTOS[type] || PICTOS.papier) + "</svg>";
+    var svg = '<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (PICTOS[type] || PICTOS.papier) + "</svg>";
     var d = el("div", { classe: "document__visuel" });
     d.innerHTML = svg;
     return d;

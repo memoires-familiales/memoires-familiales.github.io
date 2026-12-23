@@ -39,14 +39,14 @@
 .photo-admin-grand__image { display: grid; place-items: center; margin: 0.8rem 0; background: var(--papier); }
 .photo-admin-grand__image img { max-height: 72dvh; object-fit: contain; }
 .statut-admin { padding: 0.25rem 0.55rem; border-radius: 3px; background: var(--papier); color: var(--encre); font: 0.85rem var(--sans); }
-.statut-admin[data-statut="à vérifier"] { background: #f3e4c2; }
-.statut-admin[data-statut="confirmée"], .statut-admin[data-statut="appliquée"] { background: #e1e9d9; color: #344631; }
-.statut-admin[data-statut="rejetée"] { background: #f2dfd9; color: #70392c; }
+.statut-admin[data-statut="à vérifier"] { background: var(--selection); }
+.statut-admin[data-statut="confirmée"], .statut-admin[data-statut="appliquée"] { background: var(--fond-valide); color: var(--valide); }
+.statut-admin[data-statut="rejetée"] { background: var(--fond-alerte); color: var(--alerte); }
 .statut-admin[data-statut="retirée"] { background: transparent; border: 1px dashed var(--filet); color: var(--encre-douce); }
 .meta-admin { margin: 0.4rem 0; color: var(--encre-douce); font: 0.9rem/1.55 var(--sans); }
 .meta-admin:empty { display: none; }
 .comparaison-admin { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.65rem; margin: 0.9rem 0; }
-.comparaison-admin__colonne { min-width: 0; padding: 0.65rem; border-left: 2px solid var(--filet); background: #f9f3e9; }
+.comparaison-admin__colonne { min-width: 0; padding: 0.65rem; border-left: 2px solid var(--filet); background: var(--creux); }
 .comparaison-admin dt { font: 600 0.85rem/1.4 var(--sans); color: var(--stylo); }
 .comparaison-admin dd { margin: 0.35rem 0 0; font-size: 1rem; line-height: 1.45; white-space: pre-line; }
 .comparaison-admin ul { margin: 0; padding-left: 1.05rem; }
@@ -76,8 +76,8 @@
 .indicateurs-admin button:disabled { cursor: default; opacity: 1; }
 .filtres-membres { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); max-width: 40rem; margin-bottom: 0.75rem; }
 .alerte-membres { margin: 0.75rem 0; padding: 0.75rem 1rem; border-left: 4px solid var(--cafe); background: var(--carton); font: 0.92rem/1.5 var(--sans); }
-.alerte-membres--grave { border-left-color: #a33a2a; }
-.avis--erreur { color: #8c2f22; }
+.alerte-membres--grave { border-left-color: var(--alerte); }
+.avis--erreur { color: var(--alerte); }
 .etiquette-statut { display: inline-block; padding: 0.1rem 0.55rem; border: 1px solid var(--filet); border-radius: 999px; font: 0.8rem var(--sans); white-space: nowrap; }
 .etiquette-statut--en-attente { border-color: var(--stylo); color: var(--stylo); }
 .etiquette-statut--acceptée, .etiquette-statut--autorisé { border-color: var(--cafe); color: var(--cafe-fonce); }
@@ -94,7 +94,7 @@
 .table-membres small { display: block; color: var(--encre-douce); overflow-wrap: anywhere; }
 .table-membres .actions-membre { margin-top: 0; }
 .membre-ferme td { color: var(--encre-douce); }
-.synchro-a-faire { color: #8c2f22; }
+.synchro-a-faire { color: var(--alerte); }
 .lien-membre { padding: 0; border: 0; background: none; color: var(--cafe-fonce); font: 600 0.95rem var(--sans); text-decoration: underline; cursor: pointer; text-align: left; }
 .fiche-membre {
   width: min(44rem, calc(100% - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: clamp(0.9rem, 3vw, 1.6rem);
@@ -116,8 +116,8 @@
   .infos-membre { grid-template-columns: 1fr; }
   .infos-membre dd { margin-bottom: 0.4rem; }
 }
-.sur-le-site[data-etat="applique"], .sur-le-site[data-etat="deja"] { color: #344631; }
-.sur-le-site[data-etat="partiel"], .sur-le-site[data-etat="conflit"], .sur-le-site[data-etat="introuvable"] { color: #70392c; }
+.sur-le-site[data-etat="applique"], .sur-le-site[data-etat="deja"] { color: var(--valide); }
+.sur-le-site[data-etat="partiel"], .sur-le-site[data-etat="conflit"], .sur-le-site[data-etat="introuvable"] { color: var(--alerte); }
 
 /* Page des films (envoi vers R2) */
 .envois-films { padding-left: 1.2rem; }

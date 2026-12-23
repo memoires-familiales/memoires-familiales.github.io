@@ -1,4 +1,7 @@
-/* La voix de Mamili : extraits audio rangés par chapitre du livre, avec leur transcription.
+/* La voix de Mamili : extraits audio rangés par chapitre du livre.
+   Les transcriptions sont réservées à l'administrateur (prive/voix-transcriptions.js, que le serveur ne
+   remet qu'à lui). La recherche des membres en profite sans les recevoir : /api/voix/recherche ne
+   renvoie que les identifiants des extraits où un mot est prononcé.
    Données : window.VOIX (exemple fictif, puis prive/voix.js produit par outils/catalogue_voix.py).
    Le numéro de chapitre est la clé (0 = prologue, vide = témoignage hors livre). */
 (function () {

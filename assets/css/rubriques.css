@@ -56,7 +56,7 @@
 .champ-recherche input:focus, .formulaire input:focus, .formulaire select:focus, .formulaire textarea:focus {
   border-color: var(--cafe-fonce);
   outline: none;
-  box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35);
+  box-shadow: 0 0 0 2px var(--halo);
 }
 
 .discret { color: var(--encre-douce); font-size: 0.95rem; }
@@ -169,7 +169,7 @@
   display: grid;
   gap: 1.6rem;
   padding: 1.6rem 1rem;
-  background: #efe6d5;
+  background: var(--creux);
   border-radius: 3px;
 }
 
@@ -288,7 +288,7 @@
   font-family: var(--sans);
   font-size: 0.9375rem;
 }
-.filtres-voix select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35); }
+.filtres-voix select:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
 @media (max-width: 46rem) { .filtres-voix { grid-template-columns: 1fr 1fr; } .filtres-voix .champ-recherche { grid-column: 1 / -1; } }
 
 /* Fiche d'un extrait */
@@ -302,7 +302,7 @@
   gap: 0.3rem;
   padding: 0.6rem 0.85rem;
   border-left: 3px solid var(--stylo);
-  background: rgba(52, 80, 110, 0.06);
+  background: var(--creux);
 }
 .divergence strong { font-family: var(--sans); font-size: 0.9375rem; font-weight: 600; color: var(--stylo); }
 .divergence p { font-size: 0.95rem; }
@@ -329,7 +329,7 @@
 }
 
 .choix-type button { min-height: 2.3rem; }
-.choix-type button[aria-pressed="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--carton); }
+.choix-type button[aria-pressed="true"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
 
 .grille-documents {
   display: grid;
@@ -353,8 +353,9 @@
 .document__visuel {
   display: grid;
   place-items: center;
+  color: var(--cafe-fonce);
   aspect-ratio: 5 / 2;
-  background: #efe6d5;
+  background: var(--creux);
 }
 
 .document__visuel svg { width: 3.4rem; height: 3.4rem; }
@@ -478,7 +479,7 @@
 .liste-fichiers .nom-fichier { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
 .liste-fichiers .poids-fichier { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 .liste-fichiers .total-fichiers { border-bottom: 0; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
-.liste-fichiers .total-fichiers.trop { color: #8a2e1e; }
+.liste-fichiers .total-fichiers.trop { color: var(--alerte); }
 
 .coordonnees { display: grid; gap: 0.9rem; }
 .coordonnees .discret { margin: -0.3rem 0 0; font-size: 0.9375rem; }
@@ -496,15 +497,15 @@
 .formulaire input[type="email"]:focus, .formulaire input[type="tel"]:focus {
   border-color: var(--cafe-fonce);
   outline: none;
-  box-shadow: 0 0 0 2px rgba(52, 80, 110, 0.35);
+  box-shadow: 0 0 0 2px var(--halo);
 }
 
 .erreur {
   margin: 0;
   padding: 0.6rem 0.8rem;
-  border-left: 3px solid #8a2e1e;
+  border-left: 3px solid var(--alerte);
   background: var(--carton);
-  color: #8a2e1e;
+  color: var(--alerte);
   font-family: var(--sans);
   font-size: 0.9375rem;
 }
@@ -561,7 +562,7 @@
   margin: 1rem 0 0.5rem;
   padding: 0.9rem 1.1rem;
   border-left: 3px solid var(--cafe);
-  background: rgba(122, 90, 60, 0.06);
+  background: var(--creux);
 }
 .archives .tete-collection h2 { margin: 0 0 0.3rem; }
 .archives .tete-collection p { margin: 0.3rem 0 0; }
@@ -688,8 +689,8 @@
 }
 .lecture__texte p { margin: 0; text-indent: 1.4em; text-align: left; }
 .lecture__texte p.sans-alinea { text-indent: 0; }
-.lecture__texte mark { background: #f2dfa6; color: inherit; padding: 0 0.1em; }
-.lecture__texte .lecture__repere { background: linear-gradient(to right, rgba(242, 223, 166, 0.55), rgba(242, 223, 166, 0.15)); box-shadow: -0.6rem 0 0 rgba(242, 223, 166, 0.55); }
+.lecture__texte mark { background: var(--marque); color: inherit; padding: 0 0.1em; }
+.lecture__texte .lecture__repere { background: linear-gradient(to right, var(--marque), var(--marque)); box-shadow: -0.6rem 0 0 var(--marque); }
 .lecture__encadre {
   margin: 0.9rem 0 0.9rem 1.4em !important;
   text-indent: 0 !important;
@@ -715,7 +716,7 @@
   color: var(--cafe-fonce);
   user-select: none;
 }
-.lecture__folio--cible { background: #f2dfa6; border-radius: 2px; }
+.lecture__folio--cible { background: var(--marque); border-radius: 2px; }
 .lecture__intertitre { margin: 1.8rem 0 0.8rem; font-size: 1.25em; font-weight: normal; font-style: italic; }
 .lecture__separateur { margin: 1.2rem 0 !important; text-align: center !important; text-indent: 0 !important; letter-spacing: 0.4em; color: var(--cafe); }
 
@@ -827,7 +828,7 @@
   .lecture-sommaire ol { margin: 0; padding: 0; list-style: none; }
   .lecture-sommaire a, .lecture-sommaire__absent { display: flex; gap: 0.6rem; min-height: 2.5rem; box-sizing: border-box; padding: 0.55rem 0.6rem; border-radius: 0.5rem; font-size: 0.98rem; line-height: 1.3; color: var(--encre-douce); text-decoration: none; }
   .lecture-sommaire a:hover { background: var(--carton); color: var(--encre); }
-  .lecture-sommaire a[aria-current="page"] { background: #efe4d2; color: var(--encre); font-weight: 600; }
+  .lecture-sommaire a[aria-current="page"] { background: var(--selection); color: var(--encre); font-weight: 600; }
   .lecture-sommaire__absent { opacity: 0.55; }
   .lecture-sommaire__numero { flex: none; min-width: 1.6rem; color: var(--cafe); font-variant-numeric: tabular-nums; }
   .lecture-annexe { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-top: 2rem; }
@@ -959,3 +960,20 @@
 @media (max-width: 74.99rem) {
   .compte-films { font-size: 1.0625rem; }
 }
+
+/* ---------- V2 « Cinéma patrimonial » : grilles de cartes ---------- */
+.grille-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 1.1rem 1rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.grille-cartes > li { display: flex; min-width: 0; }
+.carte-favori { position: relative; flex-direction: column; gap: 0.5rem; }
+.carte-favori .bouton-favori { align-self: flex-end; }
+@media (max-width: 46rem) { .grille-cartes { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.9rem 0.8rem; } }
+
+/* Films : affiches en grille, visionneuse du film (cadre commun « fiche » dans phototheque.css) */
+.grille-cartes .film { display: flex; gap: 0; padding: 0; border: 0; }
+.fiche-film .film__media { display: grid; justify-items: center; padding: 0 0 0.6rem; background: #0b0d0c; }
+.fiche-film .ecran { width: 100%; max-width: 100%; height: 72vh; height: 72dvh; aspect-ratio: auto; border: 0; border-radius: 0; background: #0b0d0c; }
+.fiche-film .ecran video { width: 100%; height: 100%; max-height: 72vh; background: #0b0d0c; }
+.fiche-film .fiche__texte h2 { font: 400 1.75rem/1.2 var(--serif); }
+.fiche-film .film__fiche { margin-top: 0.4rem; }
+.fiche-film .film__fiche .personnes, .fiche .personnes { gap: 0.5rem; }
+@media (max-width: 46rem) { .fiche-film .ecran { height: 45vh; height: 45dvh; } }

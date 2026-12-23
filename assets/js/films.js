@@ -1,4 +1,5 @@
-/* Les films de famille : un écran par film et sa fiche (comme celle d'une photo).
+/* Les films de famille : une affiche par film, et la visionneuse (le film en grand, sa fiche dessous,
+   comme pour une photo). La vidéo n'est demandée au serveur qu'à l'ouverture du film.
    La fiche donne le titre, la date, le lieu, l'événement et les personnes ; chacun peut proposer une
    correction (assets/js/correction-photo.js, partagé avec la photothèque).
    Description et séquences sont des données internes (référentiel de la vidéothèque) : jamais
@@ -66,12 +67,39 @@
   var zone = document.getElementById("films");
   var fiches = [];   // { f, article, noms } : pour les albums
   (films.films || []).forEach(function (f) {
+    var noms = nomsAffiches(f);
+    var lieu = String(f.lieu || "").split(",")[0];
+    var carte = S.carteMedia({
+      image: f.affiche ? S.racine + f.affiche : null, icone: "films", lire: !!f.fichier,
+      etiquette: f.fichier ? f.duree : f.statut === "à numériser" ? "Bobine à numériser" : "Film à venir",
+      titre: f.titre, detail: [f.date && f.date.libelle, lieu].filter(Boolean).join(" · "),
+      action: function () { ouvrirFilm(f, false); }
+    });
+    var article = el("article", { classe: "film", id: f.id }, [carte]);
+    zone.appendChild(article);
+    fiches.push({ f: f, article: article, noms: noms });
+  });
+
+  // ---------------------------------------------------------------- la visionneuse
+
+  function $(id) { return document.getElementById(id); }
+  var visionneuse = $("fiche-film"), courant = null, enchainer = false;
+  function visibles() { return fiches.filter(function (x) { return !x.article.hidden; }).map(function (x) { return x.f; }); }
+
+  function ouvrirFilm(f, lancer) {
+    arreterVideo();
+    courant = f;
     var video = f.fichier ? el("video", { controls: "", preload: "metadata", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null }) : null;
     var ecran = el("div", { classe: "ecran" }, video ? [video] : [
       el("span", { classe: "ecran__lecture", "aria-hidden": "true" }),
       el("span", { classe: "ecran__statut", texte: f.statut === "à numériser" ? "Bobine à numériser" : "Film à venir" })
     ]);
-
+    if (video) {
+      var depart = S.reprise.position("film", f.id);
+      if (depart) video.addEventListener("loadedmetadata", function () { video.currentTime = depart; }, { once: true });
+      S.reprise.suivre(video, "film", { id: f.id, titre: f.titre });
+      video.addEventListener("ended", function () { if (enchainer) changerFilm(1, true); });
+    }
     // La fiche, comme pour une photo
     var dl = el("dl", { classe: "film__fiche" });
     ligne(dl, "Date", f.date && f.date.libelle, "Non renseignée");
@@ -85,24 +113,54 @@
     if (f.inconnus) blocPersonnes.push(el("span", { classe: "inconnus", texte: (noms.length ? "et " : "") + S.pluriel(f.inconnus, "personne à identifier", "personnes à identifier") }));
     ligne(dl, "Dans le film", blocPersonnes, "Personnes à identifier");
     if (f.chapitre) ligne(dl, "Dans le livre", el("a", { href: S.racine + "livre/index.html#chapitre-" + f.chapitre.numero, texte: "Chapitre " + f.chapitre.numero + ". " + f.chapitre.titre }));
-
     var corrections = null;
     if (C && films.mode !== "demo") {
       corrections = el("dl", { classe: "film__fiche film__corrections" });
       ligne(corrections, "Vous reconnaissez quelqu'un ? Une date est fausse ?", boutonCorriger(f));
       if (C.propositions) C.propositions(f, corrections, "film");
     }
-
-    var article = el("article", { classe: "film", id: f.id }, [
-      el("div", { classe: "film__media" }, [ecran]),   // le bouton « Regarder sur la télé » se place sous l'écran
-      el("div", null, [
-        el("h2", { texte: f.titre }),
-        dl,
-        corrections
-      ])
-    ]);
-    zone.appendChild(article);
-    fiches.push({ f: f, article: article, noms: noms });
+    var corps = $("fiche-film-corps");
+    corps.textContent = "";
+    corps.appendChild(el("div", { classe: "film__media" }, [ecran]));   // « Regarder sur la télé » se place sous l'écran
+    corps.appendChild(el("div", { classe: "fiche__texte" }, [
+      el("div", { classe: "tete-info" }, [el("h2", { id: "fiche-film-titre", texte: f.titre }), window.FAVORIS ? window.FAVORIS.bouton("film", f.id, f.titre) : null]),
+      dl, corrections
+    ]));
+    var liste = visibles(), rang = liste.indexOf(f);
+    $("film-position").textContent = rang >= 0 ? "Film " + (rang + 1) + " sur " + liste.length : "";
+    $("film-precedent").disabled = rang <= 0;
+    $("film-suivant").disabled = rang < 0 || rang >= liste.length - 1;
+    adresse("#" + encodeURIComponent(f.id));
+    if (!visionneuse.open) visionneuse.showModal();
+    corps.scrollTop = 0;
+    if (video && lancer) { var p = video.play(); if (p && p.catch) p.catch(function () { /* le bouton de lecture reste là */ }); }
+  }
+  function changerFilm(pas, lancer) {
+    var liste = visibles(), i = liste.indexOf(courant) + pas;
+    if (i >= 0 && i < liste.length) ouvrirFilm(liste[i], lancer); else enchainer = false;
+  }
+  function arreterVideo() {
+    var v = visionneuse.querySelector("video");
+    if (v && !v.paused && !(S.surLaTele && S.surLaTele(v))) v.pause();   // un film regardé sur la télévision continue
+  }
+  function adresse(fragment) {
+    try { history.replaceState(history.state, "", location.pathname + location.search + fragment); } catch (e) { /* cadre restreint */ }
+  }
+  $("film-precedent").addEventListener("click", function () { enchainer = false; changerFilm(-1); });
+  $("film-suivant").addEventListener("click", function () { changerFilm(1, enchainer); });
+  $("film-fermer").addEventListener("click", function () { visionneuse.close(); });
+  visionneuse.addEventListener("close", function () {
+    arreterVideo();
+    enchainer = false;
+    adresse("");
+    var x = fiches.filter(function (y) { return y.f === courant; })[0];
+    if (x) x.article.querySelector("button").focus();
+  });
+  $("films-enchainer").addEventListener("click", function () {
+    var liste = visibles().filter(function (f) { return f.fichier; });
+    if (!liste.length) return;
+    enchainer = true;
+    ouvrirFilm(liste[0], true);
   });
 
   // ---------------------------------------------------------------- albums (comme pour les photos)
@@ -216,10 +274,8 @@
       var ok = correspond(x, filtre);
       x.article.hidden = !ok;
       if (ok) visibles++;
-      else Array.prototype.forEach.call(x.article.querySelectorAll("video"), function (v) {
-        if (!v.paused && !(S.surLaTele && S.surLaTele(v))) v.pause();
-      });
     });
+    $("films-enchainer").hidden = !fiches.some(function (x) { return !x.article.hidden && x.f.fichier; });
     var album = filtre ? albumsDe(filtre.type).filter(function (a) { return memeFiltre(a.filtre, filtre); })[0] : null;
     document.getElementById("films-titre").textContent = album ? album.titre : filtre ? "Films choisis" : "Tous les films";
     document.getElementById("films-tout").hidden = !filtre;
@@ -291,16 +347,21 @@
 
   // après une correction enregistrée, la proposition apparaît aussitôt sous le film
   if (C && C.surEnvoi) C.surEnvoi(function (f) {
-    var article = f && document.getElementById(f.id);
-    var dl = article && article.querySelector(".film__corrections");
+    var dl = f && f === courant && visionneuse.querySelector(".film__corrections");
     if (dl && C.propositions) C.propositions(f, dl, "film");
   });
 
   if (!zone.children.length) zone.appendChild(el("p", { classe: "vide-rubrique", texte: "Aucun film n'est encore numérisé." }));
-  var cible = S.ancre();
-  if (cible && cible.parentElement === zone) {
-    if (cible.hidden && fiches.length) { filtre = null; appliquer(); }
-    cible.scrollIntoView();
+  // Lien direct vers un film : films/#identifiant
+  function suivreAncre() {
+    var cible = S.ancre();
+    var x = cible && fiches.filter(function (y) { return y.article === cible; })[0];
+    if (!x) return;
+    if (cible.hidden) { filtre = null; appliquer(); adresse("#" + encodeURIComponent(x.f.id)); }
+    cible.scrollIntoView({ block: "center" });
+    ouvrirFilm(x.f, false);
   }
+  suivreAncre();
+  window.addEventListener("hashchange", suivreAncre);
   });
 })();
