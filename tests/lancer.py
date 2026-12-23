@@ -29,7 +29,7 @@ EXTENSIONS_PERMISES = {".html", ".js", ".mjs", ".css", ".py", ".md", ".yml", ".s
 FICHIERS_PERMIS = {".gitignore", ".nojekyll"}
 # Application télé d'essai (images et sons fictifs) : ce fichier précis, reconnu à son empreinte SHA-256.
 # Changer l'empreinte seulement après avoir vérifié que la nouvelle version ne contient rien de la famille.
-APPLICATION_TELE = {"tv/essai.apk": "b97a4c66e3311cd30c61c7146baf3871d39e6b240a71f87a769b6d4c324d2a64"}
+APPLICATION_TELE = {"tv/essai.apk": "a669fd40c553fb7721e336de0ad3d07aeea8021ead2afe20ed9562d427db58f9"}
 
 echecs = []
 
