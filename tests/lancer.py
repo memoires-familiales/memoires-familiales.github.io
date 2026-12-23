@@ -27,9 +27,9 @@ RACINE = Path(__file__).resolve().parents[1]
 # seulement après avoir vérifié que le fichier ne contient rien de la famille.
 EXTENSIONS_PERMISES = {".html", ".js", ".mjs", ".css", ".py", ".md", ".yml", ".svg", ".command"}
 FICHIERS_PERMIS = {".gitignore", ".nojekyll"}
-# Application télé d'essai (images et sons fictifs) : ce fichier précis, reconnu à son empreinte SHA-256.
+# Application télé (ni donnée ni secret : elle ouvre /tele/accueil) : ce fichier précis, reconnu à son empreinte SHA-256.
 # Changer l'empreinte seulement après avoir vérifié que la nouvelle version ne contient rien de la famille.
-APPLICATION_TELE = {"tv/essai.apk": "a669fd40c553fb7721e336de0ad3d07aeea8021ead2afe20ed9562d427db58f9"}
+APPLICATION_TELE = {"tv/memoires-tv.apk": "d277ba39f26af88ab2cab40ef4b8777b101b5f27d6d70c9a7454b04989e54b04"}
 
 echecs = []
 

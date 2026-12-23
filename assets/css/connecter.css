@@ -1,0 +1,16 @@
+/* Page « Connecter une télé » (connecter/). */
+.connecter__code, .connecter__demande { max-width: 30rem; }
+.connecter__code input { font-size: 1.4rem; letter-spacing: 0.08em; text-transform: uppercase; }
+.connecter__code input::placeholder { opacity: 0.45; }
+.connecter__lettres { margin: 0; font-size: 2.4rem; font-weight: 700; line-height: 1.1; letter-spacing: 0.06em; white-space: nowrap; }
+/* Une télé attend : le code, son nom et le bouton tiennent sur un écran de téléphone. */
+.connecter--demande .resume { display: none; }
+.connecter--demande .tete { margin-bottom: 0.5rem; }
+.connecter__demande { gap: 0.9rem; }
+.connecter__demande p { margin: 0; }
+.connecter .bouton { min-height: 2.9rem; }
+.connecter__message:empty { display: none; }
+.connecter__message { font-weight: 600; }
+.connecter__liste { list-style: none; margin: 0; padding: 0; max-width: 44rem; }
+.connecter__liste li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; padding: 0.9rem 0; border-top: 1px solid var(--filet); }
+.connecter__liste p { margin: 0; overflow-wrap: anywhere; }

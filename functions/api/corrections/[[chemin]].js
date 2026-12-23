@@ -205,6 +205,12 @@ async function enAttente(db, env) {
   return tableauAttente(cles, String(env.CLE_TELE || ""));
 }
 
+// Corrections validées, telles que la famille les voit sur le site (aussi pour les télés connectées : functions/tele/api/).
+export async function correctionsAcceptees(db) {
+  await preparer(db);
+  return (await lister(db, "", "", false, "", "", false)).filter(c => ACCEPTEES.includes(c.statut)).map(validee);
+}
+
 export async function onRequest(contexte) {
   const { request: requete, env, params } = contexte;
   const chemin = [].concat(params.chemin || []).filter(Boolean);

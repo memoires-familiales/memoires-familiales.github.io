@@ -1,7 +1,9 @@
 # Données de la famille : jamais publiées
 prive/
-# … sauf le code de la fonction qui lit les films rangés dans R2 (adresse /prive/videos/*)
+# … sauf le code des fonctions qui lisent les films rangés dans R2 (adresse /prive/videos/*)
+# et les contenus montrés aux télés connectées (adresse /tele/prive/*)
 !/functions/prive/
+!/functions/tele/prive/
 
 # Jeux de démonstration locaux et anciens chemins de données
 /data/

@@ -30,6 +30,7 @@ export async function onRequest(contexte) {
       <button type="button" class="bouton bouton--discret" id="importer-cloudflare" hidden>Importer les adresses déjà autorisées dans Cloudflare</button>
       <a class="bouton bouton--discret" href="/api/membres/export?format=csv">Exporter (CSV)</a>
       <a class="bouton bouton--discret" href="/favoris/index.html#membres">Favoris des membres</a>
+      <a class="bouton bouton--discret" href="/connecter/index.html">Télés connectées</a>
     </div>
     <div id="liste-membres"></div>
   </section>
