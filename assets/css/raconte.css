@@ -37,6 +37,8 @@
 .raconte-liste__chapitre .numero { min-width: 2rem; color: var(--cafe-fonce); }
 .raconte-liste__titre { flex: 1 1 14rem; }
 .raconte-liste__meta { font-family: var(--sans); font-size: 1rem; color: var(--encre-douce); }
+/* Téléphone : la durée se place sous le titre, dans la même colonne */
+@media (max-width: 36rem) { .raconte-liste__chapitre { display: grid; grid-template-columns: 2rem minmax(0, 1fr); } .raconte-liste__chapitre .raconte-liste__meta { grid-column: 2; } }
 
 @media (max-width: 40rem) {
   .raconte:not(.raconte--plein) .raconte__scene { aspect-ratio: 4 / 5; }

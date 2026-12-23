@@ -142,7 +142,7 @@
       el("ul", null, liste.map(function (v) {
         return el("li", null, [
           el("a", { href: S.racine + "voix/index.html#" + encodeURIComponent(v.id), texte: v.titre }),
-          v.duree ? el("span", { classe: "discret", texte: ", " + v.duree }) : null,
+          v.duree ? el("span", { classe: "discret", texte: " (" + v.duree + ")" }) : null,
           v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-duree": v.duree || null }) : null
         ]);
       }))
