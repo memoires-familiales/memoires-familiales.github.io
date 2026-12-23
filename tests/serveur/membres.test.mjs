@@ -17,7 +17,7 @@ const MARIE = "marie@essai.fr";
 
 const demande = (corps, ip = "198.51.100.1", origine = PUBLIC) => appeler(inscription, {
   url: ORIGINE + "/api/inscription", methode: "POST", env,
-  corps: { prenom: "Lucie", nom: "Essai", email: "lucie@essai.fr", lien: "Petite-fille de Colette",
+  corps: { prenom: "Lucie", nom: "Essai", email: "lucie@essai.fr", lien: "Champ d'un ancien formulaire",
     message: "", engagement: true, duree: 8000, site_web: "", ...corps },
   entetes: { Origin: origine, "CF-Connecting-IP": ip }
 });
@@ -55,7 +55,13 @@ test("demande d'accès : robots ignorés sans le leur dire, champs obligatoires 
   assert.equal(await nombre("SELECT COUNT(*) AS n FROM demandes_acces WHERE email LIKE 'robot%'"), 0);
   assert.equal((await demande({ email: "x@essai.fr", engagement: false }, "198.51.100.2")).json.erreur, "engagement");
   assert.equal((await demande({ email: "pas-une-adresse" }, "198.51.100.2")).json.erreur, "email");
-  assert.equal((await demande({ email: "y@essai.fr", lien: "" }, "198.51.100.2")).json.erreur, "lien");
+});
+
+test("demande d'accès : le lien avec la famille n'est plus demandé ni conservé (V2)", async () => {
+  assert.equal(await nombre("SELECT COUNT(*) AS n FROM demandes_acces WHERE lien <> ''"), 0, "ancien formulaire : réponse ignorée");
+  assert.equal((await demande({ email: "sanslien@essai.fr", lien: undefined }, "198.51.100.7")).statut, 200);
+  assert.equal(await nombre("SELECT COUNT(*) AS n FROM demandes_acces WHERE email = 'sanslien@essai.fr'"), 1);
+  await env.CORRECTIONS.prepare("DELETE FROM demandes_acces WHERE email = 'sanslien@essai.fr'").run();
 });
 
 test("demande d'accès : trois par heure au plus depuis une même connexion", async () => {
@@ -179,8 +185,10 @@ test("synchronisation Cloudflare : ouvre ou ferme la seule adresse concernée, s
 
 // ——— Fichier réservé et pages d'administration ———
 
-test("provenance des voix : réservée à l'administrateur, jamais mise en cache ; le reste passe", async () => {
-  const url = ORIGINE + "/prive/voix-provenance.js";
+for (const fichier of ["voix-provenance.js", "voix-transcriptions.js"]) test(fichier + " : réservé à l'administrateur, jamais mis en cache ; le reste passe", async () => {
+  const url = ORIGINE + "/prive/" + fichier;
+  const apercu = await appeler(filtre, { url, env, email: ADMIN, cookie: "memoires-apercu=1" });
+  assert.deepEqual([apercu.statut, apercu.suivant], [403, false], "« Voir comme un membre »");
   const admin = await appeler(filtre, { url, env, email: ADMIN });
   assert.equal(admin.statut, 200);
   assert.equal(admin.suivant, true);

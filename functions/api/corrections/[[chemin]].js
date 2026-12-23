@@ -1,5 +1,6 @@
 // Base D1 commune aux corrections sur les photos, les films et les fiches de l’arbre.
 import { courrielAccess, estAdministrateur } from "../../_lib/acces.js";
+import { estPrivee, enApercu, champsProposes, tableauAttente } from "../../_lib/confidentialite.js";
 
 const STATUTS = ["proposée", "confirmée", "à vérifier", "appliquée", "rejetée"];
 // Statuts dont la valeur retenue s'affiche sur le site (assets/js/corrections-validees.js)
@@ -82,7 +83,22 @@ function propositionRetenue(p, personne) {
   return Object.values(retenue).some(v => v.length) ? retenue : null;
 }
 
-async function lister(db, photo, personne, admin, film, email) {
+// Correction acceptée telle qu'elle s'affiche sur le site : la valeur retenue et de quoi l'appliquer,
+// jamais son auteur, sa certitude, ses avis ni la proposition d'origine.
+function validee(c) {
+  const v = c.valeur || {}, a = c.actuel || {};
+  const valeur = c.personne ? { champ: v.champ, remarque: v.remarque } : {
+    date: v.date, lieu: v.lieu, evenement: v.evenement, retirer: listeValeurs(v.retirer),
+    remplacer: listeValeurs(v.remplacer).map(r => ({ avant: r.avant, apres: r.apres })),
+    ajouter: listeValeurs(v.ajouter).map(x => ({ nom: x.nom }))
+  };
+  return { id: c.id, statut: c.statut, photo: c.photo, film: c.film, personne: c.personne, validee: true,
+    actuel: c.personne ? {} : { date: a.date, lieu: a.lieu, evenement: a.evenement }, valeur };
+}
+
+// admin : tableau de modération et exports (toutes les données). privees : les propositions privées
+// des autres sont lisibles (l'administrateur qui consulte le site, hors « Voir comme un membre »).
+async function lister(db, photo, personne, admin, film, email, privees) {
   const condition = personne ? " WHERE json_extract(actuel, '$.personne.id') = ?1"
     : film ? " WHERE json_extract(actuel, '$.film.id') = ?1"
     : photo ? " WHERE photo_numero = ?1 OR photo_id = ?1" : "";
@@ -125,6 +141,7 @@ async function lister(db, photo, personne, admin, film, email) {
       auteur: { nom: l.auteur_nom || "", email: admin ? l.auteur_email || "" : (l.auteur_email ? "connecté(e)" : "") },
       statut: l.statut,
       mien,
+      privee: estPrivee(l.certitude),
       avis: {
         confirme: siens.filter(a => a.avis === "confirme").length,
         doute: siens.filter(a => a.avis === "doute").length,
@@ -150,7 +167,7 @@ async function lister(db, photo, personne, admin, film, email) {
       });
     }
     return correction;
-  });
+  }).filter(c => admin || privees || c.mien || !c.privee || ACCEPTEES.includes(c.statut));
 }
 
 function enCSV(corrections) {
@@ -175,12 +192,26 @@ function enCSV(corrections) {
   return "﻿" + tete.join(";") + "\n" + lignes.join("\n") + "\n";
 }
 
+// Informations déjà proposées et pas encore tranchées, sous une forme qui ne désigne rien
+// (functions/_lib/confidentialite.js) : « Au fil » ne les redemande pas.
+async function enAttente(db, env) {
+  const lignes = (await db.prepare(`SELECT photo_id, photo_numero, actuel, propose FROM corrections
+    WHERE statut IN (${RETIRABLES.map(s => `'${s}'`).join(", ")})`).all()).results || [];
+  const cles = lignes.flatMap(l => {
+    const actuel = lireJSON(l.actuel, {}) || {};
+    const id = actuel.film?.id || l.photo_id || l.photo_numero;
+    return id && !actuel.personne ? champsProposes(lireJSON(l.propose, {})).map(champ => [id, champ]) : [];
+  });
+  return tableauAttente(cles, String(env.CLE_TELE || ""));
+}
+
 export async function onRequest(contexte) {
   const { request: requete, env, params } = contexte;
   const chemin = [].concat(params.chemin || []).filter(Boolean);
   const db = env.CORRECTIONS;
   const email = await courrielAccess(requete, env);
-  const estResponsable = estAdministrateur(email, env);
+  const apercu = enApercu(requete);
+  const estResponsable = !apercu && estAdministrateur(email, env);
   const url = new URL(requete.url);
   const format = url.searchParams.get("format");
   const listeAdmin = !chemin.length && requete.method === "GET" && (format || url.searchParams.has("moderation"));
@@ -190,7 +221,8 @@ export async function onRequest(contexte) {
   }
 
   if (chemin.length === 1 && chemin[0] === "etat" && requete.method === "GET") {
-    return reponse({ base: !!db, email, responsable: estResponsable, nom: await nomMembre(db, email) });
+    return reponse({ base: !!db, email, responsable: estResponsable, nom: await nomMembre(db, email),
+      ...(apercu && estAdministrateur(email, env) ? { apercu: true } : {}) });
   }
   if (!db) return erreur(503, "base-absente", "La base des corrections n'est pas encore reliée à l'espace famille.");
   await preparer(db);
@@ -198,8 +230,15 @@ export async function onRequest(contexte) {
   // ---- liste et export
   if (!chemin.length && requete.method === "GET") {
     let corrections = await lister(db, url.searchParams.get("photo") || "", url.searchParams.get("personne") || "", !!listeAdmin,
-      url.searchParams.get("film") || "", email);
-    if (url.searchParams.get("acceptees") === "1") corrections = corrections.filter(c => ACCEPTEES.includes(c.statut));
+      url.searchParams.get("film") || "", email, estResponsable);
+    if (url.searchParams.get("acceptees") === "1") {
+      return reponse({ corrections: corrections.filter(c => ACCEPTEES.includes(c.statut)).map(validee) });
+    }
+    // Hors modération : la proposition privée d'un autre, une fois acceptée, n'est plus qu'une information
+    // validée (texte à montrer sous une fiche de l'arbre ; photos et films portent déjà la valeur).
+    if (!listeAdmin && !estResponsable) {
+      corrections = corrections.map(c => c.privee && !c.mien ? (c.personne ? validee(c) : null) : c).filter(Boolean);
+    }
     if (url.searchParams.get("miennes") === "1") corrections = corrections.filter(c => c.mien);
     const lot = !!listeAdmin && url.searchParams.get("lot") === "1";
     if (lot) corrections = corrections.filter(c => c.statut === "confirmée");
@@ -216,10 +255,11 @@ export async function onRequest(contexte) {
       return reponse({ exporte_le: new Date().toISOString(), corrections }, 200,
         { "Content-Disposition": `attachment; filename="${nom}.json"` });
     }
-    return reponse({ corrections, email, responsable: estResponsable });
+    return reponse({ corrections, email, responsable: estResponsable, attente: await enAttente(db, env) });
   }
 
   if (requete.method !== "POST") return erreur(405, "methode", "Méthode non prise en charge.");
+  if (apercu) return erreur(403, "apercu", "Vue « comme un membre » : consultation seulement. Revenez à l’administration pour agir.");
   const origine = requete.headers.get("Origin");
   if ((origine && origine !== url.origin) || (decisionAdmin && origine !== url.origin)) {
     return erreur(403, "origine", "Ouvrez le tableau d’administration pour enregistrer cette décision.");
@@ -264,8 +304,12 @@ export async function onRequest(contexte) {
 
   const id = Number(chemin[0]);
   if (chemin.length !== 2 || !Number.isSafeInteger(id) || id < 1) return erreur(404, "introuvable", "Proposition introuvable.");
-  const existe = await db.prepare("SELECT id, actuel, propose, statut, auteur_email FROM corrections WHERE id = ?1").bind(id).first();
+  const existe = await db.prepare("SELECT id, actuel, propose, certitude, statut, auteur_email FROM corrections WHERE id = ?1").bind(id).first();
   if (!existe || (existe.statut === RETIREE && !estResponsable)) return erreur(404, "introuvable", "Proposition introuvable.");
+  // Proposition privée : pour les autres membres, elle n'existe pas (même réponse qu'un numéro inconnu).
+  const sienne = !!email && String(existe.auteur_email || "").toLowerCase() === email.toLowerCase();
+  const privee = estPrivee(existe.certitude);
+  if (privee && !sienne && !estResponsable) return erreur(404, "introuvable", "Proposition introuvable.");
 
   // ---- retrait par son auteur, tant que la proposition n'est pas tranchée. Il passe par
   // l'historique des décisions (révision suivante) : une décision préparée sur l'ancienne
@@ -285,6 +329,7 @@ export async function onRequest(contexte) {
 
   // ---- avis d'un proche : une voix par personne et par proposition (la dernière compte)
   if (chemin[1] === "avis") {
+    if (privee) return erreur(409, "privee", "Cette proposition est privée : elle n’est pas soumise aux avis de la famille.");
     if (existe.statut === RETIREE) return erreur(409, "retiree", "Cette proposition a été retirée par son auteur.");
     const avis = corps.avis === "confirme" ? "confirme" : corps.avis === "doute" ? "doute" : "";
     const nom = await nomMembre(db, email) || String(corps.nom || "").trim().slice(0, 120);

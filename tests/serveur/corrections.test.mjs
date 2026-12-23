@@ -2,7 +2,9 @@
 // décisions de l'administrateur, exports, et ce que voit chacun.
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { ADMIN, ORIGINE, appeler, environnement } from "./outils.mjs";
+import { estPrivee, place, tableauAttente, TAILLE } from "../../functions/_lib/confidentialite.js";
 
 const { onRequest } = await import("../../functions/api/corrections/[[chemin]].js");
 
@@ -23,7 +25,7 @@ function api(chemin = "", options = {}) {
 const proposer = (email, corps, entetes) => api("", { methode: "POST", email, corps, entetes });
 const decider = (id, corps, email = ADMIN, entetes = { Origin: ORIGINE }) =>
   api(id + "/statut", { methode: "POST", email, corps, entetes });
-const photo = numero => ({ photo: { numero, id: "uuid-" + numero }, actuel: { date: "1948" }, certitude: "sûr" });
+const photo = numero => ({ photo: { numero, id: "uuid-" + numero }, actuel: { date: "1948" }, certitude: "Je crois, à vérifier" });
 
 let idMarie;
 
@@ -140,4 +142,79 @@ test("films et fiches de l'arbre : contrôle des cibles", async () => {
   const fiche = await proposer(MARIE, { personne: { id: "p1", nom: "Rosalie" }, propose: { champ: "Naissance", remarque: "née à Oran" } });
   assert.equal(fiche.statut, 201);
   assert.equal((await api("", { email: JEAN, query: "?personne=p1" })).json.corrections.length, 1);
+});
+
+// ——— Propositions privées (V2) ———
+
+const certaine = (numero, propose, certitude = "J'en suis sûr(e)") => ({ ...photo(numero), certitude, propose });
+const lister = async (email, query = "", options = {}) => (await api("", { email, query, ...options })).json.corrections;
+
+test("certitude : seules les réponses « à vérifier » ouvrent une proposition à la famille", () => {
+  for (const c of ["J'en suis sûr(e)", "J’en suis sûr(e)", "J'en suis su\u0302r(e)", "certain", "sûr", "autre chose"]) assert.equal(estPrivee(c), true, c);
+  for (const c of ["Je crois, à vérifier", "Je ne sais pas trop", "Probable", "À vérifier", "", null]) assert.equal(estPrivee(c), false, String(c));
+});
+
+test("proposition certaine : visible de son auteur et de l'administrateur, inexistante pour les autres", async () => {
+  const id = (await proposer(MARIE, certaine("P0100", { date: "12 mai 1951" }))).json.id;
+  for (const query of ["", "?photo=P0100", "?photo=uuid-P0100", "?miennes=1", "?acceptees=1"]) {
+    for (const email of [JEAN, undefined]) {
+      const r = await api("", { email, query });
+      assert.equal(r.texte.includes("12 mai 1951"), false, query);
+      assert.equal(r.json.corrections.some(c => c.id === id), false, query);
+    }
+  }
+  assert.equal((await lister(MARIE, "?photo=P0100"))[0].privee, true);
+  assert.equal((await lister(ADMIN, "?photo=P0100"))[0].id, id, "l'administrateur la voit sur le site");
+  assert.equal((await lister(ADMIN, "?photo=P0100", { cookie: "memoires-apercu=1" })).length, 0, "pas dans la vue d'un membre");
+  // Voter, retirer : même réponse que pour un numéro inconnu
+  for (const action of ["avis", "retirer"]) {
+    const privee = await api(id + "/" + action, { methode: "POST", email: JEAN, corps: { avis: "confirme" } });
+    const inconnue = await api("99999/" + action, { methode: "POST", email: JEAN, corps: { avis: "confirme" } });
+    assert.deepEqual([privee.statut, privee.texte], [inconnue.statut, inconnue.texte], action);
+  }
+  assert.equal((await api(id + "/avis", { methode: "POST", email: MARIE, corps: { avis: "confirme" } })).statut, 409);
+});
+
+test("proposition certaine acceptée : l'information paraît, jamais la proposition ni son auteur", async () => {
+  const id = (await proposer(MARIE, { ...certaine("P0101", { lieu: "Oran", remarque: "Souvenir de Marie" }), actuel: { lieu: "", personnes: ["X"] } })).json.id;
+  assert.equal((await decider(id, { statut: "confirmée", revision: 0 })).statut, 200);
+  const r = await api("", { email: JEAN, query: "?acceptees=1" });
+  const c = r.json.corrections.find(x => x.id === id);
+  assert.deepEqual([c.valeur.lieu, c.statut, c.photo.numero], ["Oran", "confirmée", "P0101"]);
+  for (const secret of ["Marie", "Souvenir", "certitude", "auteur", "propose"]) assert.equal(JSON.stringify(c).includes(secret), false, secret);
+  assert.equal((await lister(JEAN, "?photo=P0101")).length, 0);
+  // Arbre : le texte validé reste à lire sous la fiche, sans son auteur
+  const fiche = (await proposer(MARIE, { personne: { id: "p9", nom: "Essai" }, certitude: "J'en suis sûr(e)",
+    propose: { champ: "Naissance", remarque: "née à Oran", source: "sa cousine" } })).json.id;
+  assert.equal((await lister(JEAN, "?personne=p9")).length, 0);
+  await decider(fiche, { statut: "confirmée", revision: 0 });
+  const vue = await lister(JEAN, "?personne=p9");
+  assert.deepEqual([vue.length, vue[0].validee, vue[0].valeur.remarque, vue[0].auteur], [1, true, "née à Oran", undefined]);
+});
+
+test("« Voir comme un membre » : lecture seule, sans droit d'administration", async () => {
+  const cookie = "memoires-apercu=1";
+  const etat = (await api("etat", { email: ADMIN, cookie })).json;
+  assert.deepEqual([etat.responsable, etat.apercu], [false, true]);
+  assert.equal((await api("etat", { email: JEAN, cookie })).json.apercu, undefined);
+  assert.equal((await api("", { email: ADMIN, cookie, query: "?moderation=1" })).statut, 403);
+  assert.equal((await api("", { methode: "POST", email: ADMIN, cookie, corps: certaine("P0102", { date: "1950" }) })).statut, 403);
+});
+
+test("informations déjà proposées : le fil ne les redemande pas, sans désigner de proposition privée", async () => {
+  await proposer(MARIE, certaine("P0103", { date: "1952" }));
+  const pleine = (tableau, id, champ) => { const n = place(id, champ); return !!(parseInt(tableau.slice((n >> 3) * 2, (n >> 3) * 2 + 2), 16) & (1 << (n & 7))); };
+  const { attente } = (await api("", { email: JEAN })).json;
+  assert.equal(attente.length, TAILLE / 4);
+  assert.equal(pleine(attente, "uuid-P0103", "date"), true);
+  assert.equal(pleine(attente, "uuid-P0103", "lieu"), false);
+  // Avec le secret du serveur : une part de cases remplies au hasard, stable dans le mois
+  const bruit = await tableauAttente([], "secret-".repeat(6), "2026-12");
+  const remplies = [...bruit].reduce((n, x) => n + (parseInt(x, 16).toString(2).match(/1/g) || []).length, 0);
+  assert.ok(remplies > 40 && remplies < 150, String(remplies));
+  assert.equal(bruit, await tableauAttente([], "secret-".repeat(6), "2026-12"));
+  // Le navigateur calcule la même case
+  const code = readFileSync(new URL("../../assets/js/correction-photo.js", import.meta.url), "utf8");
+  const f = new Function(code.match(/function place\(id, champ\) \{[\s\S]*?\n  \}/)[0] + "; return place;")();
+  for (const [id, champ] of [["uuid-P0103", "date"], ["été", "lieu"], ["VHS001-S001", "personnes"]]) assert.equal(f(id, champ), place(id, champ));
 });

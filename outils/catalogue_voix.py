@@ -75,8 +75,45 @@ def separer_provenance(donnees):
     return dict(donnees, extraits=extraits), provenance
 
 
+# Transcriptions : réservées à l'administrateur (décision de Samuel, V2 du 23/12/2026). Elles vont dans
+# prive/voix-transcriptions.js, protégé de la même façon ; la recherche s'en sert côté serveur
+# (functions/api/voix/recherche.js), sans jamais en renvoyer un mot.
+TRANSCRIPTION = ("transcription", "note_transcription")
+
+
+def separer_transcriptions(donnees):
+    """Renvoie (données sans transcription, transcriptions par identifiant d'extrait)."""
+    transcriptions, extraits = {}, []
+    for e in donnees.get("extraits", []):
+        e = dict(e)
+        t = {k: e.pop(k) for k in TRANSCRIPTION if k in e}
+        if any(t.values()):
+            transcriptions[e["id"]] = {k: v for k, v in t.items() if v}
+        extraits.append(e)
+    return dict(donnees, extraits=extraits), transcriptions
+
+
+def texte_transcriptions(transcriptions):
+    return ("/* Transcriptions des enregistrements : réservées à l'administrateur. */\nwindow.VOIX_TRANSCRIPTIONS = "
+            + json.dumps(transcriptions, ensure_ascii=False, separators=(",", ":")) + ";\n")
+
+
+def separer_fichier(prive):
+    """Une seule fois, sur des données déjà publiées : sort les transcriptions de prive/voix.js."""
+    chemin = prive / "voix.js"
+    entete, marque, texte = chemin.read_text(encoding="utf-8").partition("window.VOIX = ")
+    donnees, transcriptions = separer_transcriptions(json.loads(texte.strip().rstrip(";")))
+    if not marque or not transcriptions:
+        sys.exit("Aucune transcription dans prive/voix.js : rien à faire.")
+    (prive / "voix-transcriptions.js").write_text(texte_transcriptions(transcriptions), encoding="utf-8")
+    chemin.write_text(entete + marque + json.dumps(donnees, ensure_ascii=False, separators=(",", ":")) + ";\n", encoding="utf-8")
+    print(f"{len(transcriptions)} transcriptions sorties de prive/voix.js vers prive/voix-transcriptions.js")
+
+
 def ecrire_voix(prive, donnees):
-    """Écrit prive/voix.js (tous les membres) et prive/voix-provenance.js (administrateur)."""
+    """Écrit prive/voix.js (tous les membres), prive/voix-provenance.js et prive/voix-transcriptions.js (administrateur)."""
+    donnees, transcriptions = separer_transcriptions(donnees)
+    (prive / "voix-transcriptions.js").write_text(texte_transcriptions(transcriptions), encoding="utf-8")
     public, provenance = separer_provenance(donnees)
     (prive / "voix.js").write_text(
         "/* La voix de Mamili : données privées, générées par outils/catalogue_voix.py. Ne pas publier. */\n"
@@ -276,7 +313,7 @@ def construire(prive, livre, verifier_seulement=False):
         sys.exit("Erreurs dans le catalogue : prive/voix.js n'a pas été modifié.")
     if not verifier_seulement:
         ecrire_voix(prive, donnees)
-        print(f"Écrit : {(prive / 'voix.js').relative_to(prive.parent)} et voix-provenance.js (administrateur)")
+        print(f"Écrit : {(prive / 'voix.js').relative_to(prive.parent)} et voix-provenance.js, voix-transcriptions.js (administrateur)")
 
 
 # ---------------------------------------------------------------- reprise de l'index Word
@@ -367,10 +404,14 @@ def main():
     p.add_argument("--prive", type=Path, default=RACINE / "prive")
     p.add_argument("--livre", type=Path, default=RACINE / "prive" / "livre.json")
     p.add_argument("--verifier", action="store_true", help="contrôler sans écrire prive/voix.js")
+    p.add_argument("--separer-transcriptions", action="store_true",
+                   help="sortir les transcriptions d'un prive/voix.js déjà publié (une seule fois)")
     p.add_argument("--index", type=Path, help="index Word (.docx) dont reprendre le répertoire des MP3")
     p.add_argument("--appliquer", action="store_true", help="avec --index : reporter les changements dans le catalogue")
     a = p.parse_args()
-    if a.index:
+    if a.separer_transcriptions:
+        separer_fichier(a.prive)
+    elif a.index:
         reprendre_index(a.prive, a.index, a.appliquer)
     else:
         construire(a.prive, a.livre, a.verifier)

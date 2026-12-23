@@ -45,7 +45,7 @@
   function lire() {
     return {
       prenom: $("prenom").value.trim(), nom: $("nom").value.trim(), email: $("email").value.trim(),
-      lien: $("lien").value.trim(), message: $("message").value.trim(), engagement: $("engagement").checked,
+      message: $("message").value.trim(), engagement: $("engagement").checked,
       site_web: $("site-web").value, duree: Date.now() - debut, turnstile: jetonVerification
     };
   }
@@ -53,7 +53,6 @@
   function verifier(d) {
     if (!d.prenom || !d.nom) return "Indiquez votre prénom et votre nom.";
     if (!/^[^\s@,;<>()]+@[^\s@,;<>()]+\.[^\s@,;<>()]{2,}$/.test(d.email)) return "L’adresse électronique semble incomplète.";
-    if (!d.lien) return "Précisez votre lien avec la famille.";
     if (!d.engagement) return "Cochez l’engagement de confidentialité pour envoyer la demande.";
     if (R.turnstile && !d.turnstile) return "Merci de patienter pendant la vérification anti-robot, puis de réessayer.";
     return "";
@@ -100,7 +99,7 @@
 
   function champsCourriel(d) {
     return {
-      "Prénom": d.prenom, "Nom": d.nom, "email": d.email, "Lien avec la famille": d.lien,
+      "Prénom": d.prenom, "Nom": d.nom, "email": d.email,
       "Message": d.message || "—", "Engagement de confidentialité": "accepté"
     };
   }
@@ -152,7 +151,7 @@
       }
       if (r.enregistree) {
         // Avis à l'administrateur ; la demande est déjà enregistrée, l'issue de l'avis n'y change rien.
-        formSubmit({ "Demande de": d.prenom + " " + d.nom, "email": d.email, "Lien avec la famille": d.lien,
+        formSubmit({ "Demande de": d.prenom + " " + d.nom, "email": d.email,
           "À traiter": "Espace famille → Administration → Membres" }, "Mémoires familiales : nouvelle demande d’accès");
         remercier();
         return;

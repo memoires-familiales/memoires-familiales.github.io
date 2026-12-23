@@ -10,6 +10,7 @@ import {
   cloudflareConfigure, lirePolitique, emailsPolitique, ouvrirAcces, fermerAcces, placesUtilisees,
   PLACES_ACCESS, CONSERVATION_JOURS, PAUSE_VISITE_MIN
 } from "../../_lib/membres.js";
+import { enApercu } from "../../_lib/confidentialite.js";
 
 const INACTIF_JOURS = 60;
 const SAUVEGARDE_ALERTE_JOURS = 9;   // sauvegarde hebdomadaire (dépôt privé sauvegardes-famille) : alerte au-delà
@@ -169,7 +170,8 @@ async function action(env, db, admin, c) {
       db.prepare("UPDATE demandes_acces SET statut = 'acceptée', decide_le = ?2, decide_par = ?3, motif = ?4 WHERE id = ?1").bind(id, maintenant, admin, motif),
       db.prepare(`INSERT INTO membres (email, prenom, nom, lien, statut, origine, demande_id, ajoute_le, autorise_le, synchro)
           VALUES (?1, ?2, ?3, ?4, 'autorisé', 'demande d’accès', ?5, ?6, ?6, 'à faire')
-        ON CONFLICT (email) DO UPDATE SET prenom = excluded.prenom, nom = excluded.nom, lien = excluded.lien,
+        ON CONFLICT (email) DO UPDATE SET prenom = excluded.prenom, nom = excluded.nom,
+          lien = CASE WHEN excluded.lien = '' THEN membres.lien ELSE excluded.lien END,
           statut = 'autorisé', demande_id = excluded.demande_id, autorise_le = excluded.autorise_le, synchro = 'à faire'`)
         .bind(d.email, d.prenom, d.nom, d.lien, id, maintenant),
       journal(db, { email: d.email, demande: id, action: "demande acceptée", par: admin, detail: motif })
@@ -261,6 +263,7 @@ export async function onRequest({ request, env, params }) {
   if (chemin === "visite") {
     if (request.method !== "POST") return erreur(405, "methode", "Méthode non prise en charge.");
     if (!email) return erreur(401, "connexion", "Connexion requise.");
+    if (enApercu(request)) return reponse(null, 204);   // « Voir comme un membre » ne compte pas comme une visite
     if (!db) return reponse(null, 204);
     await preparer(db);
     await enregistrerVisite(db, email, iat);

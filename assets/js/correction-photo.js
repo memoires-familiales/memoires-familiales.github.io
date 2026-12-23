@@ -20,6 +20,13 @@
   var DELAI_CONFIRMATION = 45000; // FormSubmit répond parfois lentement
   var CERTITUDES = ["J'en suis sûr(e)", "Je crois, à vérifier", "Je ne sais pas trop"];
 
+  // Case d'une information dans le tableau « attente » du serveur (functions/_lib/confidentialite.js)
+  function place(id, champ) {
+    var h = 2166136261;
+    Array.from(id + "|" + champ).forEach(function (c) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); });
+    return (h >>> 0) % 1024;
+  }
+
   function el(tag, attrs, enfants) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {

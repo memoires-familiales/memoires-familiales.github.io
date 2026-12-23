@@ -204,7 +204,7 @@
           el("span", { classe: "etiquette-statut etiquette-statut--" + d.statut.replace(/\s/g, "-"), texte: d.statut })
         ]),
         el("p", {}, [el("a", { href: "mailto:" + d.email, texte: d.email }), " · demandé le " + date(d.cree_le)]),
-        el("p", {}, [el("strong", { texte: "Lien avec la famille : " }), d.lien]),
+        d.lien ? el("p", {}, [el("strong", { texte: "Lien avec la famille : " }), d.lien]) : null,
         d.message ? el("blockquote", { classe: "message-demande", texte: d.message }) : null,
         d.statut !== "en attente" ? el("p", { classe: "discret", texte: d.statut + " le " + date(d.decide_le) + (d.motif ? " — " + d.motif : "") }) : null,
         actions
@@ -346,8 +346,7 @@
     var champs = {
       email: el("input", { type: "email", required: "", autocomplete: "off", maxlength: "200" }),
       prenom: el("input", { type: "text", maxlength: "80" }),
-      nom: el("input", { type: "text", maxlength: "80" }),
-      lien: el("input", { type: "text", maxlength: "300", placeholder: "Par exemple : petite-fille de…" })
+      nom: el("input", { type: "text", maxlength: "80" })
     };
     var ok = el("button", { type: "submit", classe: "bouton", texte: "Ajouter et autoriser" });
     var annuler = el("button", { type: "button", classe: "bouton bouton--discret", texte: "Annuler" });
@@ -356,7 +355,6 @@
       el("label", {}, ["Adresse électronique", champs.email]),
       el("label", {}, ["Prénom", champs.prenom]),
       el("label", {}, ["Nom", champs.nom]),
-      el("label", {}, ["Lien avec la famille", champs.lien]),
       el("p", { classe: "erreur", role: "alert", hidden: "" }),
       el("div", { classe: "actions-membre" }, [ok, annuler])
     ]);
@@ -386,12 +384,13 @@
       var fermer = el("button", { type: "button", classe: "bouton bouton--discret", texte: "Fermer" });
       fermer.addEventListener("click", function () { d.close(); });
       var infos = [
-        ["Adresse", m.email], ["Statut", m.statut], ["Lien avec la famille", m.lien || "—"], ["Origine", m.origine],
+        ["Adresse", m.email], ["Statut", m.statut], ["Origine", m.origine],
         ["Ajouté le", date(m.ajoute_le)], ["Autorisé le", date(m.autorise_le)], ["Invitation envoyée", date(m.invitation_le)],
         ["Première authentification", date(m.premiere_connexion)], ["Dernière authentification", date(m.derniere_connexion)],
         ["Authentifications", String(m.nb_connexions || 0)], ["Dernière visite", date(m.derniere_visite)], ["Visites", String(m.nb_visites || 0)],
         ["Cloudflare", m.synchro + (m.synchro_erreur ? " (" + m.synchro_erreur + ")" : "")]
       ];
+      if (m.lien) infos.splice(2, 0, ["Lien avec la famille", m.lien]);   // réponses d'avant la V2
       var visites = f.evenements.filter(function (e) { return e.type === "visite"; });
       var auth = f.evenements.filter(function (e) { return e.type === "authentification"; });
       d.appendChild(el("div", { classe: "fiche-membre__tete" }, [el("h2", { id: "fiche-membre-titre", texte: nomComplet(m) }), fermer]));
