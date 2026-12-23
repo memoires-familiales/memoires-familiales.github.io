@@ -23,13 +23,14 @@ import subprocess
 import sys
 import tempfile
 import threading
+import wave
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
 RACINE = Path(__file__).resolve().parents[2]
 PAGES = [
-    "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "recettes/index.html", "arbre/index.html",
+    "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "livre/raconte.html", "recettes/index.html", "arbre/index.html",
     "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
     "demander-un-acces/index.html", "confidentialite/index.html", "tv/index.html",
@@ -443,7 +444,7 @@ def controler_lecture(navigateur, base):
     page.close()
     page, _, _ = ouvrir(contexte, base + "livre/index.html")
     verifier("La guerre" in page.inner_text("#lecture-acces"), "[lecture] « Reprendre » doit proposer le dernier chapitre lu")
-    page.locator("#lecture-acces a.bouton--discret").click()
+    page.locator("#lecture-acces a[href$='#reprendre']").click()
     page.wait_for_timeout(500)
     verifier(page.inner_text(".lecture__titre") == "La guerre" and page.evaluate("window.scrollY") > 50,
              "[lecture] la reprise doit rouvrir le chapitre là où on s'était arrêté")
@@ -730,6 +731,49 @@ def controler_lecteur_audio(navigateur, base):
     contexte.close()
 
 
+def controler_livre_raconte(navigateur, base, dossier):
+    """Le livre raconté en images : les sons s'enchaînent, les photos suivent, pause, plein écran, reprise."""
+    with wave.open(str(dossier / "essai-son.wav"), "wb") as w:   # 3 secondes de silence
+        w.setnchannels(1), w.setsampwidth(2), w.setframerate(8000)
+        w.writeframes(b"\0\0" * 8000 * 3)
+    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+    # Les exemples fictifs n'ont pas de son : on en donne un, avec une durée courte
+    contexte.add_init_script("""let voix; Object.defineProperty(window, 'VOIX', { configurable: true, get: () => voix, set: v => {
+      voix = v; (v.extraits || []).forEach(e => { e.audio = 'essai-son.wav'; e.duree = '0:03'; }); } });""")
+    page, erreurs, _ = ouvrir(contexte, base + "livre/index.html")
+    nom = "[livre raconté]"
+    page.get_by_role("link", name="L’écouter en images").click()
+    page.wait_for_selector(".raconte-liste__chapitre")
+    nb = page.locator(".raconte-liste__chapitre").count()
+    verifier(nb >= 2, f"{nom} chapitres racontés absents de la liste ({nb})")
+    page.get_by_role("button", name="Écouter depuis le début").click()
+    page.wait_for_timeout(500)
+    verifier(page.locator(".raconte__titre").is_visible() and page.locator(".raconte__lecture").inner_text() == "Pause", f"{nom} le titre et la lecture doivent démarrer")
+    verifier(page.locator("[aria-current]").filter(has=page.locator(".raconte-liste__titre")).count() == 1, f"{nom} chapitre en cours non signalé")
+    hauteur = page.evaluate("Math.min(...[...document.querySelectorAll('.raconte__commandes button')].map(b => b.getBoundingClientRect().height))")
+    verifier(hauteur >= 48, f"{nom} boutons trop petits ({hauteur} px)")
+    page.wait_for_function("document.querySelectorAll('.raconte__couche.visible').length === 1", timeout=5000)
+    verifier(page.locator(".raconte__legende a").count() == 1, f"{nom} lien vers la fiche de la photo absent")
+    page.wait_for_function("!document.querySelector('.raconte__etat').textContent.startsWith('Chapitre 2,')", timeout=8000)
+    verifier("Chapitre 5" in page.inner_text(".raconte__etat"), f"{nom} le chapitre suivant doit s'enchaîner : {page.inner_text('.raconte__etat')}")
+    page.locator(".raconte__lecture").click()
+    page.wait_for_timeout(200)
+    verifier(page.locator(".raconte__lecture").inner_text() == "Écouter", f"{nom} la pause ne marche pas")
+    page.get_by_role("button", name="Plein écran", exact=True).click()
+    page.wait_for_timeout(400)
+    cadre = page.locator("#raconte").bounding_box()
+    verifier(cadre["width"] >= TABLETTE["width"] and page.get_by_role("button", name="Quitter le plein écran").is_visible(), f"{nom} plein écran : {cadre}")
+    page.get_by_role("button", name="Quitter le plein écran").click()
+    page.wait_for_timeout(300)
+    verifier(page.locator(".raconte--plein").count() == 0, f"{nom} le plein écran ne se ferme pas")
+    page.reload()
+    page.wait_for_selector(".raconte__depart")
+    verifier(page.locator(".raconte__depart").inner_text() == "Reprendre : chapitre 5", f"{nom} reprise : {page.locator('.raconte__depart').inner_text()}")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
 def controler_liens_voix_livre(navigateur, base):
     """Voix de Mamili : « Voir dans le livre » (page Voix) et « Dans le livre » (Au fil) ouvrent le chapitre
     dans la lecture du livre, plus le sommaire (demande de Samuel du 8/12/2026)."""
@@ -910,6 +954,7 @@ def main():
         controler_accueil(navigateur, site.as_uri() + "/", "exemples")
         controler_lecteur_audio(navigateur, site.as_uri() + "/")
         controler_albums(navigateur, site.as_uri() + "/")
+        controler_livre_raconte(navigateur, site.as_uri() + "/", site)
         controler_liens_voix_livre(navigateur, site.as_uri() + "/")
         controler_films_albums(navigateur, site.as_uri() + "/")
         controler_filtres_replies(navigateur, site.as_uri() + "/")

@@ -1,0 +1,47 @@
+/* Le livre raconté en images (livre/raconte.html) */
+.raconte { margin: 0 0 2.5rem; scroll-margin-top: 1rem; }
+.raconte__scene { position: relative; aspect-ratio: 16 / 9; max-height: 60vh; width: 100%; overflow: hidden; border-radius: 0.6rem; background: #1c1713; color: #fff; }
+.raconte__couche { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s; }
+.raconte__couche.visible { opacity: 1; }
+.raconte__fond, .raconte__photo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.raconte__fond { object-fit: cover; filter: blur(22px) brightness(0.45); transform: scale(1.08); }
+.raconte__photo { object-fit: contain; }
+.raconte__legende { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; padding: 3.5rem 1.4rem 1rem; font-family: var(--sans); font-size: 1.0625rem; line-height: 1.4; background: linear-gradient(transparent, rgba(10, 7, 5, 0.85) 55%); }
+.raconte__legende span { display: block; }
+.raconte__legende a { display: inline-block; padding: 0.35rem 0; color: #fff; }
+.raconte__titre { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 0.6rem; padding: 1rem 8%; text-align: center; background: #1c1713; transition: opacity 0.8s, visibility 0.8s; }
+.raconte__titre.efface { opacity: 0; visibility: hidden; }
+.raconte__titre h2 { margin: 0; color: #fff; font-size: clamp(1.4rem, 4vw, 2.6rem); font-weight: 400; line-height: 1.2; }
+.raconte__titre p { margin: 0; font-family: var(--sans); font-size: 1.0625rem; }
+.raconte__etat { margin: 0.7rem 0; font-family: var(--sans); font-size: 1.0625rem; }
+.raconte__commandes { display: flex; flex-wrap: wrap; gap: 0.7rem; }
+.raconte__commandes .bouton { min-height: 3.1rem; font-size: 1.0625rem; }
+.raconte__commandes .bouton:disabled { opacity: 0.45; cursor: default; }
+.raconte__lecture { min-width: 8rem; }
+
+/* Plein écran : la scène prend la place, les commandes restent en dessous */
+.raconte-ouvert { overflow: hidden; }
+.raconte--plein { position: fixed; inset: 0; z-index: 1000; display: flex; flex-direction: column; margin: 0; padding: 0 0 env(safe-area-inset-bottom); background: #1c1713; color: #fff; }
+.raconte--plein .raconte__scene { flex: 1; min-height: 0; aspect-ratio: auto; max-height: none; border-radius: 0; }
+.raconte--plein .raconte__etat { margin: 0.5rem 1.2rem; }
+.raconte--plein .raconte__commandes { padding: 0 1.2rem 0.9rem; }
+.raconte--plein .bouton--discret { border-color: #fff; color: #fff; }
+.raconte--plein :focus-visible { outline-color: #fff; }
+
+.raconte-liste { margin: 0; padding: 0; list-style: none; }
+.raconte-liste__chapitre { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.1rem 0.8rem; width: 100%; min-height: 3.2rem; padding: 0.7rem 0.5rem; border: 0; border-bottom: 1px solid var(--filet); background: transparent; color: var(--encre); font: inherit; text-align: left; cursor: pointer; }
+.raconte-liste__chapitre:hover, .raconte-liste__chapitre[aria-current] { background: var(--carton); }
+.raconte-liste__chapitre[aria-current] .raconte-liste__titre { font-weight: 600; }
+.raconte-liste__chapitre .numero { min-width: 2rem; color: var(--cafe-fonce); }
+.raconte-liste__titre { flex: 1 1 14rem; }
+.raconte-liste__meta { font-family: var(--sans); font-size: 1rem; color: var(--encre-douce); }
+
+@media (max-width: 40rem) {
+  .raconte:not(.raconte--plein) .raconte__scene { aspect-ratio: 4 / 5; }
+  .raconte:not(.raconte--plein) .raconte__photo { object-position: top; }   /* la légende se lit sous la photo */
+  .raconte__legende { padding: 2.5rem 1rem 0.6rem; font-size: 1rem; }
+  .raconte { scroll-margin-top: 5rem; }   /* bandeau sur deux lignes */
+}
+@media (prefers-reduced-motion: reduce) {
+  .raconte__couche, .raconte__titre { transition: none; }
+}

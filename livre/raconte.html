@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Le livre raconté en images — Mémoires familiales</title>
+<meta name="description" content="Mamili raconte, les photos de la famille défilent, dans l’espace famille.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+<link rel="stylesheet" href="../assets/css/raconte.css">
+</head>
+<body data-racine="../" data-page="livre">
+
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page livre">
+  <div class="tete">
+    <h1>Le livre raconté en images</h1>
+    <p class="resume">Chapitre après chapitre, on écoute Mamili raconter pendant que défilent les photos de l’époque. À retrouver dans l’espace famille, réservé aux proches.</p>
+    <p><a class="bouton" href="https://espace-famille.pages.dev/livre/raconte.html">Se connecter à l’espace famille</a></p>
+    <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+  </div>
+</main>
+
+<template data-rubrique-famille>
+<main class="page livre raconte-page">
+  <div class="tete">
+    <h1>Le livre raconté en images</h1>
+    <p class="resume">Chapitre après chapitre, Mamili raconte pendant que défilent les photos de l’époque. Le choix des photos change à chaque écoute.</p>
+  </div>
+
+  <p class="avis" id="avis" hidden></p>
+  <p class="lecture-acces" id="raconte-depart" hidden></p>
+
+  <section class="raconte" id="raconte" aria-label="Lecture du récit" hidden>
+    <div class="raconte__scene" id="raconte-scene"></div>
+    <p class="raconte__etat" id="raconte-etat" role="status"></p>
+    <div class="raconte__commandes" id="raconte-commandes"></div>
+  </section>
+
+  <section class="bloc" aria-labelledby="titre-chapitres">
+    <h2 id="titre-chapitres" class="intertitre">Chapitres racontés</h2>
+    <ol class="raconte-liste" id="raconte-liste" role="list"></ol>
+  </section>
+</main>
+<script data-src="../data/demo/livre.js"></script>
+<script data-src="../prive/livre.js"></script>
+<script data-src="../data/demo/livre-texte.js"></script>
+<script data-src="../prive/livre-texte.js"></script>
+<script data-src="../data/demo/photos.js"></script>
+<script data-src="../prive/photos.js"></script>
+<script data-src="../data/demo/voix.js"></script>
+<script data-src="../prive/voix.js"></script>
+<script data-src="../prive/identites.js"></script>
+<script data-src="../assets/js/identites.js"></script>
+<script data-src="../assets/js/corrections-validees.js"></script>
+<script data-src="../assets/js/recit.js"></script>
+<script data-src="../assets/js/raconte.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+</body>
+</html>
