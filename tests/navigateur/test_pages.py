@@ -1779,6 +1779,72 @@ def controler_application(navigateur, espace, site, base):
         contexte.close()
 
 
+# iPhone et iPad anciens (iOS 12 à 15.3) : ni <dialog>, ni replaceChildren, ni matchAll, ni aspect-ratio, ni inset
+ANCIEN = """['showModal', 'close', 'show', 'open'].forEach(c => delete HTMLDialogElement.prototype[c]);
+delete Element.prototype.replaceChildren; delete String.prototype.matchAll;"""
+
+
+def css_ancien(route):
+    reponse = route.fetch()
+    css = re.sub(r"(?<![-\w(])(aspect-ratio|inset):[^;}]*;?", "", reponse.text()).replace("@supports not (aspect-ratio: 1)", "@supports (display: grid)")
+    if route.request.url.endswith("/site.css"):
+        css = "button { align-items: flex-start; }" + css   # réglage d'origine des boutons dans ces Safari
+    route.fulfill(response=reponse, body=css)
+
+
+def controler_anciens(navigateur, base):
+    """Appareils anciens : les miniatures ont une hauteur, et photos, films, recettes et corrections s'ouvrent."""
+    for ecran, taille in (("tablette", TABLETTE), ("telephone", ECRANS["telephone"])):
+        contexte = navigateur.new_context(viewport=taille, has_touch=True)
+        simuler_api(contexte, [])
+        contexte.add_init_script(ANCIEN)
+        contexte.route("**/*.css", css_ancien)
+        for chemin in pages_de("espace"):
+            page, erreurs, requetes = ouvrir(contexte, base + chemin)
+            nom = f"[ancien, {ecran}] {chemin}"
+            verifier(not erreurs, f"{nom} : erreurs JavaScript {erreurs}")
+            verifier(any("anciens.js" in u for u in requetes), f"{nom} : compléments non chargés")
+            verifier(debordement(page) <= 1, f"{nom} : la page déborde")
+            plats = page.evaluate("""[...document.querySelectorAll('.carte-media__image, .tirage, .document__visuel, .partie__image, .album img')]
+                .filter(e => e.offsetParent && (e.offsetWidth < 40 || e.offsetHeight < e.offsetWidth * 0.3)).map(e => e.className + ' ' + e.offsetWidth + 'x' + e.offsetHeight)""")
+            verifier(not plats, f"{nom} : cadres d'image sans hauteur {plats[:3]}")
+            page.close()
+        for chemin, carte, fiche, fermer in (("films/index.html", ".film .carte-media", "#fiche-film", "#film-fermer"),
+                                             ("phototheque/index.html", ".vignette", "#fiche", "#fermer"),
+                                             ("recettes/index.html", ".recette__bouton", "#fiche-recette", "#recette-fermer")):
+            page, erreurs, _ = ouvrir(contexte, base + chemin)
+            nom = f"[ancien, {ecran}] {chemin}"
+            page.locator(carte).first.click()
+            page.wait_for_timeout(300)
+            cadre = page.locator(fiche).bounding_box()
+            verifier(cadre and cadre["y"] <= 1 and cadre["height"] >= taille["height"] - 2 and cadre["width"] >= taille["width"] - 2,
+                     f"{nom} : la fiche doit remplir l'écran ({cadre})")
+            dessus = page.evaluate("f => { const b = document.querySelector(f).getBoundingClientRect(); return document.querySelector(f).contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)); }", fermer)
+            verifier(dessus, f"{nom} : « Fermer » doit être au premier plan")
+            if chemin.startswith("phototheque"):
+                page.locator(".bouton-corriger").click()
+                page.wait_for_timeout(300)
+                verifier(page.locator(".correction").is_visible(), f"{nom} : la fenêtre de correction doit s'ouvrir")
+                page.keyboard.press("Escape")
+                page.wait_for_timeout(300)
+                verifier(not page.locator(".correction").is_visible() and page.locator(fiche).is_visible(), f"{nom} : Échap ne referme que la correction")
+            page.locator(fermer).click()
+            page.wait_for_timeout(400)
+            verifier(not page.locator(fiche).is_visible() and page.locator(".fond-dialogue").count() == 0, f"{nom} : « Fermer » doit refermer la fiche")
+            page.locator(carte).first.click()
+            page.wait_for_timeout(300)
+            page.go_back()
+            page.wait_for_timeout(400)
+            verifier(not page.locator(fiche).is_visible() and page.url.split("#")[0].endswith(chemin), f"{nom} : Retour doit refermer la fiche")
+            verifier(not erreurs, f"{nom} : erreurs JavaScript {erreurs}")
+            page.close()
+        contexte.close()
+    contexte = navigateur.new_context(viewport=TABLETTE)
+    page, _, requetes = ouvrir(contexte, base + "films/index.html")
+    verifier(not any("anciens.js" in u for u in requetes), "[récent] les compléments ne doivent pas être chargés")
+    contexte.close()
+
+
 def espace_avec_exemples(dossier, espace, site):
     """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
     sortie = dossier / "espace-exemples"
@@ -1834,6 +1900,8 @@ def main():
         with serveur(espace_avec_exemples(tmp, espace, site)) as base:
             print("Application de l'écran d'accueil…")
             controler_application(navigateur, espace, site, base)
+            print("Appareils anciens…")
+            controler_anciens(navigateur, base)
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
             print("Retour et repères…")

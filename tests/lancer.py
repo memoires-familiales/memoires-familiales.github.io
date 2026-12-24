@@ -7,6 +7,7 @@
 1. Confidentialité du dépôt public : aucun fichier de prive/ ni data/, aucun fichier qui ne soit
    pas du code ou de la documentation (photo, son, film, tableur, PDF…).
 2. Syntaxe : scripts Python (outils/, tests/) et JavaScript des pages (assets/js/).
+   Pas d'écriture inconnue des iPhone et iPad anciens.
 3. Pages : chaque fichier de code appelé par une page existe.
 4. Fonctions Cloudflare (functions/) : essais avec Node (tests/serveur/*.test.mjs).
 5. Outils Python : tests/outils/test_*.py (texte du livre et passages pour « Au fil »).
@@ -79,6 +80,21 @@ def syntaxe(noms):
     print(f"  {sum(n.endswith('.py') for n in noms)} scripts Python, {len(scripts)} scripts des pages")
 
 
+def appareils_anciens(noms):
+    """iPhone et iPad anciens : une seule écriture trop récente empêche tout le script de se lancer (docs/ergonomie.md)."""
+    titre("Écritures lisibles par les iPhone et iPad anciens")
+    for nom in noms:
+        if nom.startswith("assets/js/") and nom.endswith(".js") and "/administration" not in nom:
+            motif, remede = r"\?\.[A-Za-z_$(\[]|\?\?|\|\|=|&&=|\(\?<[=!]", "?. et ?? : iOS 13.4, assertions arrière : iOS 16.4"
+        elif nom.startswith("assets/css/") and "/administration" not in nom:
+            motif, remede = r"(?<![-\w])inset\s*:", "inset : iOS 14.5, écrire top, right, bottom, left"
+        else:
+            continue
+        for i, ligne in enumerate((RACINE / nom).read_text(encoding="utf-8").splitlines(), 1):
+            if re.search(motif, ligne.split("//")[0] if nom.endswith(".js") else ligne):
+                echec(f"{nom}, ligne {i} : {remede}")
+
+
 def liens_des_pages(noms):
     titre("Fichiers appelés par les pages")
     motif = re.compile(r'(?:src|href|data-src)="([^"#?]+\.(?:js|css|svg))"')
@@ -109,6 +125,7 @@ def main():
     noms = fichiers_suivis()
     confidentialite(noms)
     syntaxe(noms)
+    appareils_anciens(noms)
     liens_des_pages(noms)
     essais = sorted(str(f.relative_to(RACINE)) for f in (RACINE / "tests" / "serveur").glob("*.test.mjs"))
     lancer(["node", "--no-warnings", "--test", "--test-reporter=spec", *essais], "Fonctions Cloudflare (Node)")

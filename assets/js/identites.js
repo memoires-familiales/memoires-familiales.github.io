@@ -45,7 +45,7 @@
 
   function trouver(nom) {
     var ids = titulaires.get(cle(nom));
-    return ids?.length === 1 ? parId.get(ids[0]) : null;
+    return ids && ids.length === 1 ? parId.get(ids[0]) : null;
   }
 
   function variantes(p) {
@@ -53,7 +53,7 @@
       .map(function (entrée) { return entrée[1]; });
   }
 
-  function nomRetenu(nom) { return trouver(nom)?.nom || nom; }
+  function nomRetenu(nom) { var p = trouver(nom); return (p && p.nom) || nom; }
 
   function nomsRetenus(noms) {
     return Array.from(new Set((noms || []).filter(Boolean).map(nomRetenu)));
@@ -95,7 +95,7 @@
       var p = trouver(nom);
       return p && (arbre.personnes || []).some(function (x) { return x.id === p.id; }) ? p.id : null;
     },
-    nomDe: function (p) { return parId.get(p.id)?.nom || nomArbre(p); },
+    nomDe: function (p) { var q = parId.get(p.id); return (q && q.nom) || nomArbre(p); },
     // Nom affiché confirmé par le référentiel (prive/identites.js), sinon null.
     nomConfirme: function (p) { return (choix[p.id] || {}).nom || null; },
     variantes: appellations,

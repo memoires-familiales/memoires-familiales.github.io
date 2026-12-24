@@ -31,6 +31,16 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 - Le bas des pages est décalé de la hauteur de la barre (`body.avec-barre`).
 - L'icône de l'écran d'accueil de l'iPad est `apple-touch-icon.png`, propre au dépôt privé. Depuis le 25/12/2026 (demande de Samuel), l'espace famille s'ouvre depuis cette icône comme une application, sans la barre de Safari (détails et limites : `docs/espace-famille.md`, « Application de l'écran d'accueil »). Il n'y a alors ni barre d'adresse ni bouton Retour : tout ce qui remplit l'écran doit avoir son bouton « Fermer ». `site.js` s'en charge pour les images et les PDF ouverts par un lien.
 
+## iPhone et iPad anciens (iOS et iPadOS 12 à 15.3)
+
+L'iPad de la famille est antérieur à la version 15 (25/12/2026) : les miniatures des films y manquaient, et aucune photo ne s'ouvrait.
+- `assets/js/anciens.js` apporte `<dialog>`, `replaceChildren` et `matchAll`. `theme.js` ne le charge que s'il manque quelque chose : rien ne change pour les navigateurs récents.
+- `aspect-ratio` (iOS 15) : tout cadre dont l'image est en `position: absolute` a une hauteur de secours, dans `@supports not (aspect-ratio: 1)` à la fin de `site.css`. Un nouveau cadre s'y ajoute.
+- Un bouton en `display: flex` et en colonne doit dire `align-items: stretch` : ces Safari partent de `flex-start`.
+- Pas de `inset`, ni de `?.` et `??` dans `assets/js/` (sauf l'administration) : `tests/lancer.py` le vérifie.
+- Avant iOS 14.5, `gap` est ignoré entre les éléments d'une boîte `flex` : les boutons se touchent, sans autre gêne.
+- Contrôles : `controler_anciens` (`tests/navigateur/test_pages.py`), qui retire ces fonctions à Chromium.
+
 ## Lecteur audio
 
 `site.js` remplace les commandes du navigateur de tout `<audio controls>`, y compris ceux ajoutés après le chargement : bouton rond (3,25 rem), barre épaisse qu'on peut déplacer, temps écoulé et durée (attribut `data-duree` facultatif, affiché avant le chargement). Une seule lecture à la fois dans la page. Cloudflare Pages ne sert pas les MP3 par morceaux (pas d'en-tête `Accept-Ranges`) : on ne pouvait donc pas se déplacer dans un enregistrement, même avec le lecteur de Safari. Au premier déplacement, le lecteur charge le fichier entier et le lit depuis la mémoire, où l'on peut aller partout.

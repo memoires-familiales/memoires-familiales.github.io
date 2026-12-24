@@ -85,7 +85,7 @@
   function construireListes(photos) {
     var personnes = {}, lieux = {}, evenements = {};
     photos.forEach(function (p) {
-      (I?.noms(p.personnes) || p.personnes || []).forEach(function (n) { personnes[n] = (personnes[n] || 0) + 1; });
+      ((I && I.noms(p.personnes)) || p.personnes || []).forEach(function (n) { personnes[n] = (personnes[n] || 0) + 1; });
       var l = texteLieu(p);
       if (l) lieux[l] = (lieux[l] || 0) + 1;
       if (p.lieu && p.lieu.ville) {
@@ -98,7 +98,7 @@
       return Object.keys(o).map(function (k) { return { texte: k, nb: o[k], cle: normaliser(k) }; });
     }
     var noms = enListe(personnes).map(function (entree) {
-      entree.variantes = I?.variantes(entree.texte).map(normaliser);
+      entree.variantes = I ? I.variantes(entree.texte).map(normaliser) : undefined;
       return entree;
     });
     listes = { personnes: noms, lieux: enListe(lieux), evenements: enListe(evenements) };
