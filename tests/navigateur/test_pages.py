@@ -1436,6 +1436,12 @@ def controler_retour(navigateur, base, ecran):
 
     # Fil : une photo ouverte depuis le fil, « Retour au fil » ; le menu rouvre le même fil
     aller("au-fil/index.html")
+    # Le tirage est au hasard : on descend jusqu'à avoir assez de liens vers des photos
+    for _ in range(40):
+        if page.locator("#fil a[href*='phototheque/index.html#']").count() > 3:
+            break
+        page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
+        page.wait_for_timeout(150)
     lien = page.locator("#fil a[href*='phototheque/index.html#']").nth(3)
     lien.evaluate("n => n.scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(400)
