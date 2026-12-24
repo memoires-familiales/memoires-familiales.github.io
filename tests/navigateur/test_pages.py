@@ -1344,9 +1344,9 @@ def controler_retour(navigateur, base, ecran):
     aller("phototheque/index.html")
     if ecran == "telephone":
         verifier(page.evaluate("getComputedStyle(document.getElementById('grille')).gridTemplateColumns.split(' ').length") == 2, f"{nom} deux photos par ligne sur téléphone")
-    page.evaluate("document.querySelectorAll('#grille > li')[40].scrollIntoView({ block: 'center' })")
+    page.evaluate("document.getElementById('suite').scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(700)
-    page.evaluate("document.querySelectorAll('#grille > li')[70].scrollIntoView({ block: 'center' })")
+    page.evaluate("document.querySelector('.vignette[data-index=\"70\"]').scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(300)
     avant = hauteur()
     page.locator('.vignette[data-index="70"]').click()
@@ -1557,6 +1557,61 @@ def controler_personnes(navigateur, base):
     contexte.close()
 
 
+def controler_annee(navigateur, base):
+    """L'année en haut à gauche suit le défilement ; la toucher mène à une décennie."""
+    for ecran, taille in (("telephone", ECRANS["telephone"]), ("tablette", TABLETTE), ("ordinateur", ECRANS["ordinateur"])):
+        nom = f"[année, {ecran}]"
+        contexte = navigateur.new_context(viewport=taille, has_touch=ecran != "ordinateur")
+        simuler_api(contexte, [])
+        # Assez de photos pour défiler : les exemples, plus 300 photos de 1900 à 1999 et 60 sans date
+        contexte.add_init_script("""Object.defineProperty(window, "PHOTOTHEQUE", { configurable: true, get() { return undefined; }, set(v) {
+            for (let i = 0; i < 360; i++) { const a = i < 300 ? 1900 + Math.floor(i / 3) : null;
+              v.photos.push({ id: "T" + i, numero: "T" + String(i).padStart(4, "0"), images: {}, date: a ? { annee: a, tri: a + "-00-00", libelle: String(a), precision: "annee" } : { libelle: "Date inconnue", precision: "inconnue" } }); }
+            Object.defineProperty(window, "PHOTOTHEQUE", { value: v, writable: true, configurable: true }); } });""")
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
+        bouton = page.locator(".repere-annee__bouton")
+        verifier(not bouton.is_visible(), f"{nom} pas d'année tant que la liste n'est pas en haut")
+        page.locator(".vignette").nth(30).wait_for(state="attached")
+        page.evaluate("document.querySelectorAll('.vignette')[30].scrollIntoView({ block: 'start' })")
+        page.wait_for_timeout(300)
+        verifier(bouton.is_visible() and re.fullmatch(r"\d{4}", bouton.inner_text()) is not None, f"{nom} année visible")
+        premiere = bouton.inner_text()
+        page.mouse.wheel(0, 1500)
+        page.wait_for_timeout(500)
+        verifier(bouton.inner_text() > premiere, f"{nom} l'année avance avec le défilement")
+        b = bouton.bounding_box()
+        verifier(b["height"] >= 47 and b["x"] < 100 and b["y"] >= page.evaluate("document.querySelector('.bandeau').getBoundingClientRect().bottom"), f"{nom} en haut à gauche, assez grande")
+        bouton.click()
+        noms = page.locator(".repere-annee__choix button span:first-child").all_inner_texts()
+        verifier(noms == ["Avant 1940", "Années 1940", "Années 1950", "Années 1960", "Années 1970", "1980 et après", "Sans date connue"], f"{nom} décennies : {noms}")
+        nombres = page.locator(".repere-annee__choix button span:last-child").all_inner_texts()
+        verifier(sum(int(re.sub(r"\D", "", n)) for n in nombres) == page.evaluate("PHOTOTHEQUE.photos.length"), f"{nom} nombres : {nombres}")
+        y = page.evaluate("scrollY")
+        page.evaluate("history.back()")
+        page.wait_for_timeout(400)
+        verifier("phototheque" in page.url and not page.locator(".repere-annee__choix").is_visible() and abs(page.evaluate("scrollY") - y) < 5, f"{nom} Retour referme le choix, sans bouger")
+        for choix, attendu in (("Années 1970", "1970"), ("Avant 1940", None), ("Sans date connue", "Sans date"), ("Années 1950", "1950")):
+            bouton.click()
+            page.locator(".repere-annee__choix button", has_text=choix).click()
+            page.wait_for_timeout(500)
+            verifier(bouton.inner_text() == attendu if attendu else bouton.inner_text() < "1940", f"{nom} {choix} : {bouton.inner_text()}")
+        verifier(page.locator(".grille__periode", has_text="Années 1950").is_visible(), f"{nom} titre de la décennie visible")
+        verifier(debordement(page) <= 1, f"{nom} déborde")
+        y = page.evaluate("scrollY")
+        page.evaluate("[...document.querySelectorAll('.vignette')].find(v => v.getBoundingClientRect().top > 150).click()")
+        page.wait_for_timeout(300)
+        page.evaluate("history.back()")
+        page.wait_for_timeout(500)
+        verifier(abs(page.evaluate("scrollY") - y) < 5 and bouton.inner_text() == "1950", f"{nom} photo ouverte puis Retour : même place")
+        page.goto(base + "phototheque/index.html?tri=numero")
+        page.locator(".vignette").nth(30).wait_for(state="attached")
+        page.evaluate("document.querySelectorAll('.vignette')[30].scrollIntoView({ block: 'start' })")
+        page.wait_for_timeout(300)
+        verifier(not bouton.is_visible(), f"{nom} pas d'année par numéro de photo")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+        contexte.close()
+
+
 def controler_ecoute(navigateur, base, dossier):
     """La voix continue d'une page à l'autre, Retour la garde, et tout redevient ordinaire quand l'écoute est finie."""
     nom = "[écoute]"
@@ -1721,10 +1776,11 @@ def main():
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
             print("Retour et repères…")
-            for ecran in ("telephone", "tablette", "ordinateur"):
+            for ecran in ("telephone", "tablette-portrait", "ordinateur"):
                 controler_retour(navigateur, base, ecran)
-            print("Personnes, voix continue…")
+            print("Personnes, année des photos, voix continue…")
             controler_personnes(navigateur, base)
+            controler_annee(navigateur, base)
             controler_ecoute(navigateur, base, tmp)
             print("Application télé et connexion d'une télé…")
             controler_televiseurs(navigateur, base, site)

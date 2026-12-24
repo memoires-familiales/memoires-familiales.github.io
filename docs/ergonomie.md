@@ -103,6 +103,12 @@ Socle commun dans `assets/js/site.js` ; tout reste dans l'onglet (`sessionStorag
 - **Jamais de fausse fiche** : si le nom peut désigner plusieurs personnes, ou n'est pas dans l'arbre, il mène à ses photos (`versPhotos`) ou reste un simple texte.
 - **Arbre** : les frères et sœurs sont un rang de l'arbre, avec les mêmes liens que la fiche ; « Revenir à… » ramène à la personne de départ et disparaît quand elle est déjà au centre.
 
+## L'année dans les photos (lot 4, 24/12/2026)
+
+- **L'année suit le défilement**, en haut à gauche, dès que la liste des photos passe sous le bandeau. Une photo sans année affiche « Sans date » : rien n'est deviné.
+- **La toucher ouvre les décennies**, sans menu à part (choix de Samuel) : « Avant 1940 », années 1940 à 1970, « 1980 et après », « Sans date connue » en dernier, avec le nombre de photos de la liste en cours. On y va d'un coup ; ce n'est pas un filtre, les autres photos restent là.
+- Retour referme d'abord ce choix. L'année n'apparaît pas quand les photos sont rangées par numéro.
+
 ## La voix continue d'une page à l'autre (lot 3, 24/12/2026)
 
 - Pendant une écoute, et seulement alors, la page suivante s'ouvre dans un cadre posé sur la page qui joue le son (`SITE.ecoute` dans `site.js`). Retour enlève le cadre. Quand plus rien ne joue, le lien suivant ouvre une page ordinaire.
