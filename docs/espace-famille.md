@@ -159,6 +159,7 @@ ajoutée ou une correction validée apparaît sur les télés sans nouvelle appl
 
 - **Connexion** : la télé affiche un code (et son QR code) valable 10 minutes, une seule fois. Un membre connecté l'approuve sur
   `connecter/` (derrière Access, menu « Sur la télé »). La télé est rattachée à **son** compte. Règles : `functions/_lib/televiseurs.js`.
+- **Icône** : celle de l'écran d'accueil de l'iPhone (`apple-touch-icon.png` du dépôt privé), publiée dans l'application par décision de Samuel (24/12/2026).
 - **Clé de la télé** : tirée au hasard, dans un cookie `HttpOnly` limité à `/tele` ; la base D1 n'en garde que l'empreinte.
   Tables `televiseurs` et `codes_televiseurs`, créées à la première demande. Aucun secret dans l'application.
 - **Déconnexion** : par le membre sur `connecter/`, par l'administrateur pour toutes les télés (lien depuis `/administration/membres`).

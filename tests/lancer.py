@@ -27,9 +27,10 @@ RACINE = Path(__file__).resolve().parents[1]
 # seulement après avoir vérifié que le fichier ne contient rien de la famille.
 EXTENSIONS_PERMISES = {".html", ".js", ".mjs", ".css", ".py", ".md", ".yml", ".svg", ".command"}
 FICHIERS_PERMIS = {".gitignore", ".nojekyll"}
-# Application télé (ni donnée ni secret : elle ouvre /tele/accueil) : ce fichier précis, reconnu à son empreinte SHA-256.
-# Changer l'empreinte seulement après avoir vérifié que la nouvelle version ne contient rien de la famille.
-APPLICATION_TELE = {"tv/memoires-tv.apk": "d277ba39f26af88ab2cab40ef4b8777b101b5f27d6d70c9a7454b04989e54b04"}
+# Application télé (aucun secret ; seule image de la famille : son icône, celle de l'écran d'accueil de l'iPhone,
+# rendue publique par décision de Samuel le 24/12/2026) : ce fichier précis, reconnu à son empreinte SHA-256.
+# Changer l'empreinte seulement après avoir vérifié que la nouvelle version ne contient rien d'autre de la famille.
+APPLICATION_TELE = {"tv/memoires-tv.apk": "b7cd15f600afc0b0e0b74d369c3752f8ccb4cda64050eaf2554ed254c1c408bd"}
 
 echecs = []
 
