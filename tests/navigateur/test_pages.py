@@ -1032,6 +1032,8 @@ def controler_televiseurs(navigateur, base, site):
             return rendre({"admin": False, "teles": teles})
         c = requete.post_data_json
         envois.append(c)
+        if c["action"] == "installation":
+            return rendre({"code": "BCD-FGH", "minutes": 30})
         teles[:] = [{"id": 1, "nom": c["nom"], "modele": "Essai", "connecte_le": "2026-12-23T10:00:00Z", "vu_le": None}] if c["action"] == "approuver" else []
         rendre({"ok": True})
     contexte.route("**/api/**", api)
@@ -1050,6 +1052,9 @@ def controler_televiseurs(navigateur, base, site):
     page.click("#liste-teles button")
     page.wait_for_selector("#liste-teles .discret:has-text('Aucune')")
     verifier(envois[-1] == {"action": "retirer", "id": 1}, f"{nom} déconnexion : {envois[-1]}")
+    page.click("#demander-installation")
+    page.wait_for_selector("#code-installation:has-text('BCD-FGH')")
+    verifier(envois[-1] == {"action": "installation"} and "30 minutes" in page.inner_text("#duree-installation"), f"{nom} code d'installation : {envois[-1]}")
     page.fill("#code", "XXXX-XXXX")
     page.click("#saisie-code button")
     page.wait_for_function("document.getElementById('message-tele').textContent.includes('plus valable')")
