@@ -115,6 +115,203 @@
     });
   }
 
+  // ---------- Retour et repères (T-00060 et T-00069) : un socle commun à toutes les rubriques
+  // 1. Une fenêtre ouverte (photo, film, recette, « Tout le site ») ajoute une étape à l'historique : la touche
+  //    Retour, ou le glissement du doigt, la referme au lieu de quitter la rubrique.
+  // 2. Chaque étape de l'historique a sa clé ; sous cette clé, la page garde ses filtres et sa position.
+  // 3. Le menu rouvre une rubrique où on l'avait laissée ; toucher la rubrique où l'on est la reprend du début.
+  // Tout reste dans cet onglet (sessionStorage), au plus DUREE_REPERES après la dernière consultation.
+  var CLE_REPERES = "memoires-reperes", CLE_ARRIVEE = "memoires-arrivee";
+  var DUREE_REPERES = 6 * 3600 * 1000, MAX_REPERES = 40;
+  var fenetres = {}, memoirePage = null, retourEnCours = false, apresRetour = null;
+
+  function lireSession(cle) { try { return JSON.parse(sessionStorage.getItem(cle) || "null"); } catch (e) { return null; } }
+  function ecrireSession(cle, valeur) { try { sessionStorage.setItem(cle, JSON.stringify(valeur)); } catch (e) { /* sans mémoire */ } }
+  // Cloudflare sert « films/index.html » à l'adresse « films/ » : les deux désignent la même page
+  function chemin(adresse) { return adresse.replace(/index\.html$/, "").replace(/\.html$/, ""); }
+  function etape() { var e = history.state; return e && typeof e === "object" ? e : {}; }
+  function nouvelleCle() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  // Change l'étape en cours, ou en ajoute une ; l'adresse ne change que si elle est donnée
+  function noterEtape(ajouts, adresse, nouvelle) {
+    try {
+      history[nouvelle ? "pushState" : "replaceState"](Object.assign({}, etape(), ajouts), "", adresse == null ? location.href : adresse || location.pathname);
+      return true;
+    } catch (e) { return false; /* cadre restreint : la page marche sans historique */ }
+  }
+  function avancer(adresse, ajouts) {
+    retenirPage(cleEtape);
+    var cle = nouvelleCle(), e = etape();
+    if (!noterEtape(Object.assign({ cle: cle, fil: e.fil ? e.fil + 1 : 0, fenetres: [], directe: false }, ajouts), adresse, true)) return false;
+    cleEtape = cle;
+    return true;
+  }
+
+  // D'où vient-on ? Le menu et le fil laissent un mot, lu une seule fois par la page suivante
+  var arrivee = lireSession(CLE_ARRIVEE) || {};
+  try { sessionStorage.removeItem(CLE_ARRIVEE); } catch (e) { /* rien */ }
+  if (Date.now() - arrivee.le > 60000 || arrivee.chemin !== chemin(location.pathname)) arrivee = {};
+  function annoncer(lienSuivi, genre) { ecrireSession(CLE_ARRIVEE, { le: Date.now(), chemin: chemin(lienSuivi.pathname), genre: genre }); }
+  document.addEventListener("click", function (e) {
+    var a = e.target.closest && e.target.closest("a[href]");
+    if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target) return;
+    if (page === "au-fil" && a.closest("#fil")) annoncer(a, "fil");
+    else if (a.matches(".barre-onglets a, .bandeau__menu a, .tout-le-site a, .accueil [data-icone], [data-lien-au-fil]")) {
+      if (a.getAttribute("aria-current") !== "page") annoncer(a, "menu");
+      else if (page === "au-fil") { e.preventDefault(); window.scrollTo(0, 0); }   // « Mélanger » donne un nouveau fil
+    }
+  }, true);
+
+  function reperes() { var r = lireSession(CLE_REPERES) || {}; return { etapes: r.etapes || {}, pages: r.pages || {} }; }
+  function valable(g) { return g && Date.now() - g.le < DUREE_REPERES ? g : null; }
+  var cleEtape = etape().cle, repereArrivee = null;
+  if (cleEtape) repereArrivee = valable(reperes().etapes[cleEtape]);   // Retour, Suivant ou page rechargée
+  else {
+    cleEtape = nouvelleCle();
+    var adresseReprise = null;
+    if (arrivee.genre === "menu" && !location.search && !location.hash) {
+      repereArrivee = valable(reperes().pages[chemin(location.pathname)]);
+      // Les films s'ouvrent toujours sur « Tous les films » (demande de Samuel du 7/12/2026) : pas d'album retrouvé
+      if (repereArrivee && page === "films" && repereArrivee.recherche) repereArrivee = null;
+      if (repereArrivee && repereArrivee.recherche) adresseReprise = location.pathname + repereArrivee.recherche;
+    }
+    noterEtape({ cle: cleEtape, fil: arrivee.genre === "fil" ? 1 : 0 }, adresseReprise);
+  }
+
+  // Une page qui retient sa place : { cartes: sélecteur, lire: fonction, revenir: fonction(repère) }.
+  // La position se retrouve par la carte qui était en haut de l'écran : les images pas encore chargées ne la décalent pas.
+  function retenirPage(cle) {
+    if (!memoirePage) return;
+    var r = reperes(), rang = -1, ecart = 0;
+    if (window.scrollY > 0) Array.prototype.some.call(document.querySelectorAll(memoirePage.cartes), function (c, i) {
+      var b = c.getBoundingClientRect();
+      if (!b.height || b.bottom <= 0) return false;
+      rang = i; ecart = b.top;
+      return true;
+    });
+    var g = { le: Date.now(), y: window.scrollY, rang: rang, ecart: ecart, page: memoirePage.lire ? memoirePage.lire() : null };
+    r.etapes[cle] = g;
+    if (!etape().fil && cle === etape().cle) r.pages[chemin(location.pathname)] = Object.assign({ recherche: location.search }, g);
+    var cles = Object.keys(r.etapes).sort(function (a, b) { return r.etapes[b].le - r.etapes[a].le; });
+    cles.slice(MAX_REPERES).forEach(function (c) { delete r.etapes[c]; });
+    ecrireSession(CLE_REPERES, r);
+  }
+  var arreterReplacement = null;
+  function replacer(g) {
+    if (arreterReplacement) arreterReplacement();
+    if (!g) return;
+    function viser() {
+      var c = g.rang >= 0 && document.querySelectorAll(memoirePage.cartes)[g.rang];
+      var y = Math.max(0, c ? window.scrollY + c.getBoundingClientRect().top - g.ecart : g.y);
+      if (Math.abs(y - window.scrollY) > 1) window.scrollTo(0, y);
+    }
+    // Les images arrivent au fil de l'eau : on recale pendant deux secondes, sauf si la personne prend la main
+    var gestes = ["touchstart", "wheel", "keydown", "pointerdown"], minuterie = setInterval(viser, 120), fin = setTimeout(arreter, 2000);
+    function arreter() {
+      clearInterval(minuterie); clearTimeout(fin);
+      gestes.forEach(function (t) { window.removeEventListener(t, arreter, true); });
+      arreterReplacement = null;
+    }
+    arreterReplacement = arreter;
+    gestes.forEach(function (t) { window.addEventListener(t, arreter, true); });
+    viser();
+  }
+  function suivrePage(o) {
+    memoirePage = o;
+    try { history.scrollRestoration = "manual"; } catch (e) { /* navigateur ancien */ }
+    replacer(repereArrivee);
+    window.addEventListener("pagehide", function () { retenirPage(cleEtape); });
+    // Safari garde la page entière en mémoire mais, position « manuelle », la rend tout en haut
+    window.addEventListener("pageshow", function (e) { if (e.persisted) replacer(valable(reperes().etapes[cleEtape])); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) retenirPage(cleEtape); });
+  }
+
+  // Une fenêtre refermée par Retour. o : { ouverte, fermer, bouton (« Fermer »), rouvrir (facultatif) }
+  function fenetre(id, o) {
+    var titre = o.bouton && { texte: o.bouton.textContent, aria: o.bouton.getAttribute("aria-label") };
+    function versLeFil() { var e = etape(); return e.directe && e.fil === 1 && (e.fenetres || []).length === 1; }
+    if (o.bouton) o.bouton.addEventListener("click", function (e) {
+      if (!versLeFil()) return;
+      e.stopImmediatePropagation();
+      retourAuFil();
+    }, true);
+    var f = {
+      ouverte: o.ouverte, fermer: o.fermer, rouvrir: o.rouvrir,
+      // À appeler juste avant d'ouvrir, et à chaque changement de contenu. « directe » : la page vient de s'ouvrir
+      // sur ce contenu (lien d'une autre page), Retour doit donc ramener à cette autre page.
+      ouvrir: function (adresse, directe) {
+        if (retourEnCours) { apresRetour = function () { f.ouvrir(adresse, directe); }; return; }
+        var pile = etape().fenetres || [];
+        if (pile.indexOf(id) >= 0) noterEtape({}, adresse);
+        else if (directe && !pile.length) noterEtape({ fenetres: [id], directe: true }, adresse);
+        else avancer(adresse, { fenetres: pile.concat(id), directe: etape().directe && pile.length > 0 });
+        if (o.bouton) {
+          var fil = versLeFil();
+          o.bouton.parentNode.parentNode.classList.toggle("depuis-fil", fil);
+          o.bouton.textContent = fil ? "Retour au fil" : titre.texte;
+          if (fil) o.bouton.removeAttribute("aria-label"); else if (titre.aria) o.bouton.setAttribute("aria-label", titre.aria);
+        }
+      },
+      // À appeler quand elle vient d'être refermée, quelle qu'en soit la façon
+      fermee: function () {
+        apresRetour = null;
+        var pile = etape().fenetres || [];
+        if (retourEnCours || pile[pile.length - 1] !== id) return;
+        if (pile.length === 1 && etape().directe) { noterEtape({ fenetres: [], directe: false }, location.pathname + location.search); return; }
+        retourEnCours = true;
+        setTimeout(function () { retourEnCours = false; }, 1000);
+        history.back();
+      }
+    };
+    fenetres[id] = f;
+    return f;
+  }
+  window.addEventListener("popstate", function () {
+    retourEnCours = false;
+    var e = etape();
+    if (e.cle !== cleEtape) retenirPage(cleEtape);
+    if (!e.cle) noterEtape({ cle: nouvelleCle() });   // ancre suivie dans la page
+    cleEtape = etape().cle;
+    var pile = e.fenetres || [];
+    var g = valable(reperes().etapes[cleEtape]);
+    if (memoirePage && memoirePage.revenir && memoirePage.revenir(g)) replacer(g);
+    Object.keys(fenetres).forEach(function (id) {
+      if (pile.indexOf(id) < 0) { if (fenetres[id].ouverte()) fenetres[id].fermer(); }
+      else if (!fenetres[id].ouverte() && fenetres[id].rouvrir) fenetres[id].rouvrir();
+    });
+    if (apresRetour) { var suite = apresRetour; apresRetour = null; suite(); }
+  });
+
+  // « Retour au fil » : présent tant qu'on n'a pas quitté la page ouverte depuis le fil
+  function retourAuFil() {
+    if (etape().fil) history.go(-etape().fil); else location.href = racine + "au-fil/index.html";
+  }
+  if (etape().fil) {
+    var boutonFil = document.createElement("button");
+    boutonFil.type = "button";
+    boutonFil.className = "repere repere--fil";
+    boutonFil.appendChild(icone("au-fil"));
+    boutonFil.appendChild(document.createTextNode("Retour au fil"));
+    boutonFil.addEventListener("click", retourAuFil);
+    document.body.appendChild(boutonFil);
+    document.body.classList.add("avec-repere");
+  }
+  // « Revenir en haut », après trois hauteurs d'écran (pages qui le demandent)
+  function revenirEnHaut() {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "repere repere--haut";
+    b.textContent = "Revenir en haut";
+    b.hidden = true;
+    b.addEventListener("click", function () {
+      if (arreterReplacement) arreterReplacement();
+      window.scrollTo(0, 0);   // d'un coup : un défilement animé sur des centaines de photos les chargerait toutes
+      var titre = document.querySelector("h1");
+      if (titre) { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
+    });
+    document.body.appendChild(b);
+    window.addEventListener("scroll", function () { b.hidden = window.scrollY < 3 * window.innerHeight; }, { passive: true });
+  }
+
   function lien(r, classe) {
     var a = document.createElement("a");
     a.href = /^(https?:)?\//.test(r.chemin) ? r.chemin : racine + r.chemin;
@@ -250,7 +447,9 @@
   document.body.classList.add("avec-barre");
 
   var dernierFocus = null;
+  var etapePanneau = fenetre("tout-le-site", { ouverte: function () { return !panneau.hidden; }, fermer: fermer });
   function ouvrirPanneau() {
+    etapePanneau.ouvrir();
     dernierFocus = document.activeElement;
     panneau.hidden = false;
     boutonTout.setAttribute("aria-expanded", "true");
@@ -263,7 +462,16 @@
     boutonTout.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("panneau-ouvert");
     if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
+    etapePanneau.fermee();
   }
+  // La page choisie prend la place du panneau dans l'historique : Retour ramène à la page d'avant, panneau fermé
+  panneau.addEventListener("click", function (e) {
+    var a = e.target.closest("a[href]");
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || (etape().fenetres || []).indexOf("tout-le-site") < 0) return;
+    e.preventDefault();
+    if (a.href.split("#")[0] === location.href.split("#")[0] && a.hash) fermer();
+    location.replace(a.href);
+  });
   boutonTout.addEventListener("click", function () { if (panneau.hidden) ouvrirPanneau(); else fermer(); });
   fermerPanneau.addEventListener("click", fermer);
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") fermer(); });
@@ -900,6 +1108,12 @@
   // Outils partagés par les pages de rubrique
   window.SITE = {
     entendu: entendu,
+    fenetre: fenetre,
+    avancer: avancer,
+    noterEtape: noterEtape,
+    repere: function () { return repereArrivee; },
+    suivrePage: suivrePage,
+    revenirEnHaut: revenirEnHaut,
     rail: rail,
     carteMedia: carteMedia,
     sansBandes: sansBandes,

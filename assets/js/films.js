@@ -86,7 +86,7 @@
   var visionneuse = $("fiche-film"), courant = null, enchainer = false;
   function visibles() { return fiches.filter(function (x) { return !x.article.hidden; }).map(function (x) { return x.f; }); }
 
-  function ouvrirFilm(f, lancer) {
+  function ouvrirFilm(f, lancer, directe) {
     arreterVideo();
     courant = f;
     var video = f.fichier ? el("video", { controls: "", preload: "metadata", playsinline: "", src: S.racine + f.fichier, poster: f.affiche ? S.racine + f.affiche : null }) : null;
@@ -130,7 +130,7 @@
     $("film-position").textContent = rang >= 0 ? "Film " + (rang + 1) + " sur " + liste.length : "";
     $("film-precedent").disabled = rang <= 0;
     $("film-suivant").disabled = rang < 0 || rang >= liste.length - 1;
-    adresse("#" + encodeURIComponent(f.id));
+    etapeFilm.ouvrir(location.pathname + location.search + "#" + encodeURIComponent(f.id), directe);
     if (!visionneuse.open) visionneuse.showModal();
     corps.scrollTop = 0;
     if (video && lancer) { var p = video.play(); if (p && p.catch) p.catch(function () { /* le bouton de lecture reste là */ }); }
@@ -143,16 +143,15 @@
     var v = visionneuse.querySelector("video");
     if (v && !v.paused && !(S.surLaTele && S.surLaTele(v))) v.pause();   // un film regardé sur la télévision continue
   }
-  function adresse(fragment) {
-    try { history.replaceState(history.state, "", location.pathname + location.search + fragment); } catch (e) { /* cadre restreint */ }
-  }
+  // Retour referme le film ; Suivant le rouvre (voir suivreAncre)
+  var etapeFilm = S.fenetre("film", { ouverte: function () { return visionneuse.open; }, fermer: function () { visionneuse.close(); }, bouton: $("film-fermer") });
   $("film-precedent").addEventListener("click", function () { enchainer = false; changerFilm(-1); });
   $("film-suivant").addEventListener("click", function () { changerFilm(1, enchainer); });
   $("film-fermer").addEventListener("click", function () { visionneuse.close(); });
   visionneuse.addEventListener("close", function () {
     arreterVideo();
     enchainer = false;
-    adresse("");
+    etapeFilm.fermee();
     var x = fiches.filter(function (y) { return y.f === courant; })[0];
     if (x) x.article.querySelector("button").focus();
   });
@@ -357,9 +356,15 @@
     var cible = S.ancre();
     var x = cible && fiches.filter(function (y) { return y.article === cible; })[0];
     if (!x) return;
-    if (cible.hidden) { filtre = null; appliquer(); adresse("#" + encodeURIComponent(x.f.id)); }
-    cible.scrollIntoView({ block: "center" });
-    ouvrirFilm(x.f, false);
+    if (cible.hidden) { filtre = null; appliquer(); }
+    if (visionneuse.open && courant === x.f) return;
+    if (!S.repere()) cible.scrollIntoView({ block: "center" });
+    ouvrirFilm(x.f, false, true);
+  }
+  if (fiches.length) {
+    var garde = S.repere();
+    if (garde && garde.page && !filtre && (garde.page.onglet === "tous" || ONGLETS_FILMS.indexOf(garde.page.onglet) >= 0)) { ongletFilms = garde.page.onglet; appliquer(); }
+    S.suivrePage({ cartes: "article.film", lire: function () { return { onglet: ongletFilms }; } });
   }
   suivreAncre();
   window.addEventListener("hashchange", suivreAncre);

@@ -41,14 +41,15 @@
   });
 
   // Choix par boutons, construits à partir des données : la partie du livre, puis la nature de l'extrait
-  var choix = { partie: "", type: "" };
+  // (filtres, recherche et position se retrouvent au retour sur la page)
+  var garde = S.repere(), choix = garde && garde.page ? garde.page.choix : { partie: "", type: "" };
   function partieDe(v) { var n = numero(v); return n == null ? "hors" : parties[n] ? String(parties[n].numero) : "avant"; }
   function boutons(id, cle, tous, valeurs) {
     var zone = document.getElementById(id);
     valeurs = valeurs.filter(function (o) { return o.n; });
     zone.hidden = valeurs.length < 2;
     [{ valeur: "", titre: tous, n: extraits.length }].concat(valeurs).forEach(function (o) {
-      var b = el("button", { type: "button", "aria-pressed": String(!o.valeur), "data-valeur": o.valeur }, [o.titre, el("small", { texte: " " + o.n })]);
+      var b = el("button", { type: "button", "aria-pressed": String(o.valeur === choix[cle]), "data-valeur": o.valeur }, [o.titre, el("small", { texte: " " + o.n })]);
       b.addEventListener("click", function () {
         choix[cle] = o.valeur;
         Array.prototype.forEach.call(zone.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
@@ -187,13 +188,15 @@
     }, 350);
   });
   if (voix.mode === "prive") champ.placeholder = "Un mot prononcé, un lieu, un prénom…";
+  if (garde && garde.page) { champ.value = garde.page.q; entendu = garde.page.entendu; }
   rendre();
+  S.suivrePage({ cartes: ".extrait", lire: function () { return { q: champ.value, choix: choix, entendu: entendu }; } });
 
   function montrerCible() {
     var cible = S.ancre();
     if (cible) cible.scrollIntoView({ block: cible.classList.contains("extrait") ? "center" : "start" });
   }
-  montrerCible();
+  if (!garde) montrerCible();
   window.addEventListener("hashchange", montrerCible);
 
   // Provenance et transcriptions : pour l'administrateur de l'espace famille (rôle vérifié par le serveur,

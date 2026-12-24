@@ -3,8 +3,8 @@
    se suivent en alternant les genres ; de nouvelles cartes arrivent quand on approche du bas.
    Une photo utile à compléter passe parfois devant (UTILES), avec un bouton pour donner sur place
    l'information qui manque (contribution express, correction-photo.js).
-   L'ordre dépend d'une graine gardée pour l'onglet : au retour d'une fiche (bouton Précédent),
-   le même fil est reconstruit et la page revient où on l'avait laissée. */
+   L'ordre dépend d'une graine : au retour d'une fiche (bouton Précédent) ou par la barre du bas, le même fil
+   est reconstruit et la page revient où on l'avait laissée. « Mélanger » donne un nouveau fil. */
 (function () {
   "use strict";
 
@@ -14,7 +14,6 @@
   var V = window.CorrectionsValidees;
 
   var PAR_LOT = 6;
-  var CLE = "memoires-au-fil";
   var CLE_VIDEOS = "memoires-videos-auto";
   // Photos à compléter : quand c'est le tour d'une photo, une chance sur sept environ d'en choisir une à qui il
   // manque une information, et jamais plus d'une sur huit cartes (décision du cahier P15.1, réglable ici).
@@ -380,15 +379,6 @@
   var genreChoisi = PAR_ID[parametre] && sources[parametre].length ? parametre : "";
   var etat; // { graine, files, precedent, montrees }
 
-  function memoire() {
-    try { return JSON.parse(sessionStorage.getItem(CLE) || "null"); } catch (e) { return null; }
-  }
-  function retenir(extra) {
-    try {
-      sessionStorage.setItem(CLE, JSON.stringify(Object.assign({ graine: etat.graine, genre: genreChoisi, montrees: etat.montrees, defilement: window.scrollY }, extra || {})));
-    } catch (e) { /* stockage indisponible : le fil sera nouveau au retour */ }
-  }
-
   function preparer(graine) {
     var hasard = generateur(graine);
     var files = {};
@@ -453,9 +443,8 @@
       if (id === genreChoisi) return;
       genreChoisi = id;
       boutons.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
-      try { history.replaceState(null, "", location.pathname + (id ? "?genre=" + id : "")); } catch (e) { /* adresse inchangée */ }
+      S.noterEtape({}, location.pathname + (id ? "?genre=" + id : ""));
       recommencer(nouvelleGraine());
-      retenir();
       remonter();
     });
     boutons.push(b);
@@ -470,12 +459,10 @@
   }
   boutonMelanger.addEventListener("click", function () {
     recommencer(nouvelleGraine());
-    retenir();
     remonter();
   });
   document.getElementById("fil-recommencer").addEventListener("click", function () {
     recommencer(nouvelleGraine());
-    retenir();
     window.scrollTo({ top: 0, behavior: "smooth" });
   });
 
@@ -578,20 +565,12 @@
     Array.prototype.forEach.call(zone.querySelectorAll("audio, video"), function (m) { if (m !== e.target) m.pause(); });
   }, true);
 
-  // Au retour d'une fiche, le même fil et la même position ; sinon un fil nouveau à chaque visite
-  var navigation = (performance.getEntriesByType && performance.getEntriesByType("navigation")[0]) || {};
-  var avant = memoire();
-  if (navigation.type === "back_forward" && avant && avant.genre === genreChoisi) {
-    try { history.scrollRestoration = "manual"; } catch (e) { /* navigateur ancien */ }
-    recommencer(avant.graine, avant.montrees);
-    window.scrollTo(0, avant.defilement || 0);
-    // Les images se chargent au fil de l'eau : on recale une fois la page stabilisée
-    setTimeout(function () { window.scrollTo(0, avant.defilement || 0); }, 400);
-  } else {
-    recommencer(nouvelleGraine());
-  }
-  window.addEventListener("pagehide", function () { retenir(); });
-  zone.addEventListener("click", function (e) { if (e.target.closest("a")) retenir(); });
+  // Au retour d'une fiche ou par la barre du bas, le même fil et la même position ; sinon un fil nouveau
+  var garde = S.repere();
+  if (garde && garde.page && garde.page.genre === genreChoisi) recommencer(garde.page.graine, garde.page.montrees);
+  else recommencer(nouvelleGraine());
+  S.suivrePage({ cartes: "#fil > *", lire: function () { return { graine: etat.graine, genre: genreChoisi, montrees: etat.montrees }; } });
+  S.revenirEnHaut();
 
   // La suite arrive en approchant du bas
   if ("IntersectionObserver" in window) {

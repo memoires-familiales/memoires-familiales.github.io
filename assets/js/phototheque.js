@@ -7,6 +7,7 @@
   "use strict";
 
   var PAR_PAGE = 48;
+  var S = window.SITE;
   // « Prénom NOM (surnom) », jamais le surnom seul (voir SITE.nomComplet dans site.js)
   function nomComplet(nom) { return String(nom || "").replace(/\s*;\s*/g, ", ").replace(/\s+/g, " ").trim(); }
   var racine = document.body.getAttribute("data-racine") || "";
@@ -20,7 +21,7 @@
 
   // L'adresse garde les filtres et la photo ouverte (quand le navigateur le permet).
   function remplacerAdresse(url) {
-    try { history.replaceState(null, "", url); } catch (e) { /* cadre restreint : on ignore */ }
+    S.noterEtape({}, url);
   }
 
   function el(tag, attrs, enfants) {
@@ -379,7 +380,15 @@
 
   function boutonFiltre(libelle, action) {
     var b = el("button", { type: "button", classe: "lien-filtre", texte: libelle, title: "Voir toutes les photos : " + libelle });
-    b.addEventListener("click", function () { action(); suivreEtat(); fermerFiche(); miseAJour(); $("compte").focus(); });
+    b.addEventListener("click", function () {
+      // Une étape de plus dans l'historique : Retour rouvre cette photo, dans la liste d'où l'on vient
+      S.avancer(location.pathname + location.search);
+      action(); suivreEtat();
+      courante = -1; declencheur = null;
+      fermerFiche(); miseAJour();
+      $("compte").focus({ preventScroll: true });
+      $("photos-titre").scrollIntoView({ block: "start" });
+    });
     return b;
   }
 
@@ -444,17 +453,23 @@
     $("fiche-position").textContent = "Photo " + nf.format(courante + 1) + " sur " + nf.format(resultats.length);
     $("precedente").disabled = courante <= 0;
     $("suivante").disabled = courante >= resultats.length - 1;
-    remplacerAdresse(location.pathname + location.search + "#" + encodeURIComponent(p.numero || p.id));
-
     // précharger la suivante
     var s = resultats[courante + 1];
     if (s && image(s, "web")) { var im = new Image(); im.src = image(s, "web"); }
   }
 
-  function ouvrirFiche(index, source) {
+  // Retour referme la fiche ; Suivant, ou Retour depuis les photos d'un nom touché sur la fiche, la rouvre
+  var etapeFiche = S.fenetre("photo", { ouverte: function () { return fiche.open; }, fermer: fermerFiche, bouton: $("fermer"), rouvrir: ouvrirDepuisAdresse });
+  function noterFiche(directe) {
+    var p = resultats[courante];
+    etapeFiche.ouvrir(location.pathname + location.search + "#" + encodeURIComponent(p.numero || p.id), directe);
+  }
+
+  function ouvrirFiche(index, source, directe) {
     if (index < 0 || index >= resultats.length) return;
     courante = index;
     declencheur = source || null;
+    noterFiche(directe);
     remplirFiche();
     if (!fiche.open) fiche.showModal();
     fiche.querySelector(".fiche__corps").scrollTop = 0;
@@ -465,6 +480,7 @@
     if (i < 0 || i >= resultats.length) { if (defilement) diaporama(false); return; }
     if (defilement) relancer();
     courante = i;
+    noterFiche();
     remplirFiche();
     fiche.querySelector(".fiche__corps").scrollTop = 0;
   }
@@ -492,7 +508,7 @@
 
   fiche.addEventListener("close", function () {
     diaporama(false);
-    remplacerAdresse(location.pathname + location.search);
+    etapeFiche.fermee();
     if (courante >= affichees) { while (affichees <= courante && affichees < resultats.length) afficherSuite(); }
     var cible = $("grille").querySelector('[data-index="' + courante + '"]') || declencheur;
     if (cible) cible.focus();
@@ -789,10 +805,36 @@
     $("compte").setAttribute("tabindex", "-1");
   })();
 
+  // Position et filtres retrouvés (Retour, ou retour par le menu) ; les filtres, eux, sont dans l'adresse
+  var garde = S.repere();
+  if (garde && garde.page) {
+    albumsEtendus = garde.page.etendus;
+    etatRecherche = garde.page.recherche;
+    if (!typeEtat(etat) && garde.page.onglet) changerOnglet(garde.page.onglet);
+  }
   miseAJour();
+  if (garde && garde.page) while (affichees < garde.page.affichees && affichees < resultats.length) afficherSuite();
+  S.suivrePage({
+    cartes: "#grille > li",
+    lire: function () { return { affichees: affichees, onglet: triAlbums, etendus: albumsEtendus, recherche: etatRecherche }; },
+    // Retour vers une étape dont les filtres diffèrent : la liste d'alors est refaite, à la même place
+    revenir: function (g) {
+      var avant = lireEtat();
+      if (memeFiltre(avant, etat) && avant.tri === etat.tri) return false;
+      etat = avant;
+      courante = -1; declencheur = null;
+      if (g && g.page) { albumsEtendus = g.page.etendus; etatRecherche = g.page.recherche; if (ONGLETS.indexOf(g.page.onglet) >= 0) changerOnglet(g.page.onglet); }
+      else suivreEtat();
+      miseAJour();
+      if (g && g.page) while (affichees < g.page.affichees && affichees < resultats.length) afficherSuite();
+      return true;
+    }
+  });
+  S.revenirEnHaut();
 
   // Lien direct vers une photo : …/phototheque/#P0001
-  if (location.hash.length > 1) {
+  function ouvrirDepuisAdresse() {
+    if (location.hash.length < 2) return;
     var cible = decodeURIComponent(location.hash.slice(1));
     var i = resultats.findIndex(function (p) { return p.numero === cible || p.id === cible; });
     if (i === -1 && etat !== null) {
@@ -800,7 +842,8 @@
       miseAJour();
       i = resultats.findIndex(function (p) { return p.numero === cible || p.id === cible; });
     }
-    if (i >= 0) ouvrirFiche(i);
+    if (i >= 0) ouvrirFiche(i, null, true);
   }
+  ouvrirDepuisAdresse();
   });
 })();
