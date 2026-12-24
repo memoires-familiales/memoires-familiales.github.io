@@ -25,11 +25,11 @@
   if (S.memeNature(phototheque, arbre)) {
     (phototheque.photos || []).forEach(function (ph) {
       if (ph.retiree) return;
-      (I?.noms(ph.personnes) || ph.personnes || []).forEach(function (n) { nbPhotos[n] = (nbPhotos[n] || 0) + 1; });
+      ((I && I.noms(ph.personnes)) || ph.personnes || []).forEach(function (n) { nbPhotos[n] = (nbPhotos[n] || 0) + 1; });
     });
   }
 
-  function nom(p) { return I?.nomDe(p) || [p.prenoms, p.nom_usage || p.nom].filter(Boolean).join(" "); }
+  function nom(p) { return (I && I.nomDe(p)) || [p.prenoms, p.nom_usage || p.nom].filter(Boolean).join(" "); }
   function nomAffiche(p) { return S.nomComplet(nom(p)); }   // « ; » entre deux surnoms : une virgule à l'écran
   // Surnoms de la fiche que le nom affiché ne contient pas déjà (le nom de Photos les inclut souvent).
   function surnoms(p) {
@@ -281,10 +281,10 @@
     ligneFiche(dl, "Sources", (p.sources || []).join(" ; "));
     if (p.certitude) ligneFiche(dl, "Fiabilité", el("span", { classe: "etiquette" + (p.certitude === "confirmé" ? " etiquette--prete" : ""), texte: p.certitude === "confirmé" ? "Confirmé par des documents" : "À vérifier" }));
     // Appellation de l’arbre, sinon le nom confirmé par le référentiel des noms s’il figure sur des photos.
-    var confirme = I?.nomConfirme ? I.nomConfirme(p) : null;
+    var confirme = I && I.nomConfirme ? I.nomConfirme(p) : null;
     var appellation = (p.photos || [])[0] || (confirme && nbPhotos[confirme] ? confirme : null);
     if (appellation) {
-      var n = nbPhotos[I?.nom(appellation) || appellation] || 0;
+      var n = nbPhotos[(I && I.nom(appellation)) || appellation] || 0;
       ligneFiche(dl, "Photos", el("a", { href: S.lienPhotos({ p: appellation }), texte: n ? "Voir ses " + S.pluriel(n, "photo", "photos") : "Chercher ses photos" }));
     }
     fiche.appendChild(dl);
@@ -309,7 +309,7 @@
     return (a.nom_usage || a.nom).localeCompare(b.nom_usage || b.nom, "fr") || a.prenoms.localeCompare(b.prenoms, "fr");
   });
   tri.forEach(function (p) {
-    p._texte = S.normaliser([p.prenoms, p.nom, p.nom_usage, p.surnom, ...(p.photos || []), ...(I?.variantes(nom(p)) || [])].join(" "));
+    p._texte = S.normaliser([p.prenoms, p.nom, p.nom_usage, p.surnom, ...(p.photos || []), ...((I && I.variantes(nom(p))) || [])].join(" "));
     var b = el("button", { type: "button", "data-id": p.id }, [nomAffiche(p), el("small", { texte: [surnoms(p), dates(p)].filter(Boolean).join(", ") || " " })]);
     b.addEventListener("click", function () {
       afficher(p.id, true, true);
@@ -318,7 +318,7 @@
     liste.appendChild(el("li", { "data-texte": p._texte }, [b]));
   });
 
-  I?.suggestions(document.getElementById("q-personne"));
+  if (I) I.suggestions(document.getElementById("q-personne"));
   document.getElementById("q-personne").addEventListener("input", function () {
     var mots = S.normaliser(this.value).split(/\s+/).filter(Boolean);
     liste.querySelectorAll("li").forEach(function (li) {

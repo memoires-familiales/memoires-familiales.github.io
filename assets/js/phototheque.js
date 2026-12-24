@@ -83,7 +83,7 @@
   photos.forEach(function (p, i) {
     p._ordre = i;
     p._dec = decennie(p);
-    p._personnes = I?.noms(p.personnes) || p.personnes || [];
+    p._personnes = (I && I.noms(p.personnes)) || p.personnes || [];
     p._texte = normaliser([
       p.numero, p.titre, p.date && p.date.libelle, p.date && p.date.annee,
       p.lieu && p.lieu.pays, p.lieu && p.lieu.ville, p.lieu && p.lieu.precis,
@@ -108,7 +108,7 @@
     var e = etatVide();
     var u = new URLSearchParams(location.search);
     e.q = u.get("q") || "";
-    e.personnes = I?.noms(u.getAll("p")) || u.getAll("p");
+    e.personnes = (I && I.noms(u.getAll("p"))) || u.getAll("p");
     e.lieu = u.get("lieu") || "";
     e.evenement = u.get("evt") || "";
     e.chapitre = u.get("chap") || "";
@@ -443,7 +443,7 @@
     dl.textContent = "";
 
     var personnes = p._personnes.map(function (n) {
-      if (I?.fiche(n)) return S.personne(n, true, "lien-filtre");   // sa fiche, qui donne aussi toutes ses photos
+      if (I && I.fiche(n)) return S.personne(n, true, "lien-filtre");   // sa fiche, qui donne aussi toutes ses photos
       return boutonFiltre(nomComplet(n), function () { etat = etatVide(); etat.personnes = [n]; });
     });
     var blocPersonnes = [];
@@ -571,7 +571,7 @@
     ouvrirFiche(parseInt(a.getAttribute("data-index"), 10), a);
   });
 
-  I?.suggestions($("q"), photos.flatMap(function (p) { return p._personnes; }));
+  if (I) I.suggestions($("q"), photos.flatMap(function (p) { return p._personnes; }));
   var minuterie;
   $("q").addEventListener("input", function () {
     clearTimeout(minuterie);

@@ -15,7 +15,7 @@
     return {
       noms: noms.length ? noms : [sansAttribution],
       recette: r,
-      complete: !!(r.ingredients?.length && r.preparation?.length),
+      complete: !!(r.ingredients && r.ingredients.length && r.preparation && r.preparation.length),
       index: normaliser([r.titre, r.alias, noms.flatMap(I.variantes), r.origine, r.ingredients].flat().join(" "))
     };
   });

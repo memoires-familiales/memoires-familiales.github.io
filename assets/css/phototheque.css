@@ -166,7 +166,7 @@
 
 .tirage img {
   position: absolute;
-  inset: 0;
+  top: 0; right: 0; bottom: 0; left: 0;
   margin: auto;
   max-width: calc(100% - 2 * var(--marge-tirage));
   max-height: calc(100% - 2 * var(--marge-tirage));
@@ -846,3 +846,9 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 @media print { .repere-annee { display: none; } }
 /* Un nom de lieu plus long que la colonne (grand texte sur petit téléphone) passe à la ligne */
 .legende-v { min-width: 0; overflow-wrap: anywhere; }
+
+/* Avant iOS et iPadOS 15 (sans « aspect-ratio ») : hauteur fixe des images d'album, voir la fin de site.css */
+@supports not (aspect-ratio: 1) {
+  .album img, .album__sans-image { height: 8.5rem; }
+  .fiche__image .tirage--absent::before { content: none; }
+}

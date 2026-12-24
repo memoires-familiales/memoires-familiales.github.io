@@ -67,7 +67,7 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 - **Connexion** : l'application a ses propres cookies. Depuis iOS 17.2, ceux de Safari sont copiés au moment de l'ajout ; avant, un code est demandé à la
   première ouverture, puis une fois par mois. Taper le code reçu, sans toucher le lien du courriel (il ouvrirait Safari). Les réglages gardés sur l'appareil (taille du texte, lecture en cours) ne sont pas copiés.
 - **Manifeste** : `crossorigin="use-credentials"` est indispensable derrière Access. Pas de service worker : iOS n'en demande pas, et rien n'est gardé hors connexion.
-- **Appareils anciens** : l'application s'ouvre sur toutes les versions, mais les fiches des photos, des films et des recettes demandent iOS ou iPadOS 15.4 (`<dialog>`).
+- **Appareils anciens** : voir `docs/ergonomie.md`, « iPhone et iPad anciens ».
 
 ## La base des corrections (Cloudflare D1)
 

@@ -62,8 +62,8 @@
   function date(d) { return d && (d.libelle || d.annee); }
   function chapitre(c) { return c && joindre([c.numero != null && "Chapitre " + c.numero, c.titre], " — "); }
   function pageImprimée(n) { return n ? "Page imprimée " + n : ""; }
-  function nom(p) { return I?.nomDe(p) || joindre([p.prenoms, p.nom_usage || p.nom], " "); }
-  function noms(valeurs) { return I?.noms(valeurs) || valeurs; }
+  function nom(p) { return (I && I.nomDe(p)) || joindre([p.prenoms, p.nom_usage || p.nom], " "); }
+  function noms(valeurs) { return (I && I.noms(valeurs)) || valeurs; }
 
   var livre = catalogue(window.LIVRE);
   // Texte intégral des chapitres (prive/livre-texte.js) : le résultat ouvre la lecture, mots surlignés
@@ -139,7 +139,7 @@
       [f.evenement]);
   });
 
-  if (!enDemo) (window.RECETTES?.recettes || []).forEach(function (r) {
+  if (!enDemo) ((window.RECETTES && window.RECETTES.recettes) || []).forEach(function (r) {
     ajouter("recettes", r.id, r.titre, [noms(r.personnes || [r.personne]), r.categorie],
       [r.ingredients, r.preparation, r.note, r.alias]);
   });
@@ -149,10 +149,10 @@
     if (groupe.length < 2) return;
     groupe.forEach(function (a) { alias.set(a, new Set([...(alias.get(a) || []), ...groupe])); });
   }
-  (I?.groupes || []).forEach(function (groupe) {
+  ((I && I.groupes) || []).forEach(function (groupe) {
     ajouterAlias(Array.from(new Set(groupe.map(function (n) { return termes(n).join(" "); }))));
   });
-  I?.suggestions(champ);
+  if (I) I.suggestions(champ);
 
   (compléments.alias || []).filter(Array.isArray).forEach(function (g) {
     ajouterAlias(Array.from(new Set(g.filter(function (a) { return typeof a === "string"; })

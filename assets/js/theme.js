@@ -3,6 +3,10 @@
    bouton soleil / lune du bandeau et les boutons de « Tout le site » (assets/js/site.js) changent le choix, gardé sur l'appareil. */
 (function () {
   "use strict";
+  // iPhone et iPad anciens (avant iOS 15.4) : compléments chargés tout de suite, avant les styles et les autres scripts
+  if (document.currentScript && (!document.createElement("dialog").showModal || !Element.prototype.replaceChildren || !String.prototype.matchAll)) {
+    document.write('<script src="' + document.currentScript.src.replace(/theme\.js.*$/, "anciens.js") + '"><\/script>');
+  }
   var CLE = "memoires-theme", racine = document.documentElement;
   function appliquer(theme) {
     racine.setAttribute("data-theme", theme);
