@@ -1232,6 +1232,7 @@ def controler_v2(navigateur, base):
     page.click("#recette-cuisine")
     verifier(page.get_attribute("#recette-cuisine", "aria-pressed") == "true" and case.is_checked(), f"{nom} mode cuisine et cases cochées")
     page.click("#recette-fermer")
+    page.wait_for_function("!location.hash")   # la fermeture revient d'une étape dans l'historique
     page.goto(base + "arbre/index.html")
     page.wait_for_timeout(500)
     verifier(page.locator("#famille").is_visible() and not page.locator("#fiche-personne").is_visible(), f"{nom} l'arbre s'ouvre d'abord")
@@ -1258,6 +1259,205 @@ def controler_v2(navigateur, base):
     page.wait_for_timeout(500)
     verifier("Vacances à la plage" in page.inner_text("#favoris-liste") and page.locator("#favoris-liste .bouton-favori").count() == 0,
              f"{nom} l'administrateur voit les favoris d'un membre, sans bouton pour les changer")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    contexte.close()
+
+
+def controler_retour(navigateur, base, ecran):
+    """Retour et repères : Retour referme ce qui est ouvert, chaque page retrouve ses filtres et sa position,
+    et le fil se retrouve tel quel (T-00060, T-00068, T-00069)."""
+    nom = f"[retour, {ecran}]"
+    contexte = navigateur.new_context(viewport={"telephone": ECRANS["telephone"], "tablette": TABLETTE}.get(ecran, ECRANS["ordinateur"]), has_touch=ecran != "ordinateur")
+    simuler_api(contexte, [])
+    # Une galerie assez longue pour plusieurs chargements : les photos fictives, répétées
+    contexte.add_init_script("""Object.defineProperty(window, "PHOTOTHEQUE", { configurable: true, get() { return undefined; },
+      set(v) { const p = v.photos || []; v.photos = [].concat(...[...Array(8).keys()].map(i => p.map(x => i ? { ...x, id: x.id + "-" + i, numero: x.numero + "-" + i } : x)));
+               Object.defineProperty(window, "PHOTOTHEQUE", { value: v, writable: true, configurable: true }); } });""")
+    page, erreurs, _ = ouvrir(contexte, base + "index.html")
+
+    def aller(chemin):
+        page.goto(base + chemin)
+        page.wait_for_timeout(350)
+
+    def menu(rubrique):
+        page.locator(f'a[data-rubrique="{rubrique}"]:visible').first.click()
+        page.wait_for_load_state("load")
+        page.wait_for_timeout(500)
+
+    def retour():
+        page.go_back()
+        page.wait_for_timeout(500)
+
+    def hauteur():
+        return page.evaluate("Math.round(window.scrollY)")
+
+    def ouverte(ident):
+        return page.evaluate("i => document.getElementById(i).open", ident)
+
+    # Photos : Retour referme la photo ; « Fermer » n'ajoute pas d'étape morte
+    aller("phototheque/index.html")
+    if ecran == "telephone":
+        verifier(page.evaluate("getComputedStyle(document.getElementById('grille')).gridTemplateColumns.split(' ').length") == 2, f"{nom} deux photos par ligne sur téléphone")
+    page.evaluate("document.querySelectorAll('#grille > li')[40].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(700)
+    page.evaluate("document.querySelectorAll('#grille > li')[70].scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(300)
+    avant = hauteur()
+    page.locator('.vignette[data-index="70"]').click()
+    page.wait_for_timeout(200)
+    verifier(ouverte("fiche") and "#" in page.url, f"{nom} la photo s'ouvre, l'adresse la désigne")
+    page.click("#suivante")
+    page.click("#precedente")
+    retour()
+    verifier(not ouverte("fiche") and "phototheque" in page.url and "#" not in page.url and abs(hauteur() - avant) < 40,
+             f"{nom} Retour referme la photo et garde la place : {page.url.split('/')[-1]}, {avant} puis {hauteur()}")
+    page.locator('.vignette[data-index="70"]').click()
+    page.wait_for_timeout(200)
+    page.click("#fermer")
+    page.wait_for_timeout(300)
+    verifier(not ouverte("fiche") and "#" not in page.url, f"{nom} « Fermer » referme la photo")
+    page.locator('.vignette[data-index="71"]').click()
+    page.wait_for_timeout(200)
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(300)
+    verifier(not ouverte("fiche") and "#" not in page.url, f"{nom} Échap referme la photo")
+
+    # La fenêtre de correction posée sur la photo : Retour referme d'abord la correction
+    page.locator('.vignette[data-index="70"]').click()
+    page.locator("#fiche .bouton-corriger").click()
+    page.wait_for_timeout(200)
+    retour()
+    verifier(ouverte("fiche") and not page.locator("dialog.correction").is_visible(), f"{nom} Retour referme la correction, la photo reste")
+    retour()
+    verifier(not ouverte("fiche") and "phototheque" in page.url, f"{nom} puis la photo")
+
+    # Un nom touché sur la fiche : ses photos ; Retour rouvre la photo, puis la galerie à la même place
+    page.evaluate("window.scrollTo(0, 0)")
+    page.wait_for_timeout(200)
+    numero = page.evaluate("""async () => {
+      while (!document.getElementById('suite').hidden) { document.getElementById('plus').click(); await new Promise(r => setTimeout(r, 20)); }
+      const nommees = new Set(PHOTOTHEQUE.photos.filter(p => (p.personnes || []).length).map(p => '#' + p.numero));
+      const v = [...document.querySelectorAll('.vignette')].filter(a => nommees.has(a.getAttribute('href'))).pop();
+      v.scrollIntoView({ block: 'center' });
+      return v.getAttribute('href').slice(1);
+    }""")
+    page.wait_for_timeout(300)
+    avant, total = hauteur(), page.inner_text("#compte")
+    verifier(avant > 2000, f"{nom} essai fait loin dans la galerie : {avant}")
+    page.locator(f"[href='#{numero}']").click()
+    page.wait_for_timeout(200)
+    page.locator("#fiche .lien-filtre").first.click()
+    page.wait_for_timeout(400)
+    verifier(not ouverte("fiche") and "p=" in page.url and "#" not in page.url and page.inner_text("#compte") != total, f"{nom} un nom montre ses photos")
+    retour()
+    verifier(ouverte("fiche") and page.url.endswith("#" + numero) and page.inner_text("#compte") == total, f"{nom} Retour rouvre la photo d'où l'on vient : {page.url.split('/')[-1]}")
+    retour()
+    verifier(not ouverte("fiche") and abs(hauteur() - avant) < 60, f"{nom} puis la galerie, à la même place : {avant} puis {hauteur()}")
+
+    # Une autre rubrique, puis Retour ; et par le menu
+    menu("films")
+    retour()
+    verifier("phototheque" in page.url and abs(hauteur() - avant) < 60, f"{nom} galerie retrouvée au retour des films : {avant} puis {hauteur()}")
+    menu("films")
+    menu("phototheque")
+    verifier(abs(hauteur() - avant) < 60, f"{nom} galerie retrouvée par le menu : {avant} puis {hauteur()}")
+    haut = page.locator(".repere--haut")
+    verifier(haut.is_visible(), f"{nom} « Revenir en haut » proposé loin dans la galerie")
+    haut.click()
+    page.wait_for_timeout(300)
+    verifier(hauteur() < 5 and not haut.is_visible(), f"{nom} « Revenir en haut » remonte puis disparaît : {hauteur()}")
+    # Une adresse ouverte directement reste une visite nouvelle
+    page.evaluate("window.scrollTo(0, 3000)")
+    aller("index.html")
+    aller("phototheque/index.html")
+    verifier(hauteur() < 5, f"{nom} une adresse ouverte directement commence en haut")
+
+    # Films : le film se referme, l'album choisi se retrouve par Retour ; par le menu, « Tous les films »
+    aller("films/index.html")
+    page.click('[data-tri-films="lieu"]')
+    page.locator("#albums-films-liste .album").first.click()
+    page.wait_for_timeout(300)
+    page.locator("article.film:visible button").first.click()
+    page.wait_for_timeout(300)
+    verifier(ouverte("fiche-film"), f"{nom} le film s'ouvre")
+    retour()
+    verifier(not ouverte("fiche-film") and "films" in page.url and "lieu=" in page.url, f"{nom} Retour referme le film, l'album reste choisi")
+    menu("phototheque")
+    retour()
+    verifier("lieu=" in page.url and page.get_attribute('[data-tri-films="lieu"]', "aria-pressed") == "true", f"{nom} album retrouvé au retour")
+    menu("phototheque")
+    menu("films")
+    verifier(page.get_attribute('[data-tri-films="tous"]', "aria-pressed") == "true" and "lieu=" not in page.url, f"{nom} par le menu, « Tous les films »")
+
+    # Voix et archives : filtres et recherche retrouvés
+    for chemin, choix, champ in (("voix/index.html", "#choix-type", "#q-voix"), ("archives/index.html", "#choix-type", "#q-archives")):
+        aller(chemin)
+        if page.locator(f"{choix} button").count() > 1:
+            page.locator(f"{choix} button").nth(1).click()
+        page.fill(champ, "a")
+        page.wait_for_timeout(500)
+        choisi = page.locator(f"{choix} button[aria-pressed=true]").inner_text()
+        for facon in ("Retour", "menu"):
+            rubrique = chemin.split("/")[0]
+            if facon == "Retour":
+                menu("films")
+                retour()
+            else:
+                menu("films")
+                if ecran != "ordinateur":
+                    page.click(".barre-onglets button")
+                menu(rubrique)
+            verifier(rubrique in page.url and page.input_value(champ) == "a" and page.locator(f"{choix} button[aria-pressed=true]").inner_text() == choisi,
+                     f"{nom} {rubrique} : filtres et recherche retrouvés ({facon})")
+
+    # Arbre : Retour ramène à la personne précédente
+    aller("arbre/index.html")
+    premiere = page.evaluate("location.hash")
+    page.locator("#famille button:visible").nth(1).click()
+    page.wait_for_timeout(300)
+    seconde = page.evaluate("location.hash")
+    verifier(seconde != premiere, f"{nom} arbre : une autre personne au centre")
+    retour()
+    verifier("arbre" in page.url and page.evaluate("location.hash") == premiere, f"{nom} arbre : Retour ramène à la personne précédente")
+
+    # « Tout le site » : Retour le referme ; la page choisie prend sa place dans l'historique
+    if ecran != "ordinateur":
+        page.click(".barre-onglets button")
+        verifier(page.locator("#tout-le-site").is_visible(), f"{nom} panneau ouvert")
+        retour()
+        verifier(not page.locator("#tout-le-site").is_visible() and "arbre" in page.url, f"{nom} Retour referme « Tout le site »")
+        page.click(".barre-onglets button")
+        page.locator('#tout-le-site a[data-rubrique="archives"]').click()
+        page.wait_for_load_state("load")
+        page.wait_for_timeout(300)
+        verifier("archives" in page.url, f"{nom} le panneau mène à la rubrique")
+        retour()
+        verifier("arbre" in page.url and not page.locator("#tout-le-site").is_visible(), f"{nom} un seul Retour ramène à la page d'avant, panneau fermé")
+
+    # Fil : une photo ouverte depuis le fil, « Retour au fil » ; le menu rouvre le même fil
+    aller("au-fil/index.html")
+    lien = page.locator("#fil a[href*='phototheque/index.html#']").nth(3)
+    lien.evaluate("n => n.scrollIntoView({ block: 'center' })")
+    page.wait_for_timeout(400)
+    cartes, avant = page.locator("#fil").inner_text()[:300], hauteur()
+    lien.click()
+    page.wait_for_load_state("load")
+    page.wait_for_timeout(500)
+    verifier(ouverte("fiche") and page.inner_text("#fermer") == "Retour au fil", f"{nom} depuis le fil, le bouton dit « Retour au fil »")
+    page.click("#suivante")
+    page.click("#fermer")
+    page.wait_for_load_state("load")
+    page.wait_for_timeout(600)
+    verifier("au-fil" in page.url and page.locator("#fil").inner_text()[:300] == cartes and abs(hauteur() - avant) < 60,
+             f"{nom} le même fil, à la même place : {avant} puis {hauteur()}")
+    menu("films")
+    verifier(not page.locator(".repere--fil").count(), f"{nom} pas de « Retour au fil » quand on vient du menu")
+    menu("au-fil")
+    verifier(page.locator("#fil").inner_text()[:300] == cartes and abs(hauteur() - avant) < 60, f"{nom} la barre rouvre le même fil : {avant} puis {hauteur()}")
+    page.evaluate("document.getElementById('fil-melanger').click()")
+    page.wait_for_timeout(300)
+    verifier(page.locator("#fil").inner_text()[:300] != cartes, f"{nom} « Mélanger » donne un nouveau fil")
+    verifier(debordement(page) <= 1, f"{nom} la page déborde")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     contexte.close()
 
@@ -1317,6 +1517,9 @@ def main():
         with serveur(espace_avec_exemples(tmp, espace, site)) as base:
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
+            print("Retour et repères…")
+            for ecran in ("telephone", "tablette", "ordinateur"):
+                controler_retour(navigateur, base, ecran)
             print("Application télé et connexion d'une télé…")
             controler_televiseurs(navigateur, base, site)
         with serveur(site) as base:

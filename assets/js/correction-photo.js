@@ -808,6 +808,7 @@
   }
 
   function fermer() { if (fenetre && fenetre.open) fenetre.close(); }
+  var etape = null;   // Retour referme cette fenêtre, puis seulement la photo ou le film dessous
 
   window.CorrectionPhoto = {
     choixCertitude: choixCertitude,
@@ -842,8 +843,13 @@
         fenetre = el("dialog", { classe: "correction", "aria-labelledby": "corr-titre" });
         fenetre.addEventListener("click", function (e) { if (e.target === fenetre) fermer(); });
         document.body.appendChild(fenetre);
+        if (window.SITE && window.SITE.fenetre) {
+          etape = window.SITE.fenetre("correction", { ouverte: function () { return fenetre.open; }, fermer: fermer });
+          fenetre.addEventListener("close", etape.fermee);
+        }
       }
       construire();
+      if (etape) etape.ouvrir();
       fenetre.showModal();
       var premier = fenetre.querySelector(".correction__formulaire button");
       if (premier) premier.focus();

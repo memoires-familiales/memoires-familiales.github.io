@@ -99,7 +99,7 @@
       }))
     ]);
   }
-  function ouvrir(fiche) {
+  function ouvrir(fiche, directe) {
     courante = fiche;
     var r = fiche.recette, photo = lienMedia(r.photo), scan = lienMedia(r.scan);
     var corps = $("fiche-recette-corps"), image = photo ? el("img", { src: photo, alt: "Le plat : " + r.titre, classe: "recette__photo" }) : null;
@@ -128,10 +128,11 @@
     fenetre.querySelector(".fiche__position").textContent = rang >= 0 ? (rang + 1) + " sur " + affichees.length : "";
     $("recette-precedente").disabled = rang <= 0;
     $("recette-suivante").disabled = rang < 0 || rang >= affichees.length - 1;
-    adresse("#" + encodeURIComponent(r.id));
+    etapeRecette.ouvrir(location.pathname + location.search + "#" + encodeURIComponent(r.id), directe);
     if (!fenetre.open) fenetre.showModal();
   }
-  function adresse(fragment) { try { history.replaceState(history.state, "", location.pathname + location.search + fragment); } catch (e) { /* cadre restreint */ } }
+  // Retour referme la recette ; Suivant la rouvre (voir suivreAncre)
+  var etapeRecette = S.fenetre("recette", { ouverte: function () { return fenetre.open; }, fermer: function () { fenetre.close(); }, bouton: $("recette-fermer") });
 
   // Mode cuisine : texte très grand, sans photo, et l'écran reste allumé quand l'appareil le permet
   var veille = null;
@@ -148,7 +149,7 @@
   $("recette-fermer").addEventListener("click", function () { fenetre.close(); });
   fenetre.addEventListener("close", function () {
     cuisiner(false);
-    adresse("");
+    etapeRecette.fermee();
     var article = courante && $(courante.recette.id);
     if (article) article.querySelector("button").focus();
   });
@@ -195,17 +196,23 @@
     // Une recherche porte sur tout le carnet, fiches à compléter comprises
     if (recherche.value.trim() && choix.etat === "cuisiner") choisir("etat", "tout"); else rendre();
   });
-  rendre();
+  // Filtres, recherche et position retrouvés (Retour, ou retour par le menu)
+  var garde = S.repere();
+  if (garde && garde.page) {
+    recherche.value = garde.page.q;
+    Object.keys(ZONES).forEach(function (cle) { choisir(cle, garde.page.choix[cle]); });
+  } else rendre();
+  S.suivrePage({ cartes: ".recette", lire: function () { return { q: recherche.value, choix: choix }; } });
 
   // Lien direct vers une recette : recettes/#identifiant
   function suivreAncre() {
     var id = "";
     try { id = decodeURIComponent(location.hash.slice(1)); } catch (e) { /* adresse illisible */ }
     var fiche = id && fiches.filter(function (f) { return f.recette.id === id; })[0];
-    if (!fiche) return;
+    if (!fiche || (fenetre.open && courante === fiche)) return;
     if (affichees.indexOf(fiche) < 0) { choix.type = ""; choix.personne = ""; choisir("etat", "tout"); }
-    $(id).scrollIntoView({ block: "center" });
-    ouvrir(fiche);
+    if (!garde) $(id).scrollIntoView({ block: "center" });
+    ouvrir(fiche, true);
   }
   suivreAncre();
   window.addEventListener("hashchange", suivreAncre);

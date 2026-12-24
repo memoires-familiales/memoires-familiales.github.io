@@ -95,7 +95,7 @@
       var b = el("button", { type: "button", "aria-pressed": String(collectionChoisie === c[0]), texte: c[1] + " (" + n + ")" });
       b.addEventListener("click", function () {
         collectionChoisie = c[0]; typeChoisi = "";
-        try { history.replaceState(null, "", c[0] ? "?collection=" + encodeURIComponent(c[0]) : location.pathname); } catch (e) { /* sans historique */ }
+        try { history.replaceState(history.state, "", c[0] ? "?collection=" + encodeURIComponent(c[0]) : location.pathname); } catch (e) { /* sans historique */ }
         rendre();
       });
       zone.appendChild(b);
@@ -140,8 +140,11 @@
     clearTimeout(minuterie);
     minuterie = setTimeout(rendre, 150);
   });
+  var garde = S.repere();   // filtres, recherche et position retrouvés
+  if (garde && garde.page) { typeChoisi = garde.page.type; document.getElementById("q-archives").value = garde.page.q; }
   rendre();
-  var cible = S.ancre();
+  S.suivrePage({ cartes: ".document", lire: function () { return { type: typeChoisi, q: document.getElementById("q-archives").value }; } });
+  var cible = garde ? null : S.ancre();   // la position laissée l'emporte sur le document du lien d'arrivée
   if (cible && cible.classList.contains("document")) {
     cible.querySelector("details").open = true;
     cible.scrollIntoView();

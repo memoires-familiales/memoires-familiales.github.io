@@ -74,7 +74,7 @@
     var contenu = [nomAffiche(p), el("small", { texte: [naissanceNom(p), dates(p)].filter(Boolean).join(", ") || " " })];
     if (centre) return el("div", { classe: "carte-personne carte-personne--centre", "aria-current": "true" }, contenu);
     var b = el("button", { type: "button", classe: "carte-personne", "aria-label": "Voir la fiche de " + nomAffiche(p) }, contenu);
-    b.addEventListener("click", function () { afficher(p.id, true); });
+    b.addEventListener("click", function () { afficher(p.id, true, true); });
     return b;
   }
 
@@ -223,7 +223,7 @@
     charger();
   }
 
-  function afficher(id, deplacer) {
+  function afficher(id, deplacer, choisie) {
     var p = parId[id] || parId[arbre.racine] || personnes[0];
     if (!p) {
       document.getElementById("famille").appendChild(el("p", { classe: "vide-rubrique", texte: "L'arbre n'est pas encore disponible." }));
@@ -259,7 +259,7 @@
     var fr = fratrie(p);
     ligneFiche(dl, fr.length > 1 ? "Frères et sœurs" : "Frère ou sœur", fr.map(function (q, i) {
       var b = el("button", { type: "button", classe: "lien-effacer", texte: nomAffiche(q) });
-      b.addEventListener("click", function () { afficher(q.id, true); });
+      b.addEventListener("click", function () { afficher(q.id, true, true); });
       return b;
     }));
     if ((p.fratrie_declaree || []).length) ligneFiche(dl, "Fratrie déclarée", "Les liens de fratrie rapportés par la famille ne supposent pas que les deux parents soient communs.");
@@ -282,7 +282,10 @@
       if (b.getAttribute("data-id") === p.id) b.setAttribute("aria-current", "true");
       else b.removeAttribute("aria-current");
     });
-    try { history.replaceState(null, "", location.pathname + location.search + "#" + p.id); } catch (e) { /* cadre restreint */ }
+    // Une étape par personne choisie : Retour ramène à la précédente
+    var ici = "#" + encodeURIComponent(p.id);
+    if (choisie && location.hash !== ici) S.avancer(location.pathname + location.search + ici);
+    else S.noterEtape({}, location.pathname + location.search + ici);
     if (deplacer) document.querySelector(".arbre-onglets").scrollIntoView({ block: "nearest" });
   }
 
@@ -295,7 +298,7 @@
     p._texte = S.normaliser([p.prenoms, p.nom, p.nom_usage, p.surnom, ...(p.photos || []), ...(I?.variantes(nom(p)) || [])].join(" "));
     var b = el("button", { type: "button", "data-id": p.id }, [nomAffiche(p), el("small", { texte: [surnoms(p), dates(p)].filter(Boolean).join(", ") || " " })]);
     b.addEventListener("click", function () {
-      afficher(p.id, true);
+      afficher(p.id, true, true);
       if (window.matchMedia("(max-width: 52rem)").matches) document.getElementById("index-personnes").open = false;
     });
     liste.appendChild(el("li", { "data-texte": p._texte }, [b]));
@@ -313,7 +316,10 @@
   if (window.matchMedia("(max-width: 52rem)").matches) document.getElementById("index-personnes").open = false;
   // Un lien vers une personne (recherche, favoris) ouvre sa fiche ; sinon l'arbre
   if (location.hash.length > 1 && parId[decodeURIComponent(location.hash.slice(1))]) vue = "fiche";
-  afficher(location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : arbre.racine, false);
+  var garde = S.repere();
+  if (garde && garde.page) vue = garde.page.vue;
+  afficher(location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : garde && garde.page && parId[garde.page.id] ? garde.page.id : arbre.racine, false);
+  S.suivrePage({ cartes: "main > *", lire: function () { return { vue: vue, id: enCours && enCours.id }; } });
   window.addEventListener("hashchange", function () {
     if (location.hash.length > 1) afficher(decodeURIComponent(location.hash.slice(1)), true);
   });

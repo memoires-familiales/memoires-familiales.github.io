@@ -84,3 +84,15 @@ Refonte décidée par Samuel le 4 décembre 2026, à partir des maquettes « Maq
 2. Photos : albums par personne, par lieu, par année, et « Photos à préciser » (fait).
 3. Lecture et sommaire du livre (page de la piste A ; sur ordinateur, sommaire à gauche, voix et photos à droite) (fait).
 4. Autres pages mises au même style : voix, recettes, films, Au fil, arbre, archives, participer, recherche (fait).
+
+## Retour et repères (lot 1 de la navigation, 24/12/2026)
+
+Socle commun dans `assets/js/site.js` ; tout reste dans l'onglet (`sessionStorage`), au plus six heures après la dernière consultation. Rien n'est envoyé au serveur.
+
+- **Retour referme d'abord ce qui est ouvert** : photo, film, recette, correction, « Tout le site ». `SITE.fenetre(id, { ouverte, fermer, bouton, rouvrir })` : appeler `ouvrir(adresse)` juste avant d'ouvrir et à chaque changement de contenu, `fermee()` dans l'événement `close`. Une fenêtre ouverte par un lien d'une autre page ne compte pas pour une étape : Retour ramène à cette autre page.
+- **Position et filtres** : `SITE.repere()` donne ce qui avait été retenu, `SITE.suivrePage({ cartes, lire, revenir })` retient la suite. La position se retrouve par la carte qui était en haut de l'écran, pas par une hauteur. Utiliser `SITE.noterEtape({}, adresse)` et jamais `history.replaceState(null, …)`, qui effacerait la clé de l'étape.
+- **Par le menu ou la barre du bas** : une rubrique se rouvre où on l'avait laissée ; toucher la rubrique où l'on est la reprend du début (le fil remonte seulement en haut). Les films s'ouvrent toujours sur « Tous les films ». Une photo ouverte depuis le fil ne remplace pas la place retenue dans la galerie.
+- **Fil** : sur une page ouverte depuis le fil, « Retour au fil » remplace « Fermer » et flotte au-dessus de la barre. « Mélanger » est le seul moyen d'avoir un nouveau fil pendant la visite. « Revenir en haut » apparaît après trois hauteurs d'écran, dans le fil et dans la galerie.
+- **Photos** : toucher un nom, un événement ou un chapitre ajoute une étape ; Retour rouvre la photo de départ. Deux photos par ligne sur téléphone.
+- **Arbre** : une étape par personne ; Retour ramène à la précédente.
+- Safari garde parfois la page entière en mémoire et la rend tout en haut : `pageshow` y remet la position. Contrôler tout changement dans WebKit.
