@@ -7,7 +7,7 @@
 
   function el(nom, classe, texte) { var n = document.createElement(nom); if (classe) n.className = classe; if (texte) n.textContent = texte; return n; }
   function modele() {
-    try { return JSON.parse(window.Coque.appareil()).modele || ""; } catch (e) { return "Navigateur"; }
+    try { return JSON.parse(window.Coque.appareil()).modele || ""; } catch (e) { return window.SAMSUNG ? "Télé Samsung" : "Navigateur"; }
   }
   function arreter() { clearTimeout(minuteur); minuteur = 0; }
   function montrer(classe, enfants) {
@@ -71,7 +71,7 @@
   }
   window.TV = { touche: touche, veille: arreter, reveil: function () { if (fin) verifier(); } };
   document.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); touche("ok"); } });
-  function echelle() { var e = Math.min(innerWidth / 960, innerHeight / 540); document.body.style.transform = Math.abs(e - 1) > .02 ? "scale(" + e + ")" : ""; }
+  function echelle() { var e = Math.min(innerWidth / 960, innerHeight / 540); ecran.style.transform = Math.abs(e - 1) > .02 ? "translate(" + (innerWidth - 960 * e) / 2 + "px, " + (innerHeight - 540 * e) / 2 + "px) scale(" + e + ")" : ""; }
   addEventListener("resize", echelle);
   echelle();
   commencer();

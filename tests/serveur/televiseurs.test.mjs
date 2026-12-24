@@ -222,3 +222,22 @@ test("application : son code seulement ; base en panne : erreur passagère, pas 
   assert.equal((await tele(sansBase, apiTele, "api/etat")).statut, 503);
   assert.equal((await tele(sansBase, accueil, "accueil")).statut, 503);
 });
+
+test("clé de lecture : sons et films sans cookie (télé Samsung), rien d'autre, et plus rien une fois la télé retirée", async () => {
+  const env = { ...neuf(), CLE_TELE: "x".repeat(40) }, cookie = await connecter(env), b = env.CORRECTIONS.sqlite;
+  assert.equal((await tele(commun, apiTele, "api/etat", { cookie })).json.lecture, "", "sans secret : pas de clé");
+  const { lecture } = (await etat(env, cookie)).json, autre = (await etat(env, await connecter(env, PAUL))).json.lecture;
+  const lire = (chemin, cle, e = env) => tele(e, contenus, "prive/" + chemin + "?lecture=" + encodeURIComponent(cle), { params: { chemin: chemin.split("/") } });
+  assert.equal((await lire("videos/VHS001-S001.mp4", lecture)).texte, "abcdefghij");
+  assert.equal((await lire("audio/Chapitre_1.mp3", lecture)).texte, "0123456789");
+  for (const c of ["photos.js", "images/web/a-1.jpg"]) assert.equal((await lire(c, lecture)).statut, 401, c);
+  const [id, fin, signature] = lecture.split(".");
+  for (const faux of ["", "1", [id, Number(fin) + 1, signature].join("."), [autre.split(".")[0], fin, signature].join("."), [id, "1000000000", signature].join(".")]) {
+    assert.equal((await lire("videos/VHS001-S001.mp4", faux)).statut, 401, faux);
+  }
+  assert.equal((await lire("videos/VHS001-S001.mp4", lecture, commun)).statut, 401, "autre secret");
+  const { json } = await liste(env, MARIE);
+  assert.equal((await membre(env, MARIE, { action: "retirer", id: json.teles[0].id })).statut, 200);
+  assert.equal((await lire("videos/VHS001-S001.mp4", lecture)).statut, 401, "télé retirée");
+  assert.equal((await lire("videos/VHS001-S001.mp4", autre)).statut, 200);
+});

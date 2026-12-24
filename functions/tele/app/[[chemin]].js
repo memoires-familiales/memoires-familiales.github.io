@@ -5,7 +5,7 @@ import { servirFichier } from "../../_lib/fichiers.js";
 
 const FICHIERS = {
   "tv.css": "/assets/tele/tv.css", "lien.js": "/assets/tele/lien.js", "catalogue.js": "/assets/tele/catalogue.js", "tv.js": "/assets/tele/tv.js",
-  "qr.js": "/assets/tele/qr.js", "connexion.js": "/assets/tele/connexion.js",
+  "anciennes.js": "/assets/tele/anciennes.js", "souris.js": "/assets/tele/souris.js", "samsung.js": "/assets/tele/samsung.js", "qr.js": "/assets/tele/qr.js", "connexion.js": "/assets/tele/connexion.js",
   "recit.js": "/assets/js/recit.js", "corrections-validees.js": "/assets/js/corrections-validees.js"
 };
 

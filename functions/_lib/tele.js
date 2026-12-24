@@ -43,6 +43,23 @@ export async function lienTele(cleFilm, env, maintenant = Date.now()) {
   return { lien: "/tele/" + cleFilm + "?e=" + expire + "&s=" + base64url(signature), expire };
 }
 
+// Clé de lecture d'une télé connectée (Samsung : son lecteur demande sons et films sans le cookie de la télé).
+// « <numéro de la télé>.<expiration>.<signature> », valable DUREE_TELE. La télé est en plus vérifiée à chaque
+// demande (functions/_lib/televiseurs.js) : retirée, sa clé ne sert plus à rien.
+const messageLecture = (id, expire) => encodeur.encode("lecture|" + id + "|" + expire);
+export async function cleLecture(id, env, maintenant = Date.now()) {
+  const secret = secretTele(env);
+  if (!secret) return "";
+  const expire = Math.floor(maintenant / 1000) + DUREE_TELE;
+  return id + "." + expire + "." + base64url(new Uint8Array(await crypto.subtle.sign("HMAC", await cleHMAC(secret), messageLecture(id, expire))));
+}
+// Numéro de la télé, ou 0.
+export async function teleDeLaCle(cle, env, maintenant = Date.now()) {
+  const m = /^(\d{1,9})\.(\d{9,11})\.([A-Za-z0-9_-]{43})$/.exec(String(cle || "")), secret = secretTele(env), secondes = Math.floor(maintenant / 1000);
+  if (!m || !secret || Number(m[2]) < secondes || Number(m[2]) > secondes + DUREE_TELE + MARGE_HORLOGE) return 0;
+  return await crypto.subtle.verify("HMAC", await cleHMAC(secret), depuisBase64url(m[3]), messageLecture(m[1], m[2])) ? Number(m[1]) : 0;
+}
+
 // Vrai si la signature correspond au film et n'a pas expiré (comparaison à temps constant par WebCrypto).
 export async function lienTeleValide(cleFilm, e, s, env, maintenant = Date.now()) {
   const secret = secretTele(env);

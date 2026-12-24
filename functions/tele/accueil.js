@@ -3,8 +3,8 @@
 import { televiseur, televiseurRefuse, noterVue, cookieRenouvele, preparer } from "../_lib/televiseurs.js";
 
 const APPLICATION = ["prive/photos.js", "prive/voix.js", "prive/films.js", "prive/livre.js", "prive/livre-texte.js", "prive/cadrages.js", "prive/illustrations.js",
-  "app/lien.js", "app/corrections-validees.js", "app/recit.js", "app/catalogue.js"];
-const CONNEXION = ["app/qr.js", "app/connexion.js"];
+  "app/anciennes.js", "app/samsung.js", "app/lien.js", "app/corrections-validees.js", "app/recit.js", "app/catalogue.js"];
+const CONNEXION = ["app/anciennes.js", "app/samsung.js", "app/qr.js", "app/connexion.js"];
 
 function page(scripts) {
   return `<!doctype html>

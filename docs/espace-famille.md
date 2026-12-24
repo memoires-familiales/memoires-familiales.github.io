@@ -169,6 +169,14 @@ ajoutée ou une correction validée apparaît sur les télés sans nouvelle appl
 - **Ne jamais placer un vrai dossier `tele/`** à la racine du site : l'adresse `/tele` est ouverte sans connexion (Access « Bypass »),
   seules les fonctions doivent y répondre.
 - **Quota** : chaque photo et chaque morceau de son ou de film vu à la télé compte comme une requête (offre gratuite : 100 000 par jour).
+- **Télés Samsung** (pas d'APK) : même interface dans leur navigateur, adresse courte `is.gd/mamili`. `anciennes.js` complète les navigateurs
+  de 2019 à 2022 (Chromium 63 à 85) ; `souris.js` ajoute des flèches et un bouton Retour dès qu'un pointeur bouge. Ni `gap` dans une boîte `flex`,
+  ni syntaxe récente dans `assets/tele/`, `recit.js` et `corrections-validees.js`.
+- **Application Samsung** (Tizen, facultative) : une page de démarrage installée sur la télé, qui ouvre `/tele/accueil?samsung`. `samsung.js` y traduit les
+  touches et la mise en veille. Samsung ne donne pas ses fonctions à une page d'Internet : Retour depuis l'accueil revient à la page de démarrage, qui ferme l'application.
+- **Clé de lecture** : le lecteur vidéo d'une télé Samsung peut demander un son ou un film sans le cookie. Hors de l'application, l'adresse
+  porte donc `?lecture=…` (donnée par `/tele/api/etat`, signée avec `CLE_TELE`, valable 12 h, pour les sons et les films seulement). Elle est
+  liée à la télé, vérifiée à chaque demande : retirer la télé la rend inutile, au plus tard une minute après.
 - Interface : `assets/tele/` (page de 960 × 540 points). Essai sur ordinateur : ouvrir `/tele/accueil`, flèches, Entrée et Échap.
 - Contrôles : `tests/serveur/televiseurs.test.mjs`, `tests/serveur/catalogue-tele.test.mjs`, `controler_televiseurs` (`tests/navigateur/test_pages.py`).
 
