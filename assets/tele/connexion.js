@@ -7,7 +7,7 @@
 
   function el(nom, classe, texte) { var n = document.createElement(nom); if (classe) n.className = classe; if (texte) n.textContent = texte; return n; }
   function modele() {
-    try { return JSON.parse(window.Coque.appareil()).modele || ""; } catch (e) { return "Navigateur"; }
+    try { return JSON.parse(window.Coque.appareil()).modele || ""; } catch (e) { return window.SAMSUNG ? "Télé Samsung" : "Navigateur"; }
   }
   function arreter() { clearTimeout(minuteur); minuteur = 0; }
   function montrer(classe, enfants) {

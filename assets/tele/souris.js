@@ -57,7 +57,7 @@
   }, { passive: true });
 
   // Touche Retour d'un navigateur (l'application, elle, transmet la touche) : revenir à l'écran précédent, pas quitter la page.
-  if (!window.Coque && history.pushState) {
+  if (!window.Coque && !window.SAMSUNG && history.pushState) {
     if (!(history.state && history.state.tele)) history.pushState({ tele: 1 }, "");
     addEventListener("popstate", function () {
       if (T.touche("retour")) { history.pushState({ tele: 1 }, ""); placer(); } else history.back();

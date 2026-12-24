@@ -1042,6 +1042,21 @@ def controler_televiseurs(navigateur, base, site):
     page.evaluate("TV.touche('retour')")
     verifier(page.locator("video").count() == 0, f"{nom} Retour doit retirer le film")
     verifier(page.url.endswith("/tele/accueil"), f"{nom} la touche Retour du navigateur doit rester dans l'interface")
+    # Application Samsung : ses touches, par leur numéro ; Retour depuis l'accueil rend la page de l'application
+    page.goto(base + "tele/app/tv.css")
+    page.goto(base + "tele/accueil?samsung")
+    page.wait_for_selector(".accroche", timeout=9000)
+    touche = """c => { const e = new KeyboardEvent('keydown', { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'keyCode', { get: () => c }); document.activeElement.dispatchEvent(e); }"""
+    page.keyboard.press("Enter")
+    page.evaluate(touche, 19)
+    verifier(not page.evaluate("TV.ecran().etat().enMarche"), f"{nom} Samsung : la touche Pause doit agir")
+    page.evaluate(touche, 10009)
+    verifier(page.evaluate("TV.profondeur()") == 1, f"{nom} Samsung : Retour doit rendre l'accueil")
+    page.evaluate(touche, 10009)
+    page.wait_for_url("**/tele/app/tv.css")
+    page.goto(base + "tele/accueil")
+    page.wait_for_selector(".accroche", timeout=9000)
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     etat["connectee"] = False
     page.evaluate("Date.now = (d => () => d() + 120000)(Date.now); TV.reveil()")
