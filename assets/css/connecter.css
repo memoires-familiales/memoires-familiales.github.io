@@ -8,8 +8,6 @@
 .connecter--demande .tete { margin-bottom: 0.5rem; }
 .connecter__demande { gap: 0.9rem; }
 .connecter__demande p { margin: 0; }
-.connecter__installer { max-width: 30rem; }
-.connecter__lettres:empty { display: none; }
 .connecter .bouton { min-height: 2.9rem; }
 .connecter__message:empty { display: none; }
 .connecter__message { font-weight: 600; }

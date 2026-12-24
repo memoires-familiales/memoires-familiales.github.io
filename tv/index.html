@@ -10,7 +10,6 @@
 <script src="../assets/js/theme.js"></script>
 <link rel="stylesheet" href="../assets/css/site.css">
 <link rel="stylesheet" href="../assets/css/rubriques.css">
-<link rel="stylesheet" href="../assets/css/connecter.css">
 </head>
 <body data-racine="../" data-page="tv">
 
@@ -22,22 +21,16 @@
 <main class="page">
   <div class="tete">
     <h1>Application télé</h1>
-    <form class="formulaire connecter__code" method="get" action="https://espace-famille.pages.dev/tele/installer">
-      <label><span>Code d’installation</span>
-        <input type="text" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" required autofocus></label>
-      <button type="submit" class="bouton">Télécharger l’application</button>
-    </form>
-    <p class="resume">Version 1.1, pour Chromecast avec Google TV, Freebox Pop et télévisions Android TV ou Google TV.</p>
+    <p><a class="bouton" id="telecharger" autofocus href="memoires-tv.apk">Télécharger l’application</a></p>
+    <p class="resume">Version 1.0, pour Chromecast avec Google TV, Freebox Pop et télévisions Android TV ou Google TV.</p>
   </div>
 
   <div class="texte-demande">
-    <h2>Obtenir le code</h2>
-    <p>Sur un téléphone, un membre de la famille ouvre l’espace famille, page « Sur la télé », et touche « Obtenir un code d’installation ». Le code est valable une demi-heure.</p>
     <h2>Installation</h2>
     <p>Une fois le fichier téléchargé, choisissez « Installer ». Si la télévision refuse, autorisez Downloader à installer des applications inconnues dans les paramètres de la télévision, puis recommencez.</p>
     <h2>Première ouverture</h2>
     <p>La télé montre un QR code. Un membre de la famille le vise avec l’appareil photo de son téléphone, se connecte à l’espace famille et touche « Connecter cette télé ». C’est à faire une seule fois.</p>
-    <p>L’application ne contient ni les photos, ni les voix, ni les films : sans l’accord d’un membre, elle ne montre rien.</p>
+    <p>L’application ne contient aucune photo, voix ni aucun film : sans l’accord d’un membre, elle ne montre rien.</p>
     <p>L’ancienne application « Mémoires familiales (essai) » peut être désinstallée.</p>
   </div>
 </main>

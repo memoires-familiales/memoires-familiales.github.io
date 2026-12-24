@@ -3,14 +3,11 @@
 //   GET  /api/televiseurs?toutes=1   administrateur : les télés de toute la famille
 //   GET  /api/televiseurs?code=…     la télé qui montre ce code
 //   POST /api/televiseurs            { action: "approuver", code, nom } | { action: "refuser", code } | { action: "retirer", id }
-//                                | { action: "installation" } : un code pour télécharger l'application sur une télé
 import { courrielAccess, estAdministrateur } from "../_lib/acces.js";
 import { reponse, erreur, texte } from "../_lib/membres.js";
 import { enApercu } from "../_lib/confidentialite.js";
-import { creerCodeInstallation, DUREE_INSTALLATION_MIN } from "../_lib/installation.js";
 import { preparer, lireCode, codeEnAttente, codeLisible, approuver, refuser, retirer, listerTeles, MAX_PAR_MEMBRE } from "../_lib/televiseurs.js";
 
-const FERME = "Votre accès à l’espace famille est fermé.";
 const PERIME = "Ce code n’est plus valable. Demandez-en un nouveau sur la télé.";
 
 export async function onRequest({ request, env }) {
@@ -45,17 +42,13 @@ export async function onRequest({ request, env }) {
     if (!Number.isSafeInteger(c.id) || !(await retirer(db, c.id, email, admin))) return erreur(404, "tele", "Cette télé est introuvable ou déjà déconnectée.");
     return reponse({ ok: true });
   }
-  if (c?.action === "installation") {
-    const d = await creerCodeInstallation(db, email);
-    return d ? reponse({ code: d.code, minutes: DUREE_INSTALLATION_MIN }) : erreur(403, "membre", FERME);
-  }
   const code = lireCode(c?.code);
   if (!code) return erreur(404, "code", PERIME);
   if (c.action === "refuser") { await refuser(db, code); return reponse({ ok: true }); }
   if (c.action !== "approuver") return erreur(400, "action", "Action inconnue.");
   const suite = await approuver(db, code, email, texte(c.nom, 60) || "Télé");
   if (suite === "ok") return reponse({ ok: true });
-  if (suite === "membre") return erreur(403, "membre", FERME);
+  if (suite === "membre") return erreur(403, "membre", "Votre accès à l’espace famille est fermé.");
   if (suite === "limite") return erreur(409, "limite", `Vous avez déjà ${MAX_PAR_MEMBRE} télés connectées. Déconnectez-en une d’abord.`);
   return erreur(404, "code", PERIME);
 }
