@@ -110,7 +110,7 @@
     var e = v.enregistrement || {};
     var meta = [v.duree, e.date ? "enregistré le " + e.date + (e.par ? " par " + e.par : "") : e.par ? "enregistré par " + e.par : ""].filter(Boolean).join(" · ");
     var etiquette = TYPES[v._type] && TYPES[v._type].etiquette;
-    var lecteur = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio })
+    var lecteur = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-titre": v.titre, "data-duree": v.duree || null })
       : el("div", { classe: "audio-absent", texte: voix.mode === "prive" ? "Fichier audio en cours de transfert" : "Extrait audio à venir" });
     if (v.audio) {
       // On reprend un extrait là où on l'avait laissé (gardé sur cet appareil)
@@ -124,7 +124,8 @@
       v.resume ? el("p", { classe: "resume-extrait", texte: v.resume }) : null,
       (v.divergences || []).length ? el("div", { classe: "divergence" }, [el("strong", { texte: "Écart avec le livre" })].concat(
         v.divergences.map(function (d) { return el("p", { texte: d }); }))) : null,
-      liste("Personnes évoquées : ", (v.personnes || []).map(S.nomComplet)),
+      (v.personnes || []).length ? el("p", { classe: "meta noms-cliquables" }, [el("strong", { texte: "Personnes évoquées : " })].concat(
+        v.personnes.flatMap(function (n, i) { return i ? [", ", S.personne(n)] : [S.personne(n)]; }))) : null,
       liste("Lieux : ", v.lieux),
       reserve(v),
       origine(v)

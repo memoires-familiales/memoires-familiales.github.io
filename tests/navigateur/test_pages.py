@@ -1382,7 +1382,7 @@ def controler_retour(navigateur, base, ecran):
     page.wait_for_timeout(200)
     numero = page.evaluate("""async () => {
       while (!document.getElementById('suite').hidden) { document.getElementById('plus').click(); await new Promise(r => setTimeout(r, 20)); }
-      const nommees = new Set(PHOTOTHEQUE.photos.filter(p => (p.personnes || []).length).map(p => '#' + p.numero));
+      const nommees = new Set(PHOTOTHEQUE.photos.filter(p => p.evenement && (p.personnes || []).some(n => IDENTITES.fiche(n))).map(p => '#' + p.numero));
       const v = [...document.querySelectorAll('.vignette')].filter(a => nommees.has(a.getAttribute('href'))).pop();
       v.scrollIntoView({ block: 'center' });
       return v.getAttribute('href').slice(1);
@@ -1392,9 +1392,9 @@ def controler_retour(navigateur, base, ecran):
     verifier(avant > 2000, f"{nom} essai fait loin dans la galerie : {avant}")
     page.locator(f"[href='#{numero}']").click()
     page.wait_for_timeout(200)
-    page.locator("#fiche .lien-filtre").first.click()
+    page.locator("#fiche button.lien-filtre").first.click()   # événement, chapitre, ou nom sans fiche
     page.wait_for_timeout(400)
-    verifier(not ouverte("fiche") and "p=" in page.url and "#" not in page.url and page.inner_text("#compte") != total, f"{nom} un nom montre ses photos")
+    verifier(not ouverte("fiche") and "?" in page.url and "#" not in page.url and page.inner_text("#compte") != total, f"{nom} un filtre touché sur la fiche montre ses photos")
     retour()
     verifier(ouverte("fiche") and page.url.endswith("#" + numero) and page.inner_text("#compte") == total, f"{nom} Retour rouvre la photo d'où l'on vient : {page.url.split('/')[-1]}")
     retour()
@@ -1514,6 +1514,157 @@ def controler_retour(navigateur, base, ecran):
     contexte.close()
 
 
+def controler_personnes(navigateur, base):
+    """Un nom relié à l'arbre ouvre la fiche de la personne ; un nom non relié n'invente rien ; fratrie et retour à la racine."""
+    nom = "[personnes]"
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"], has_touch=True)
+    simuler_api(contexte, [])
+    page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
+    numero = page.evaluate("(PHOTOTHEQUE.photos.find(p => (p.personnes || []).some(n => IDENTITES.fiche(n))) || {}).numero")
+    page.locator(f"[href='#{numero}']").first.click()
+    lien = page.locator("#fiche a.lien-filtre").first
+    texte = lien.inner_text()
+    lien.click()
+    page.wait_for_load_state("load")
+    page.wait_for_timeout(500)
+    verifier("arbre" in page.url and page.locator("#fiche-personne").is_visible() and texte in page.inner_text("#fiche-personne h2"), f"{nom} le nom ouvre la fiche : {texte}")
+    verifier(page.locator("#fiche-personne a[href*='phototheque/index.html?p=']").count() >= 1, f"{nom} la fiche mène à ses photos")
+    page.go_back()
+    page.wait_for_timeout(600)
+    verifier(page.url.endswith("#" + numero) and page.evaluate("document.getElementById('fiche').open"), f"{nom} Retour rouvre la photo")
+    verifier(page.evaluate("IDENTITES.fiche('Personne Inconnue')") is None and page.evaluate("SITE.personne('Personne Inconnue').tagName") == "SPAN",
+             f"{nom} un nom inconnu de l'arbre n'a pas de lien")
+    page.goto(base + "arbre/index.html")
+    page.wait_for_timeout(400)
+    verifier(not page.locator(".arbre-racine").is_visible(), f"{nom} rien à « revenir » quand la racine est au centre")
+    fratrie = page.evaluate("""() => { const P = ARBRE.personnes; const f = P.find(p => P.some(q => q.id !== p.id && (q.parents || []).some(x => (p.parents || []).includes(x)))); return f && f.id; }""")
+    page.goto(base + "index.html")
+    page.goto(base + "arbre/index.html#" + fratrie)
+    page.wait_for_timeout(400)
+    page.click("#onglet-arbre")
+    verifier(page.locator(".rang--fratrie button").count() >= 1, f"{nom} frères et sœurs dans l'arbre")
+    if page.evaluate("ARBRE.racine") != fratrie:
+        verifier(page.locator(".arbre-racine").is_visible(), f"{nom} bouton pour revenir à la racine")
+        page.click(".arbre-racine")
+        verifier(page.evaluate("location.hash.slice(1) === ARBRE.racine") and not page.locator(".arbre-racine").is_visible(), f"{nom} il ramène à la racine")
+    for chemin in ("voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html"):
+        page.goto(base + chemin)
+        page.wait_for_timeout(500)
+        verifier(debordement(page) <= 1, f"{nom} {chemin} déborde")
+        if chemin.startswith("voix"):
+            verifier(page.locator(".noms-cliquables a[href*='arbre/index.html#']").count() >= 1, f"{nom} noms reliés dans la voix")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    contexte.close()
+
+
+def controler_ecoute(navigateur, base, dossier):
+    """La voix continue d'une page à l'autre, Retour la garde, et tout redevient ordinaire quand l'écoute est finie."""
+    nom = "[écoute]"
+    for fichier, secondes in (("long.wav", 60), ("court.wav", 4)):
+        with wave.open(str(dossier / fichier), "wb") as f:
+            f.setnchannels(1), f.setsampwidth(2), f.setframerate(8000), f.writeframes(b"\0\0" * 8000 * secondes)
+    duree = {"son": "long.wav"}
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"], has_touch=True)
+    simuler_api(contexte, [])
+    contexte.route("**/*.mp3", lambda r: r.fulfill(path=str(dossier / duree["son"]), content_type="audio/wav"))
+    # Les extraits fictifs n'ont pas de fichier : on leur en donne un
+    contexte.add_init_script("""Object.defineProperty(window, "VOIX", { configurable: true, get() { return undefined; },
+      set(v) { (v.extraits || []).forEach(x => { x.audio = "prive/audio/" + x.id + ".mp3"; });
+               Object.defineProperty(window, "VOIX", { value: v, writable: true, configurable: true }); } });""")
+    page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
+
+    def cadre():
+        return next((f for f in page.frames if f.parent_frame == page.main_frame), None)
+
+    def joue():
+        return page.evaluate("[...document.querySelectorAll('audio')].some(a => !a.paused)")
+
+    page.evaluate("document.querySelectorAll('.lecteur-audio__jouer')[1].scrollIntoView({ block: 'center' })")
+    page.locator(".lecteur-audio__jouer").nth(1).click()
+    page.wait_for_timeout(500)
+    verifier(joue() and not page.locator(".mini-lecteur").is_visible(), f"{nom} le petit lecteur ne double pas celui qu'on voit")
+    haut = page.evaluate("Math.round(scrollY)")
+    page.locator('.barre-onglets a[data-rubrique="phototheque"]').click()
+    page.wait_for_timeout(1200)
+    verifier(joue() and cadre() and "phototheque" in cadre().url and cadre().locator(".vignette").count() > 3, f"{nom} les photos s'ouvrent, la voix continue")
+    verifier(page.locator(".mini-lecteur").is_visible() and page.inner_text(".mini-lecteur strong") != "", f"{nom} petit lecteur avec le titre")
+    cadre().locator(".vignette").first.click()
+    page.wait_for_timeout(300)
+    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
+    page.wait_for_timeout(500)
+    verifier(joue() and cadre() and not cadre().evaluate("document.getElementById('fiche').open"), f"{nom} Retour referme la photo, la voix continue")
+    cadre().locator('.barre-onglets a[data-rubrique="films"]').click()
+    page.wait_for_timeout(1000)
+    verifier(joue() and "films" in cadre().url, f"{nom} deuxième page, la voix continue")
+    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
+    page.wait_for_timeout(900)
+    verifier(joue() and "phototheque" in cadre().url, f"{nom} Retour aux photos, la voix continue")
+    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
+    page.wait_for_timeout(600)
+    verifier(joue() and cadre() is None and "voix" in page.url and abs(page.evaluate("Math.round(scrollY)") - haut) < 5, f"{nom} Retour à la voix, à la même place, sans coupure")
+    page.locator('.barre-onglets button').click()
+    page.locator('#tout-le-site a[data-rubrique="voix"]').first.click()
+    page.wait_for_timeout(500)
+    verifier(joue() and not page.locator("#tout-le-site").is_visible(), f"{nom} toucher la rubrique où l'on est ne coupe pas la voix")
+    page.locator('.barre-onglets button').click()
+    page.locator('#tout-le-site a[data-rubrique="arbre"]').first.click()
+    page.wait_for_timeout(900)
+    verifier(joue() and cadre() and "arbre" in cadre().url and not page.locator("#tout-le-site").is_visible(), f"{nom} par « Tout le site », la voix continue")
+    cadre().evaluate("(() => { const v = document.createElement('video'); document.body.append(v); v.dispatchEvent(new Event('play')); v.remove(); })()")
+    verifier(not joue(), f"{nom} un film lancé dans l'autre page met la voix en pause")
+    page.click(".mini-lecteur__jouer")
+    page.wait_for_timeout(200)
+    page.evaluate("history.back()")
+    page.wait_for_timeout(600)
+    verifier(joue() and cadre() is None and not page.locator("#tout-le-site").is_visible(), f"{nom} Retour après « Tout le site »")
+    # Pause et arrêt depuis le petit lecteur ; ensuite, un lien ouvre une page ordinaire
+    page.locator('.barre-onglets a[data-rubrique="films"]').click()
+    page.wait_for_timeout(1000)
+    page.click(".mini-lecteur__jouer")
+    verifier(not joue(), f"{nom} pause")
+    page.click(".mini-lecteur__jouer")
+    page.wait_for_timeout(200)
+    verifier(joue(), f"{nom} reprise")
+    page.click(".mini-lecteur__fermer")
+    verifier(not joue() and not page.locator(".mini-lecteur").is_visible() and cadre() is not None, f"{nom} arrêt : la page consultée reste")
+    cadre().locator('.barre-onglets a[data-rubrique="phototheque"]').click()
+    page.wait_for_load_state("load")
+    page.wait_for_timeout(700)
+    verifier("phototheque" in page.url and cadre() is None, f"{nom} écoute finie : page ordinaire")
+    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
+    page.wait_for_timeout(900)
+    visible = cadre().url if cadre() else page.url
+    verifier("films" in visible, f"{nom} Retour ramène à la page d'avant : {visible}")
+    # Fin d'un extrait : « Extrait suivant », sans enchaînement forcé
+    duree["son"] = "court.wav"
+    page.goto(base + "voix/index.html")
+    page.wait_for_timeout(400)
+    page.locator(".lecteur-audio__jouer").first.click()
+    page.wait_for_timeout(300)
+    page.locator('.barre-onglets a[data-rubrique="au-fil"]').click()
+    page.wait_for_timeout(1000)
+    premier = page.inner_text(".mini-lecteur strong")
+    page.wait_for_function("SITE.ecoute.enCours() === false", timeout=15000)
+    page.wait_for_timeout(200)
+    duree["son"] = "long.wav"
+    verifier(not joue() and page.locator(".mini-lecteur__suivant").is_visible(), f"{nom} fin : « Extrait suivant » proposé, rien ne s'enchaîne seul")
+    page.click(".mini-lecteur__suivant")
+    page.wait_for_timeout(400)
+    verifier(joue() and page.inner_text(".mini-lecteur strong") != premier, f"{nom} l'extrait suivant commence")
+    # Un extrait lancé dans la page posée par-dessus prend la suite, et continue à son tour
+    cadre().goto(base + "voix/index.html")
+    page.wait_for_timeout(500)
+    cadre().locator(".lecteur-audio__jouer").nth(2).click()
+    page.wait_for_timeout(400)
+    verifier(not joue() and cadre().evaluate("SITE.ecoute.enCours()"), f"{nom} une seule voix à la fois")
+    cadre().locator('.barre-onglets a[data-rubrique="films"]').click()
+    page.wait_for_timeout(1000)
+    interieur = next((f for f in page.frames if f.parent_frame == cadre()), None)
+    verifier(interieur and "films" in interieur.url and cadre().evaluate("SITE.ecoute.enCours()"), f"{nom} le nouvel extrait continue aussi")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    contexte.close()
+
+
 def espace_avec_exemples(dossier, espace, site):
     """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
     sortie = dossier / "espace-exemples"
@@ -1572,6 +1723,9 @@ def main():
             print("Retour et repères…")
             for ecran in ("telephone", "tablette", "ordinateur"):
                 controler_retour(navigateur, base, ecran)
+            print("Personnes, voix continue…")
+            controler_personnes(navigateur, base)
+            controler_ecoute(navigateur, base, tmp)
             print("Application télé et connexion d'une télé…")
             controler_televiseurs(navigateur, base, site)
         with serveur(site) as base:

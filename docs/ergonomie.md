@@ -96,3 +96,18 @@ Socle commun dans `assets/js/site.js` ; tout reste dans l'onglet (`sessionStorag
 - **Photos** : toucher un nom, un événement ou un chapitre ajoute une étape ; Retour rouvre la photo de départ. Deux photos par ligne sur téléphone.
 - **Arbre** : une étape par personne ; Retour ramène à la précédente.
 - Safari garde parfois la page entière en mémoire et la rend tout en haut : `pageshow` y remet la position. Contrôler tout changement dans WebKit.
+
+## Personnes (lot 2 de la navigation, 24/12/2026)
+
+- **Un nom ouvre la fiche de la personne** partout où il est écrit : photos, films, fil, voix, recettes, archives. Toujours passer par `SITE.personne(nom, versPhotos)`. Le rapprochement vient de l'arbre et de `prive/identites.js` (`IDENTITES.fiche`) : il n'y a pas d'autre référentiel.
+- **Jamais de fausse fiche** : si le nom peut désigner plusieurs personnes, ou n'est pas dans l'arbre, il mène à ses photos (`versPhotos`) ou reste un simple texte.
+- **Arbre** : les frères et sœurs sont un rang de l'arbre, avec les mêmes liens que la fiche ; « Revenir à… » ramène à la personne de départ et disparaît quand elle est déjà au centre.
+
+## La voix continue d'une page à l'autre (lot 3, 24/12/2026)
+
+- Pendant une écoute, et seulement alors, la page suivante s'ouvre dans un cadre posé sur la page qui joue le son (`SITE.ecoute` dans `site.js`). Retour enlève le cadre. Quand plus rien ne joue, le lien suivant ouvre une page ordinaire.
+- **Petit lecteur** : au-dessus de la barre du bas, seulement si le lecteur de la page n'est pas visible. Pause, titre, temps, arrêt. À la fin, « Extrait suivant » est proposé ; rien ne s'enchaîne seul.
+- **Une seule voix à la fois**, y compris entre deux pages superposées ; un film met la voix en pause ; le fil ne lance pas de film pendant une écoute.
+- Un changement de page écrit en JavaScript passe par `SITE.ecoute.aller(adresse)` avant `location.href`, sinon la voix s'arrête.
+- L'administration, la déconnexion et les fichiers prennent toujours toute la place : le son s'arrête. Recharger la page aussi.
+- Ne pas ajouter d'en-tête interdisant les cadres (`X-Frame-Options`, `frame-ancestors`) aux pages de la famille : `'self'` est le plus strict possible.

@@ -416,6 +416,7 @@
     dl.textContent = "";
 
     var personnes = p._personnes.map(function (n) {
+      if (I?.fiche(n)) return S.personne(n, true, "lien-filtre");   // sa fiche, qui donne aussi toutes ses photos
       return boutonFiltre(nomComplet(n), function () { etat = etatVide(); etat.personnes = [n]; });
     });
     var blocPersonnes = [];

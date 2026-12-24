@@ -150,7 +150,7 @@
     function retenir() { if (c && son.getAttribute("src")) ecrire(MARQUE, { numero: c.numero, son: n, t: Math.max(0, Math.floor(son.currentTime) - 3) }); }
 
     son.addEventListener("timeupdate", function () { suivre(); if (Math.abs(son.currentTime - note) > 5) { note = son.currentTime; retenir(); } });
-    son.addEventListener("play", function () { lecture.textContent = "Pause"; garderAllume(true); });
+    son.addEventListener("play", function () { S.ecoute.ceder(true); lecture.textContent = "Pause"; garderAllume(true); });
     son.addEventListener("pause", function () { lecture.textContent = "Écouter"; retenir(); garderAllume(false); });
     son.addEventListener("ended", function () {
       if (n < c.sons.length - 1) lancer(n + 1);
