@@ -153,17 +153,12 @@ du kit), sans frais de sortie ; au-delà, environ 0,015 $ par Go et par mois.
 
 ## Application télé (12/2026)
 
-Une application Android minimale (`prive/memoires-tv.apk` du dépôt privé, page d'installation `memoires-familiales.github.io/tv`) ouvre
+Une application Android minimale (`tv/memoires-tv.apk`, page d'installation `memoires-familiales.github.io/tv`) ouvre
 `/tele/accueil` en plein écran et transmet les touches de la télécommande. Interface et souvenirs viennent du site : une photo
 ajoutée ou une correction validée apparaît sur les télés sans nouvelle application.
 
 - **Connexion** : la télé affiche un code (et son QR code) valable 10 minutes, une seule fois. Un membre connecté l'approuve sur
   `connecter/` (derrière Access, menu « Sur la télé »). La télé est rattachée à **son** compte. Règles : `functions/_lib/televiseurs.js`.
-- **Installation** : l'icône de l'application est celle de l'écran d'accueil de l'iPhone, une photo de la famille ; le fichier n'est donc
-  jamais dans le dépôt public. Un membre obtient sur `connecter/` un code de 6 lettres (valable 30 minutes, réutilisable pendant ce temps, un seul
-  par membre) ; tapé sur la page `memoires-familiales.github.io/tv` (adresse courte : `is.gd/memotv`), il ouvre `/tele/installer`, qui remet
-  le fichier. Règles : `functions/_lib/installation.js`, table `codes_installation`. Nouvelle version : remplacer `prive/memoires-tv.apk`
-  (même clé de signature) et le numéro affiché dans `tv/index.html`.
 - **Clé de la télé** : tirée au hasard, dans un cookie `HttpOnly` limité à `/tele` ; la base D1 n'en garde que l'empreinte.
   Tables `televiseurs` et `codes_televiseurs`, créées à la première demande. Aucun secret dans l'application.
 - **Déconnexion** : par le membre sur `connecter/`, par l'administrateur pour toutes les télés (lien depuis `/administration/membres`).

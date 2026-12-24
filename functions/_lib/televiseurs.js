@@ -12,7 +12,7 @@ export const MAX_PAR_MEMBRE = 10;
 const DUREE_COOKIE = 400 * 86400;        // le plus long qu'un navigateur accepte ; renouvelé à chaque ouverture
 const CODES_PAR_CONNEXION = 10, CODES_EN_COURS = 100;
 const MEMOIRE_MS = 60_000;               // une télé retirée est refusée au plus tard une minute après
-export const LETTRES = "BCDFGHJKLMNPQRSTVWXZ";  // sans voyelle ni chiffre : rien à confondre, aucun mot formé (RFC 8628)
+const LETTRES = "BCDFGHJKLMNPQRSTVWXZ";  // sans voyelle ni chiffre : rien à confondre, aucun mot formé (RFC 8628)
 
 let tablesPretes;
 
@@ -93,10 +93,10 @@ export function lireCode(t) {
   const code = String(t || "").toUpperCase().replace(/[^A-Z]/g, "");
   return code.length === 8 && [...code].every(c => LETTRES.includes(c)) ? code : "";
 }
-export function tirer(longueur) {
+function nouveauCode() {
   let code = "";
-  while (code.length < longueur) {
-    for (const o of crypto.getRandomValues(new Uint8Array(16))) if (o < 240 && code.length < longueur) code += LETTRES[o % 20];
+  while (code.length < 8) {
+    for (const o of crypto.getRandomValues(new Uint8Array(16))) if (o < 240 && code.length < 8) code += LETTRES[o % 20];
   }
   return code;
 }
@@ -110,7 +110,7 @@ export async function demanderCode(requete, env, modele) {
   await db.prepare("DELETE FROM codes_televiseurs WHERE expire_le <= ?1").bind(maintenant).run();
   const n = await db.prepare(`SELECT COUNT(*) AS tous, COALESCE(SUM(connexion = ?1), 0) AS siens FROM codes_televiseurs`).bind(connexion).first();
   if (n.tous >= CODES_EN_COURS || n.siens >= CODES_PAR_CONNEXION) return { limite: true };
-  const cle = nouvelleCle(), code = tirer(8);
+  const cle = nouvelleCle(), code = nouveauCode();
   const expire_le = new Date(Date.now() + DUREE_CODE_MIN * 60_000).toISOString();
   await db.prepare("INSERT INTO codes_televiseurs (code, empreinte, modele, connexion, expire_le) VALUES (?1, ?2, ?3, ?4, ?5)")
     .bind(code, await sha256(cle), texte(modele, 80), connexion, expire_le).run();
@@ -124,20 +124,17 @@ export async function codeEnAttente(db, colonne, valeur) {
 }
 
 // ——— Décisions d'un membre connecté ———
-// Adresse autorisée dans Cloudflare mais pas encore vue : même enregistrement qu'à sa première visite.
-export async function membreAutorise(db, email) {
-  await db.prepare(`INSERT OR IGNORE INTO membres (email, statut, origine, ajoute_le, autorise_le, synchro, synchro_le)
-    VALUES (?1, 'autorisé', 'déjà autorisé dans Cloudflare (repéré à sa connexion)', ?2, ?2, 'à jour', ?2)`).bind(email, maintenantISO()).run();
-  return (await db.prepare("SELECT statut FROM membres WHERE email = ?1").bind(email).first())?.statut === "autorisé";
-}
-
 // « ok », « introuvable » (code inconnu, périmé ou déjà utilisé), « limite » ou « membre » (compte non autorisé).
 export async function approuver(db, code, email, nom) {
   await preparer(db);
   const maintenant = maintenantISO();
-  if (!(await membreAutorise(db, email))) return "membre";
-  const { n } = await db.prepare("SELECT COUNT(*) AS n FROM televiseurs WHERE email = ?1 AND retire_le IS NULL").bind(email).first();
-  if (n >= MAX_PAR_MEMBRE) return "limite";
+  // Adresse autorisée dans Cloudflare mais pas encore vue : même enregistrement qu'à sa première visite.
+  await db.prepare(`INSERT OR IGNORE INTO membres (email, statut, origine, ajoute_le, autorise_le, synchro, synchro_le)
+    VALUES (?1, 'autorisé', 'déjà autorisé dans Cloudflare (repéré à sa connexion)', ?2, ?2, 'à jour', ?2)`).bind(email, maintenant).run();
+  const membre = await db.prepare(`SELECT statut, (SELECT COUNT(*) FROM televiseurs WHERE email = ?1 AND retire_le IS NULL) AS n
+    FROM membres WHERE email = ?1`).bind(email).first();
+  if (membre?.statut !== "autorisé") return "membre";
+  if (membre.n >= MAX_PAR_MEMBRE) return "limite";
   // Usage unique : la télé est ajoutée et le code effacé ensemble.
   const [ajout] = await db.batch([
     db.prepare(`INSERT INTO televiseurs (empreinte, email, nom, modele, connecte_le)
