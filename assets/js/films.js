@@ -108,7 +108,7 @@
     var noms = nomsAffiches(f);
     var blocPersonnes = [];
     if (noms.length) blocPersonnes.push(el("div", { classe: "personnes" }, noms.map(function (n) {
-      return el("a", { classe: "lien-filtre", href: S.lienPhotos({ p: n }), title: "Voir les photos de " + S.nomComplet(n), texte: S.nomComplet(n) });
+      return S.personne(n, true, "lien-filtre");
     })));
     if (f.inconnus) blocPersonnes.push(el("span", { classe: "inconnus", texte: (noms.length ? "et " : "") + S.pluriel(f.inconnus, "personne à identifier", "personnes à identifier") }));
     ligne(dl, "Dans le film", blocPersonnes, "Personnes à identifier");

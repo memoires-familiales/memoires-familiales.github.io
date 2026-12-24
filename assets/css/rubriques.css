@@ -227,7 +227,9 @@
 
 .choix-type.arbre-onglets { margin-block: 0 1rem; }
 .arbre-grille > * { min-width: 0; }
-.rang--fiche::before { display: none; }
+.rang--fiche::before, .rang--fratrie::before { display: none; }
+.arbre-racine { min-height: 3rem; margin: 0 0 1rem; }
+.arbre-racine[hidden] { display: none; }
 .rang--fiche { margin-top: -0.6rem; }
 .contenus-personne { margin: 0.5rem calc(-1 * var(--marge)) 0; padding: 0 var(--marge); overflow: hidden; }
 .fiche-personne { max-width: 52rem; }

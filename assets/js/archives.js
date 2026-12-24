@@ -42,7 +42,7 @@
     if (d.fichier) visuel = el("a", { classe: "document__ouvrir", href: S.racine + d.fichier, "aria-label": "Ouvrir le document : " + d.titre }, [visuel]);
     var details = [
       d.description ? el("p", { texte: d.description }) : null,
-      (d.personnes || []).length ? el("p", { texte: "Personnes : " + d.personnes.map(S.nomComplet).join(", ") }) : null,
+      (d.personnes || []).length ? el("p", { classe: "noms-cliquables" }, ["Personnes : "].concat(d.personnes.flatMap(function (n, i) { return i ? [", ", S.personne(n)] : [S.personne(n)]; }))) : null,
       d.source ? el("p", { texte: "Source : " + d.source }) : null,
       d.chapitre ? el("p", null, ["Dans le livre : ", el("a", { href: S.racine + "livre/index.html#chapitre-" + d.chapitre.numero, texte: "Chapitre " + d.chapitre.numero + ". " + d.chapitre.titre })]) : null,
       d.droits ? el("p", { classe: "discret", texte: "Diffusion : " + d.droits }) : null,

@@ -40,7 +40,7 @@
       if (!titulaires.has(k)) titulaires.set(k, []);
       titulaires.get(k).push(p.id);
     });
-    parId.set(p.id, { nom: nom, noms: noms });
+    parId.set(p.id, { id: p.id, nom: nom, noms: noms });
   });
 
   function trouver(nom) {
@@ -90,6 +90,11 @@
   window.IDENTITES = {
     nom: nomRetenu,
     noms: nomsRetenus,
+    // Identifiant de la personne dans l'arbre si ce nom la désigne sans ambiguïté et qu'elle y a une fiche, sinon null
+    fiche: function (nom) {
+      var p = trouver(nom);
+      return p && (arbre.personnes || []).some(function (x) { return x.id === p.id; }) ? p.id : null;
+    },
     nomDe: function (p) { return parId.get(p.id)?.nom || nomArbre(p); },
     // Nom affiché confirmé par le référentiel (prive/identites.js), sinon null.
     nomConfirme: function (p) { return (choix[p.id] || {}).nom || null; },

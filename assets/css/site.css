@@ -213,7 +213,7 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
     right: 0;
     bottom: 0;
     z-index: 45;
-    padding: 0.35rem max(0.5rem, env(safe-area-inset-left)) calc(0.45rem + env(safe-area-inset-bottom));
+    padding: 0.35rem max(0.5rem, env(safe-area-inset-left)) calc(0.45rem + env(safe-area-inset-bottom) + var(--bas-cadre, 0px));
     background: var(--nav);
     border-top: 1px solid var(--filet);
   }
@@ -568,6 +568,53 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
   .lecteur-audio__piste { flex: 1 1 3rem; }
   .lecteur-audio__temps { min-width: 0; margin-left: auto; font-size: 0.95rem; }
 }
+
+/* ---------- La voix continue (assets/js/site.js, « ecoute ») : page posée par-dessus, et petit lecteur ---------- */
+.cadre-ecoute { position: fixed; inset: 0; z-index: 70; width: 100%; height: 100%; border: 0; background: var(--papier); }
+html.sous-cadre { overflow: hidden; }
+.mini-lecteur {
+  position: fixed;
+  left: 50%;
+  bottom: calc(1.2rem + env(safe-area-inset-bottom));
+  z-index: 71;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(34rem, calc(100% - 1.5rem));
+  min-height: 3.75rem;
+  padding: 0.35rem 0.45rem;
+  overflow: hidden;
+  border: 1.5px solid var(--cafe);
+  border-radius: 1rem;
+  background: var(--carton);
+  color: var(--encre);
+  font-family: var(--sans);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.35);
+}
+.mini-lecteur[hidden], .mini-lecteur__suivant[hidden] { display: none; }
+.mini-lecteur button { flex: none; min-width: 3rem; height: 3rem; border: 0; cursor: pointer; }
+.mini-lecteur__jouer { display: grid; place-items: center; border-radius: 50%; background: var(--cafe-fonce); color: var(--sur-accent); }
+.mini-lecteur__jouer svg { fill: currentColor; stroke: none; }
+.mini-lecteur .icone { width: 1.6rem; height: 1.6rem; }
+.mini-lecteur__textes { flex: 1; min-width: 0; display: grid; gap: 0.1rem; }
+.mini-lecteur__textes strong { overflow: hidden; font-size: 1rem; line-height: 1.25; text-overflow: ellipsis; white-space: nowrap; }
+.mini-lecteur__textes span { color: var(--encre-douce); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.mini-lecteur__suivant { padding: 0 0.9rem; border-radius: 0.7rem; background: var(--cafe-fonce); color: var(--sur-accent); font: 600 1rem/1.15 var(--sans); }
+.mini-lecteur__fermer { display: grid; place-items: center; background: none; color: var(--encre); }
+.mini-lecteur__avance { position: absolute; left: 0; bottom: 0; width: var(--avance, 0%); height: 3px; background: var(--cafe-fonce); }
+body.avec-ecoute { padding-bottom: 6rem; }
+body.avec-ecoute .repere { margin-bottom: 4.5rem; }
+body.avec-ecoute .fiche__corps { padding-bottom: 11rem; }
+@media (max-width: 74.99rem) {
+  .mini-lecteur { bottom: calc(max(6.6rem, 106px) + env(safe-area-inset-bottom)); }
+  body.avec-barre.avec-ecoute { padding-bottom: calc(max(11rem, 176px) + env(safe-area-inset-bottom)); }
+  body.avec-barre.avec-repere.avec-ecoute { padding-bottom: calc(max(15rem, 240px) + env(safe-area-inset-bottom)); }
+}
+@media print { .mini-lecteur { display: none; } }
+
+/* Noms de personnes dans une phrase : une hauteur suffisante pour le doigt */
+.noms-cliquables a, .fil-carte__personnes a { display: inline-block; padding: 0.55rem 0; }
 
 /* Nom repris de la fiche de membre dans les formulaires de correction : lisible, non modifiable */
 body input.champ-verrouille, body .correction input[type="text"].champ-verrouille { background: transparent; border-style: dashed; cursor: default; }

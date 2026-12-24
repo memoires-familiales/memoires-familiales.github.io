@@ -223,6 +223,13 @@
     charger();
   }
 
+  // « Revenir à Mamili » : toujours au même endroit, à côté des onglets, dans l'arbre comme dans la fiche
+  var racineArbre = parId[arbre.racine];
+  var retourRacine = el("button", { type: "button", classe: "bouton bouton--discret arbre-racine", hidden: "",
+    texte: "Revenir à " + (racineArbre ? (racineArbre.surnom || "").split("/")[0].trim() || nomAffiche(racineArbre) : "") });
+  retourRacine.addEventListener("click", function () { afficher(arbre.racine, true, true); });
+  document.querySelector(".arbre-onglets").insertAdjacentElement("afterend", retourRacine);
+
   function afficher(id, deplacer, choisie) {
     var p = parId[id] || parId[arbre.racine] || personnes[0];
     if (!p) {
@@ -242,6 +249,13 @@
     famille.appendChild(el("div", { classe: "rang rang--fiche" }, [versFiche]));
     var enf = enfants(p);
     if (enf.length) famille.appendChild(rang("Enfants", enf.map(function (q) { return carte(q); })));
+    var freres = fratrie(p);   // mêmes liens que dans la fiche : un parent commun, ou une fratrie déclarée
+    if (freres.length) {
+      var rangFratrie = rang(freres.length > 1 ? "Frères et sœurs" : freres[0].sexe === "M" ? "Frère" : freres[0].sexe === "F" ? "Sœur" : "Frère ou sœur", freres.map(function (q) { return carte(q); }));
+      rangFratrie.classList.add("rang--fratrie");
+      famille.appendChild(rangFratrie);
+    }
+    retourRacine.hidden = !parId[arbre.racine] || p.id === arbre.racine;
 
     var fiche = document.getElementById("fiche-personne");
     fiche.textContent = "";

@@ -79,10 +79,13 @@
     var morceaux = ["Avec "];
     montres.forEach(function (n, i) {
       if (i) morceaux.push(i === montres.length - 1 && !autres ? " et " : ", ");
-      morceaux.push(el("a", { href: S.lienPhotos({ p: n }), title: "Voir les photos de " + S.nomComplet(n), texte: S.nomComplet(n) }));
+      morceaux.push(S.personne(n, true));
     });
     if (autres) morceaux.push(" et " + S.pluriel(autres, "autre personne", "autres personnes"));
     return el("p", { classe: "fil-carte__personnes" }, morceaux);
+  }
+  function enListe(noms, versPhotos) {
+    return noms.flatMap(function (n, i) { return i ? [", ", S.personne(n, versPhotos)] : [S.personne(n, versPhotos)]; });
   }
   function infos(morceaux) {
     morceaux = morceaux.filter(Boolean);
@@ -300,7 +303,8 @@
         visuel: media ? image(S.racine + media, r.photo ? "Le plat : " + r.titre : "Fiche manuscrite : " + r.titre, fiche) : null,
         suite: r.categorie, titre: lien(fiche, r.titre), favori: ["recette", r.id, r.titre],
         corps: [
-          infos([noms.length ? "De " + noms.map(S.nomComplet).join(", ") : "", r.origine && r.origine !== "À confirmer" ? r.origine : "", r.portions]),
+          noms.length ? el("p", { classe: "fil-carte__personnes" }, ["De "].concat(enListe(noms, true))) : null,
+          infos([r.origine && r.origine !== "À confirmer" ? r.origine : "", r.portions]),
           ingredients.length ? el("p", { classe: "fil-carte__texte" }, [el("span", { classe: "fil-carte__mention", texte: "Ingrédients : " }), couper(ingredients.slice(0, 6).join(", ") + (ingredients.length > 6 ? "…" : ""), 220)]) : null,
           r.note ? el("p", { classe: "fil-carte__texte fil-carte__texte--discret", texte: couper(r.note, 200) }) : null,
           liens([lien(fiche, "Voir la recette")])
@@ -310,7 +314,7 @@
     voix: function (v) {
       var n = numeroChapitre(v.chapitre);
       var c = n != null ? chapitres[n] || (typeof v.chapitre === "object" ? v.chapitre : null) : null;
-      var son = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-duree": v.duree || null }) : null;
+      var son = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-titre": v.titre, "data-duree": v.duree || null }) : null;
       if (son) son.addEventListener("play", function () { S.reprise.suivre(son, "voix", { id: v.id, titre: v.titre }); }, { once: true });
       return carte("voix", {
         suite: v.duree, titre: v.titre, favori: ["voix", v.id, v.titre],
@@ -496,7 +500,7 @@
 
     function couper(v, oui) { v._muetPrevu = oui; v.muted = oui; }
     function ecouteEnCours() {
-      return Array.prototype.some.call(zone.querySelectorAll("audio"), function (a) { return !a.paused; });
+      return S.ecoute.enCours();   // ici, ou dans la page qui garde le son
     }
     function surLaTele(v) { return !!(S.surLaTele && S.surLaTele(v)); }
     function tousLesFilms() { return Array.prototype.slice.call(zone.querySelectorAll("video")); }

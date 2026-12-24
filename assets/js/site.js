@@ -456,11 +456,14 @@
     document.documentElement.classList.add("panneau-ouvert");
     fermerPanneau.focus();
   }
-  function fermer() {
-    if (panneau.hidden) return;
+  function cacherPanneau() {
     panneau.hidden = true;
     boutonTout.setAttribute("aria-expanded", "false");
     document.documentElement.classList.remove("panneau-ouvert");
+  }
+  function fermer() {
+    if (panneau.hidden) return;
+    cacherPanneau();
     if (dernierFocus && dernierFocus.focus) dernierFocus.focus();
     etapePanneau.fermee();
   }
@@ -470,6 +473,7 @@
     if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || (etape().fenetres || []).indexOf("tout-le-site") < 0) return;
     e.preventDefault();
     if (a.href.split("#")[0] === location.href.split("#")[0] && a.hash) fermer();
+    if (ecoute.aller(a.href, true)) { cacherPanneau(); return; }
     location.replace(a.href);
   });
   boutonTout.addEventListener("click", function () { if (panneau.hidden) ouvrirPanneau(); else fermer(); });
@@ -537,7 +541,7 @@
   function apercu(oui) {
     oublierSession();
     document.cookie = "memoires-apercu=" + (oui ? "1; Path=/; Secure; SameSite=Lax" : "; Path=/; Max-Age=0; Secure; SameSite=Lax");
-    location.href = racine + (oui ? "index.html" : "administration/");
+    window.top.location.href = new URL(racine + (oui ? "index.html" : "administration/"), location.href).href;
   }
   document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("[data-voir-comme-membre]")) apercu(true); });
   if (/(?:^|;\s*)memoires-apercu=1(?:;|$)/.test(document.cookie)) etatMembre().then(function (etat) {
@@ -611,7 +615,8 @@
     recherche.addEventListener("submit", function (evenement) {
       evenement.preventDefault();
       var termes = champ.value.trim();
-      location.href = adresseRecherche + (termes ? "#" + new URLSearchParams({ q: termes }) : "");
+      var adresse = adresseRecherche + (termes ? "#" + new URLSearchParams({ q: termes }) : "");
+      if (!ecoute.aller(adresse, false)) location.href = adresse;
     });
     bandeau.classList.add("bandeau--recherche");
     outils.insertBefore(recherche, outils.firstChild);
@@ -886,6 +891,214 @@
     Array.prototype.forEach.call(document.querySelectorAll("audio, video"), function (m) { if (m !== e.target && !m.paused) m.pause(); });
   }, true);
 
+  // ---------- La voix continue d'une page à l'autre (T-00065)
+  // Chaque rubrique est une page à part : la quitter arrêterait le son. Pendant une écoute, et seulement alors, la
+  // page suivante s'ouvre dans un cadre posé sur celle-ci, qui garde le son et montre un petit lecteur. Retour
+  // enlève le cadre. Dès que l'écoute est finie, le lien suivant remplace toute la page, comme d'habitude.
+  var ecoute = (function () {
+    var son = null, fini = false, visibleDansPage = false, cadre = null, titreDePage = document.title, hauteur = 0;
+    var parent_ = null;
+    try { if (window.parent !== window && window.parent.SITE) parent_ = window.parent.SITE.ecoute || null; } catch (e) { /* cadre d'un autre site */ }
+
+    var boite = document.createElement("section"), jouer = document.createElement("button"), textes = document.createElement("div");
+    var titre = document.createElement("strong"), duree = document.createElement("span"), suivant = document.createElement("button");
+    var fermer = document.createElement("button"), avance = document.createElement("span");
+    boite.className = "mini-lecteur"; boite.hidden = true; boite.setAttribute("aria-label", "Écoute en cours");
+    jouer.type = suivant.type = fermer.type = "button";
+    jouer.className = "mini-lecteur__jouer"; textes.className = "mini-lecteur__textes"; avance.className = "mini-lecteur__avance";
+    suivant.className = "mini-lecteur__suivant"; suivant.textContent = "Extrait suivant";
+    fermer.className = "mini-lecteur__fermer"; fermer.setAttribute("aria-label", "Arrêter l’écoute"); fermer.appendChild(icone("fermer"));
+    textes.appendChild(titre); textes.appendChild(duree);
+    [avance, jouer, textes, suivant, fermer].forEach(function (n) { boite.appendChild(n); });
+    document.body.appendChild(boite);
+
+    function enCours() { return !!(son && !son.paused); }
+    function actif() { return !!son && !fini; }   // en pause aussi, tant qu'on n'a pas fermé
+    function titreDe(a) {
+      var bloc = a.closest("li, article"), t = bloc && bloc.querySelector("h2, h3, a");
+      return a.getAttribute("data-titre") || (t ? t.textContent : "") || "La voix de Mamili";
+    }
+    function apres() {
+      var tous = Array.prototype.slice.call(document.querySelectorAll("audio[data-lecteur]")), i = tous.indexOf(son);
+      return i >= 0 ? tous[i + 1] || null : null;
+    }
+    function maj() {
+      var montre = !!son && (!!cadre || !visibleDansPage) && !(fini && !apres());
+      if (boite.hidden === montre) { boite.hidden = !montre; propager(); }
+      if (!montre) return;
+      var marche = enCours();
+      jouer.replaceChildren(icone(marche ? "pause" : "lecture"));
+      jouer.setAttribute("aria-label", marche ? "Mettre en pause" : fini ? "Réécouter" : "Reprendre l’écoute");
+      titre.textContent = son.getAttribute("data-titre-lu");
+      var d = son.duration, ok = isFinite(d) && d > 0;
+      duree.textContent = fini ? "Extrait terminé" : temps(son.currentTime) + (ok ? " / " + temps(d) : "");
+      avance.style.setProperty("--avance", (ok ? Math.min(100, son.currentTime / d * 100) : 0).toFixed(1) + "%");
+      suivant.hidden = !fini || !apres();
+    }
+    // La page ouverte dans le cadre laisse la place du petit lecteur, posé par-dessus
+    function occupe() { return !boite.hidden || !!(parent_ && parent_.occupe()); }
+    function propager() {
+      document.body.classList.toggle("avec-ecoute", occupe());
+      try { if (cadre && cadre.contentWindow.SITE && cadre.contentWindow.SITE.ecoute) cadre.contentWindow.SITE.ecoute.propager(); } catch (e) { /* page en chargement */ }
+    }
+    var vue = "IntersectionObserver" in window ? new IntersectionObserver(function (l) {
+      l.forEach(function (x) { if (son && x.target === son.nextElementSibling) visibleDansPage = x.isIntersecting; });
+      maj();
+    }) : null;
+
+    function suivre(a) {
+      if (son !== a) {
+        if (vue) vue.disconnect();
+        son = a;
+        visibleDansPage = !!(vue && a.isConnected);
+        a.setAttribute("data-titre-lu", titreDe(a).trim());
+        if (vue && a.nextElementSibling) vue.observe(a.nextElementSibling);
+        if (!a._ecoute) {
+          a._ecoute = true;
+          ["timeupdate", "pause", "durationchange"].forEach(function (t) { a.addEventListener(t, function () { if (a === son) maj(); }); });
+          a.addEventListener("ended", function () { if (a === son) { fini = true; maj(); } });
+        }
+        if (navigator.mediaSession && window.MediaMetadata) try {   // titre sur l'écran verrouillé
+          navigator.mediaSession.metadata = new window.MediaMetadata({ title: a.getAttribute("data-titre-lu"), artist: "La voix de Mamili", album: "Mémoires familiales" });
+        } catch (e) { /* facultatif */ }
+      }
+      fini = false;
+      maj();
+    }
+    function arreter() {
+      if (son) son.pause();
+      son = null; fini = false;
+      if (vue) vue.disconnect();
+      maj();
+    }
+    // Un film, ou un autre extrait, démarre dans la page posée par-dessus : cette écoute s'interrompt
+    function ceder(remplacee) {
+      if (remplacee) arreter(); else if (son) son.pause();
+      if (parent_) parent_.ceder(remplacee);
+    }
+    function taireDessus() {
+      try {
+        var w = cadre && cadre.contentWindow;
+        if (!w) return;
+        Array.prototype.forEach.call(w.document.querySelectorAll("audio, video"), function (m) { m.pause(); });
+        if (w.SITE && w.SITE.ecoute) w.SITE.ecoute.taireDessus();
+      } catch (e) { /* page en chargement */ }
+    }
+    document.addEventListener("play", function (e) {
+      var m = e.target;
+      if (m.tagName === "AUDIO") { if (parent_) parent_.ceder(true); taireDessus(); suivre(m); }
+      else if (m.tagName === "VIDEO" && parent_) parent_.ceder(false);
+    }, true);
+    jouer.addEventListener("click", function () {
+      if (!son) return;
+      if (!son.paused) return son.pause();
+      var p = son.play();
+      if (p && p.catch) p.catch(function () { maj(); });
+    });
+    suivant.addEventListener("click", function () { var a = apres(); if (a) { var p = a.play(); if (p && p.catch) p.catch(function () { maj(); }); } });
+    fermer.addEventListener("click", arreter);
+
+    // ---------- Le cadre
+    function inerte(oui) {
+      Array.prototype.forEach.call(document.body.children, function (n) { if (n !== cadre && n !== boite && n.tagName !== "SCRIPT") n.inert = oui; });
+      document.documentElement.classList.toggle("sous-cadre", oui);
+    }
+    function mesurerBas(doc) {   // marge du bas de l'iPhone : certains navigateurs la donnent à zéro dans un cadre
+      var n = doc.createElement("div");
+      n.style.cssText = "position:fixed;visibility:hidden;height:env(safe-area-inset-bottom)";
+      doc.body.appendChild(n);
+      var h = n.offsetHeight;
+      n.remove();
+      return h;
+    }
+    function poser(adresse) {
+      titreDePage = document.title;
+      hauteur = window.scrollY;
+      cadre = document.createElement("iframe");
+      cadre.className = "cadre-ecoute";
+      cadre.title = "Page ouverte pendant l’écoute";
+      cadre.setAttribute("allow", "autoplay; fullscreen; picture-in-picture; screen-wake-lock");
+      cadre.setAttribute("allowfullscreen", "");
+      cadre.src = adresse;
+      cadre.addEventListener("load", function () {
+        var w;
+        try {
+          w = cadre.contentWindow;
+          if (!/^(https?|file):$/.test(w.location.protocol)) return;
+          document.title = w.document.title;
+          noterEtape({ ecoute: w.location.href });
+          w.document.documentElement.style.setProperty("--bas-cadre", Math.max(0, mesurerBas(document) - mesurerBas(w.document)) + "px");
+          w.focus();
+        } catch (e) {   // page refusée dans un cadre (connexion expirée…) : elle prend toute la place
+          if (cadre) location.replace(etape().ecoute || adresse);
+          return;
+        }
+        propager();
+      });
+      document.body.appendChild(cadre);
+      inerte(true);
+      maj();
+    }
+    function enlever() {
+      if (!cadre) return;
+      inerte(false);
+      cadre.remove();
+      cadre = null;
+      document.title = titreDePage;
+      // Safari déplace la page du dessous quand une fenêtre s'ouvre dans le cadre : on la remet à sa place
+      window.scrollTo(0, hauteur);
+      requestAnimationFrame(function () { window.scrollTo(0, hauteur); });
+      maj();
+    }
+    function profondeur() { return parent_ ? 1 + parent_.profondeur() : 0; }
+    function ecouteAutour() { return !!parent_ && (parent_.actif() || parent_.ecouteAutour()); }
+
+    // Où mène un lien de cette page ? Rend vrai si le changement de page est pris en charge ici.
+    // « remplacer » : l'étape en cours (panneau « Tout le site ») laisse sa place dans l'historique.
+    function aller(adresse, remplacer) {
+      var u = new URL(adresse, location.href);
+      var page_ = /\.html$|\/$/.test(u.pathname) && u.origin === location.origin && !/\/(administration|cdn-cgi|tele|tv)\//.test(u.pathname);
+      if (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search && u.hash) return false;   // ancre de la page
+      if (enCours() && u.origin === location.origin && !u.hash && !u.search && chemin(u.pathname) === chemin(location.pathname)) {   // la rubrique où l'on est : remonter, sans couper le son
+        if (remplacer) history.back(); else window.scrollTo(0, 0);
+        return true;
+      }
+      if (enCours() && page_ && profondeur() < 4 && !document.querySelector("dialog[open]")) {
+        if (remplacer) noterEtape({ fenetres: [], ecoute: u.href });
+        else if (!avancer(null, { ecoute: u.href })) return false;
+        poser(u.href);
+        return true;
+      }
+      if (parent_ && (!page_ || !(ecouteAutour() || actif()))) {   // plus rien à écouter : retour à une page ordinaire
+        window.top.location.href = u.href;
+        return true;
+      }
+      return false;
+    }
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || a.target || a.hasAttribute("download")) return;
+      if (aller(a.href, false)) e.preventDefault();
+    });
+    window.addEventListener("popstate", function () {
+      var u = etape().ecoute;
+      if (!u) enlever(); else if (!cadre) poser(u);
+    });
+    // Page rechargée, ou retrouvée par Retour, alors qu'un cadre la couvrait : on montre directement la page du cadre
+    if (etape().ecoute) location.replace(etape().ecoute);
+    // Taille du texte et thème changés dans une page du cadre : la page du dessous suit
+    window.addEventListener("storage", function (e) {
+      if (e.key === CLE_LECTURE) {
+        var i = TAILLES.indexOf(Number(e.newValue));
+        tailleTexte = i >= 0 ? i : TAILLE_NORMALE;
+        appliquerTaille();
+      } else if (e.key === "memoires-theme" && window.THEME && window.THEME.actuel() !== e.newValue && e.newValue) window.THEME.changer(e.newValue);
+    });
+    propager();
+    return { enCours: function () { return enCours() || !!(parent_ && parent_.enCours()); }, actif: actif, occupe: occupe, propager: propager, ceder: ceder,
+      taireDessus: taireDessus, profondeur: profondeur, ecouteAutour: ecouteAutour, aller: aller };
+  })();
+
   // Filtres repliés sur tablette et téléphone (refonte, lot 4). Dans un bloc [data-filtres-repliables],
   // le champ marqué [data-toujours] (la recherche) reste visible ; les listes s'ouvrent avec le bouton
   // « Filtres », qui dit combien sont choisies. Sur ordinateur, tout reste affiché et le bouton est masqué.
@@ -1108,6 +1321,15 @@
   // Outils partagés par les pages de rubrique
   window.SITE = {
     entendu: entendu,
+    ecoute: ecoute,
+    // Un nom relié sans doute possible à l'arbre ouvre la fiche de la personne. Sinon, le lien vers ses photos
+    // s'il est demandé, ou le nom seul : jamais de fausse fiche.
+    personne: function (nom, versPhotos, classe) {
+      var id = window.IDENTITES && window.IDENTITES.fiche ? window.IDENTITES.fiche(nom) : null, complet = this.nomComplet(nom);
+      if (id) return el("a", { classe: classe, href: racine + "arbre/index.html#" + encodeURIComponent(id), title: "Voir la fiche de " + complet, texte: complet });
+      if (versPhotos) return el("a", { classe: classe, href: this.lienPhotos({ p: nom }), title: "Voir les photos de " + complet, texte: complet });
+      return el("span", { texte: complet });
+    },
     fenetre: fenetre,
     avancer: avancer,
     noterEtape: noterEtape,

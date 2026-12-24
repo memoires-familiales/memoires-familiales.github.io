@@ -110,7 +110,7 @@
         el("div", null, [el("p", { classe: "recette__categorie", texte: r.categorie }), el("h2", { id: "fiche-recette-titre", texte: r.titre })]),
         window.FAVORIS ? window.FAVORIS.bouton("recette", r.id, r.titre) : null
       ]),
-      el("p", { classe: "recette__meta", texte: [fiche.noms.map(S.nomComplet).join(", "), r.portions].filter(Boolean).join(" · ") }),
+      el("p", { classe: "recette__meta noms-cliquables" }, fiche.noms.flatMap(function (n, i) { return i ? [", ", S.personne(n)] : [S.personne(n)]; }).concat(r.portions ? [" · " + r.portions] : [])),
       r.infos ? el("p", { texte: r.infos, classe: "recette__origine" }) : null,
       el("div", { classe: "recette__colonnes" }, [
         aCocher("Ingrédients", "ul", r.ingredients, "i", r),
