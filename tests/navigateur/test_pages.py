@@ -1776,7 +1776,7 @@ def main():
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
             print("Retour et repères…")
-            for ecran in ("telephone", "tablette-portrait", "ordinateur"):
+            for ecran in ("telephone", "tablette", "ordinateur"):
                 controler_retour(navigateur, base, ecran)
             print("Personnes, année des photos, voix continue…")
             controler_personnes(navigateur, base)
