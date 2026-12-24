@@ -847,3 +847,11 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
   .affiche__texte { padding: 0.8rem var(--marge) 1.2rem; }
   .affiche__actions .bouton { flex: 1 1 auto; }
 }
+
+/* Image ou PDF ouvert depuis l'application de l'écran d'accueil (iPhone, iPad), qui n'a pas de bouton Retour */
+.document-ouvert { box-sizing: border-box; width: 100%; max-width: 100%; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--papier); color: var(--encre); }
+.document-ouvert[open] { display: flex; flex-direction: column; }
+.document-ouvert__tete { flex: none; display: flex; justify-content: flex-end; padding: 0.6rem max(1rem, env(safe-area-inset-right)) 0.6rem 1rem; background: var(--nav); border-bottom: 1px solid var(--filet); }
+.document-ouvert__corps { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); text-align: center; }
+.document-ouvert__corps img { max-width: 100%; height: auto; }
+.document-ouvert__corps p { max-width: 32rem; margin: 2rem auto 1.5rem; font-size: 1.25rem; }

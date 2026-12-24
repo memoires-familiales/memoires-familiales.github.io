@@ -1318,6 +1318,34 @@
       .catch(function () { return []; });
   }
 
+  // Site ouvert depuis son icône sur iPhone ou iPad : ni barre d'adresse ni bouton Retour. Un document du site (image,
+  // PDF) y remplirait l'écran sans moyen évident d'en sortir : l'image s'ouvre dans une fenêtre avec « Fermer », et le
+  // PDF est précédé du geste qui en fait revenir (Safari n'affiche parfois que la première page d'un PDF mis dans un cadre).
+  (function () {
+    var haut = window;
+    try { if (window.top.navigator.standalone !== undefined) haut = window.top; } catch (e) { /* cadre d'un autre site */ }
+    if (haut.navigator.standalone !== true || !document.createElement("dialog").showModal) return;
+    var fermer = el("button", { type: "button", classe: "bouton", texte: "Fermer" }), corps = el("div", { classe: "document-ouvert__corps" });
+    var boite = el("dialog", { classe: "document-ouvert", "aria-label": "Document" }, [el("div", { classe: "document-ouvert__tete" }, [fermer]), corps]);
+    document.body.appendChild(boite);
+    var etapeDocument = fenetre("document", { ouverte: function () { return boite.open; }, fermer: function () { boite.close(); } });
+    fermer.addEventListener("click", function () { boite.close(); });
+    boite.addEventListener("close", function () { corps.textContent = ""; etapeDocument.fermee(); });
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest("a[href]");
+      if (!a || a.origin !== location.origin || !/\.(pdf|jpe?g|png|webp|gif)$/i.test(a.pathname)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var pdf = /\.pdf$/i.test(a.pathname), image = a.querySelector("img"), ouvrir = el("button", { type: "button", classe: "bouton", texte: "Ouvrir le document" });
+      ouvrir.addEventListener("click", function () { if (haut === window) location.replace(a.href); else haut.location.href = a.href; });
+      corps.textContent = "";
+      (pdf ? [el("p", { texte: "Le document va remplir l’écran. Pour revenir ici, faites glisser votre doigt depuis le bord gauche de l’écran vers la droite." }), ouvrir]
+        : [el("img", { src: a.href, alt: image ? image.alt : "" })]).forEach(function (n) { corps.appendChild(n); });
+      etapeDocument.ouvrir();
+      boite.showModal();
+    }, true);
+  })();
+
   // Outils partagés par les pages de rubrique
   window.SITE = {
     entendu: entendu,

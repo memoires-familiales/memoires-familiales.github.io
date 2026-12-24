@@ -33,7 +33,8 @@ Ce que le script copie :
   - l’icône iOS, si disponible, est placée à la racine du site privé pour Safari.
 Les fichiers propres au dépôt privé (LISEZ-MOI.md, 404.html, .github/) sont conservés ;
 _headers (en-têtes, dont la mise en cache) et _routes.json sont réécrits à chaque fois.
-Il déclare enfin le mode « espace famille » en tête de assets/js/site.js.
+Il déclare enfin le mode « espace famille » en tête de assets/js/site.js, et chaque page comme application
+de l'écran d'accueil (balises et manifest.webmanifest).
 """
 import argparse
 import json
@@ -110,6 +111,29 @@ ENTETES = """/*
   ! Cache-Control
   Cache-Control: private, max-age=604800
 """
+
+# Application sur l'écran d'accueil (iPhone, iPad, Android), dans l'espace famille seulement : sur le site public,
+# elle enfermerait la personne devant une page de présentation.
+#  - Avant iOS et iPadOS 26, un site s'ouvre sans la barre de Safari seulement s'il le demande : par la balise
+#    apple-mobile-web-app-capable (toutes les versions) ou par le manifeste (depuis 11.3).
+#  - crossorigin="use-credentials" : sans lui, le manifeste est demandé sans le cookie de connexion et Cloudflare
+#    Access le renvoie vers sa page de connexion.
+#  - Pas de clé « orientation » (portrait et paysage), ni de service worker (inutile sur iOS ; rien n'est gardé hors connexion).
+MANIFESTE = "manifest.webmanifest"
+CONTENU_MANIFESTE = {
+    "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
+    "name": "Mémoires de Mamili", "short_name": "Mamili", "lang": "fr", "dir": "ltr",
+    "background_color": "#101311", "theme_color": "#101311",
+    "icons": [{"src": "/" + ICONE_IOS, "sizes": "180x180", "type": "image/png"}],
+}
+BALISE_ECRAN = '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
+BALISE_TITRE = '<meta name="apple-mobile-web-app-title" content="Mamili">\n'
+BALISES_APPLICATION = (
+    '<meta name="apple-mobile-web-app-capable" content="yes">\n'
+    '<meta name="mobile-web-app-capable" content="yes">\n'
+    f'<link rel="apple-touch-icon" href="/{ICONE_IOS}">\n'
+    f'<link rel="manifest" href="/{MANIFESTE}" crossorigin="use-credentials">\n')
+GABARIT_ADMINISTRATION = "functions/_lib/page-admin.js"
 
 LISEZ_MOI = """# Espace famille — Mémoires de Mamili
 
@@ -251,6 +275,19 @@ def separer_transcriptions_voix(prive, sortie, a_copier, a_ecrire):
     a_ecrire[TRANSCRIPTIONS_VOIX] = texte_transcriptions({k: v for k, v in transcriptions.items() if k in gardes}).rstrip()
 
 
+def declarer_application(sortie, noms):
+    """Chaque page se déclare application : on peut l'ajouter à l'écran d'accueil depuis n'importe laquelle."""
+    for nom in noms:
+        if not nom.endswith(".html") and nom != GABARIT_ADMINISTRATION:
+            continue
+        page = (sortie / nom).read_text(encoding="utf-8")
+        if page.count(BALISE_ECRAN) != 1:
+            sys.exit(f"{nom} : balise « viewport » habituelle introuvable, la page ne serait pas déclarée comme application.")
+        titre = "" if BALISE_TITRE in page else BALISE_TITRE
+        (sortie / nom).write_text(page.replace(BALISE_ECRAN, BALISE_ECRAN + titre + BALISES_APPLICATION), encoding="utf-8")
+    (sortie / MANIFESTE).write_text(json.dumps(CONTENU_MANIFESTE, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
 def ecrire_site(sortie, a_copier, vides, code_seulement):
     """Remet le dossier de sortie à l'image du site, puis écrit les fichiers propres à l'espace famille.
     Renvoie la liste des fichiers trop gros pour Cloudflare Pages."""
@@ -279,6 +316,7 @@ def ecrire_site(sortie, a_copier, vides, code_seulement):
         (sortie / rel).write_text(contenu + "\n", encoding="utf-8")
     site_js = sortie / "assets/js/site.js"
     site_js.write_text("window.ESPACE_FAMILLE = true;\n" + site_js.read_text(encoding="utf-8"), encoding="utf-8")
+    declarer_application(sortie, a_copier)
     # Les en-têtes suivent toujours ce script (mise en cache comprise).
     (sortie / "_headers").write_text(ENTETES, encoding="utf-8")
     for nom, contenu in ((".gitignore", ".DS_Store\n"), ("LISEZ-MOI.md", LISEZ_MOI)):
