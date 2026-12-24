@@ -53,26 +53,31 @@ function cookie(cle) {
 export function cookieRenouvele(requete) { return cookie(cleRecue(requete)); }
 
 // ——— Contrôle d'accès ———
-const vues = new Map();   // empreinte → { le, tele } : évite une lecture de la base par photo
+const vues = new Map();   // empreinte ou numéro → { le, tele } : évite une lecture de la base par photo
 
 // Télé autorisée, ou null. frais : relire la base (ouverture de la page, vérification périodique).
 export async function televiseur(requete, env, frais = false) {
-  const empreinte = await empreinteRecue(requete);
-  if (!empreinte || !env.CORRECTIONS) return null;
-  const connue = vues.get(empreinte);
+  return autorisee(env, "empreinte", await empreinteRecue(requete), frais);
+}
+// La même règle pour une demande sans cookie, avec la clé de lecture d'une télé (functions/_lib/tele.js).
+export function televiseurNumero(id, env) { return autorisee(env, "id", id, false); }
+
+async function autorisee(env, colonne, valeur, frais) {
+  if (!valeur || !env.CORRECTIONS) return null;
+  const connue = vues.get(valeur);
   if (!frais && connue && Date.now() - connue.le < MEMOIRE_MS) return connue.tele;
-  vues.delete(empreinte);
+  vues.delete(valeur);
   let tele;
   try {
     tele = await env.CORRECTIONS.prepare(`SELECT t.id, t.nom, t.email FROM televiseurs t JOIN membres m ON m.email = t.email
-      WHERE t.empreinte = ?1 AND t.retire_le IS NULL AND m.statut = 'autorisé'`).bind(empreinte).first();
+      WHERE t.${colonne === "id" ? "id" : "empreinte"} = ?1 AND t.retire_le IS NULL AND m.statut = 'autorisé'`).bind(valeur).first();
   } catch (e) {
     if (/no such table/i.test(String(e?.message))) return null;   // aucune télé n'a encore été connectée
     throw e;
   }
   if (!tele) return null;
   if (vues.size > 200) vues.clear();
-  vues.set(empreinte, { le: Date.now(), tele });
+  vues.set(valeur, { le: Date.now(), tele });
   return tele;
 }
 
@@ -158,7 +163,7 @@ export async function retirer(db, id, email, admin) {
     db.prepare("UPDATE televiseurs SET retire_le = ?2, retire_par = ?3 WHERE id = ?1").bind(id, maintenantISO(), email),
     journal(db, { email: t.email, action: "télé déconnectée", par: email, detail: t.nom })
   ]);
-  vues.delete(t.empreinte);
+  vues.delete(t.empreinte); vues.delete(id);
   return true;
 }
 

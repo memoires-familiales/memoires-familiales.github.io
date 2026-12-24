@@ -1,10 +1,11 @@
 // Échanges de l'application télé, sans session Access (functions/_lib/televiseurs.js) :
 //   POST /tele/api/code          une télé inconnue demande un code à approuver sur un téléphone
 //   GET  /tele/api/attente       ce code est-il approuvé ?
-//   GET  /tele/api/etat          la télé est-elle toujours connectée ?
+//   GET  /tele/api/etat          la télé est-elle toujours connectée ? donne aussi sa clé de lecture (sons et films)
 //   GET  /tele/api/corrections   corrections validées, comme sur le site (jamais leur auteur)
 // Rien d'autre : la télé ne peut rien écrire dans l'espace famille.
 import { televiseur, demanderCode, codeEnAttente, codeLisible, empreinteRecue, preparer } from "../../_lib/televiseurs.js";
+import { cleLecture } from "../../_lib/tele.js";
 import { reponse, erreur } from "../../_lib/membres.js";
 import { correctionsAcceptees } from "../../api/corrections/[[chemin]].js";
 
@@ -31,6 +32,6 @@ export async function onRequest({ request, env, params }) {
     return reponse({ etat: await codeEnAttente(db, "empreinte", await empreinteRecue(request)) ? "attente" : "expire" });
   }
   if (!tele) return erreur(401, "tele", "Cette télé n’est pas connectée.");
-  if (chemin === "etat") return reponse({ nom: tele.nom });
+  if (chemin === "etat") return reponse({ nom: tele.nom, lecture: await cleLecture(tele.id, env) });
   return reponse({ corrections: await correctionsAcceptees(db) });
 }

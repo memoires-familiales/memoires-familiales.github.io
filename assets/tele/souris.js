@@ -21,6 +21,7 @@
     bouton("droite", "▶", "Cartes suivantes", feuilleter(1));
     bouton("retour", "← Retour", "Retour", function () { T.touche("retour"); });
     document.body.appendChild(zone);
+    T.echelle();
   }
   // Pages : des flèches au bord. Lecteurs : leur propre barre, qui a déjà un bouton Retour.
   function placer() {

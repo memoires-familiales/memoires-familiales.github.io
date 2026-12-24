@@ -12,6 +12,7 @@
   function ecrire(cle, v) { try { localStorage.setItem(cle, JSON.stringify(v)); } catch (e) { /* stockage plein ou refusé */ } }
   function noter() { ecrire("tv-reglages", reglages); }
   function garderAllume(oui) { if (window.Coque) window.Coque.garderAllume(oui); }
+  function media(u) { return window.LIEN && window.LIEN.media ? window.LIEN.media(u) : u; }
   function borner(n, a, b) { return Math.max(a, Math.min(b, n)); }
   function echec() { if (window.LIEN) window.LIEN.echec(); }
   function temps(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
@@ -501,7 +502,7 @@
     }
     function impossible() { if (ferme) return; echec(); b.voir(bascule); textes(); b.ecrire({ gauche: "Cet enregistrement ne peut pas être lu pour le moment." }); }
     function lancerSon(i, t, arrete) {
-      n = i; son.src = c.sons[i].audio;
+      n = i; son.src = media(c.sons[i].audio);
       if (t) son.addEventListener("loadedmetadata", function () { son.currentTime = Math.min(t, Math.max(0, son.duration - 1)); }, { once: true });
       if (!arrete) lire(son, impossible);
     }
@@ -580,7 +581,7 @@
       b.ecrire({ titre: f.titre, part: fini ? 1 : v.currentTime / (d || 1), gauche: erreur || (fini ? "Terminé" : temps(v.currentTime) + " sur " + temps(d)),
         droite: plusieurs && k < file.length - 1 && reglages.enchainer ? "À suivre : " + file[k + 1].titre : [f.date, f.lieu].filter(Boolean).join(", ") });
     }
-    function impossible() { if (ferme) return; echec(); erreur = "Cette vidéo ne peut pas être lue pour le moment."; garderAllume(false); b.voir(apres.hidden ? bascule : apres); textes(); }
+    function impossible() { if (ferme) return; echec(); erreur = "Cette vidéo ne peut pas être lue pour le moment" + (v.error ? " (" + v.error.code + ")" : "") + "."; garderAllume(false); b.voir(apres.hidden ? bascule : apres); textes(); }
     function avancer(s) { v.currentTime = borner(v.currentTime + s, 0, Math.max(0, (v.duration || 0) - 1)); textes(); }
     function ouvrir(i, zero) {
       if (!file[i]) return;
@@ -589,7 +590,7 @@
       var m = zero ? 0 : marqueFilm(f);
       b.cacher();
       if (f.affiche) v.poster = f.affiche; else v.removeAttribute("poster");
-      v.src = f.fichier;
+      v.src = media(f.fichier);
       if (m) v.addEventListener("loadedmetadata", function () { v.currentTime = Math.min(m, Math.max(0, v.duration - 5)); }, { once: true });
       lire(v, impossible); textes();
     }
@@ -609,9 +610,10 @@
       fini = true; garderAllume(false); retenir(); textes(); b.voir(!apres.hidden ? apres : encore);
     });
     return {
-      noeud: el("section", { classe: "page lecteur" }, [v, b.noeud]), media: v,
-      ouvrir: function () { ouvrir(k); },
-      fermer: function () { retenir(); ferme = true; b.cacher(); v.pause(); v.removeAttribute("src"); v.load(); garderAllume(false); },
+      noeud: el("section", { classe: "page lecteur film" }, [b.noeud]), media: v,
+      // Le film est posé sur la page, sous l'interface : une télé Samsung n'affiche pas bien une vidéo agrandie avec elle (echelle).
+      ouvrir: function () { document.body.insertBefore(v, ecran); ouvrir(k); },
+      fermer: function () { retenir(); ferme = true; b.cacher(); v.pause(); v.removeAttribute("src"); v.load(); if (v.parentNode) v.parentNode.removeChild(v); garderAllume(false); },
       veille: function () { retenir(); if (!fini) { v.pause(); b.voir(bascule); } },
       commandes: function () { if (b.visible()) b.relancer(); else b.voir(bascule); },
       etat: function () { return { id: f.id, rang: k, fini: fini, barre: b.visible(), pause: v.paused, t: v.currentTime }; },
@@ -662,7 +664,7 @@
     return t === "retour" ? retour() : false;
   }
   function appeler(nom) { var e = pile[pile.length - 1]; if (e && e[nom]) e[nom](); }
-  window.TV = { touche: touche, veille: function () { appeler("veille"); }, reveil: function () { if (window.LIEN) window.LIEN.reveil(); appeler("reveil"); }, ecran: function () { return pile[pile.length - 1]; }, profondeur: function () { return pile.length; }, catalogue: cat };
+  window.TV = { touche: touche, veille: function () { appeler("veille"); }, reveil: function () { if (window.LIEN) window.LIEN.reveil(); appeler("reveil"); }, ecran: function () { return pile[pile.length - 1]; }, profondeur: function () { return pile.length; }, echelle: echelle, catalogue: cat };
 
   // Clavier : pour l'essai sur ordinateur. Sur la télé, la coque appelle TV.touche directement.
   var CLAVIER = { ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "haut", ArrowDown: "bas", Enter: "ok", Escape: "retour", Backspace: "retour", " ": "bascule" };
@@ -671,7 +673,9 @@
   // La page fait 960 × 540 points. Un écran qui en annonce davantage (navigateur d'ordinateur, téléviseur 4K) l'agrandit.
   function echelle() {
     var e = Math.min(innerWidth / 960, innerHeight / 540);
-    document.body.style.transform = Math.abs(e - 1) > .02 ? "translate(" + (innerWidth - 960 * e) / 2 + "px, " + (innerHeight - 540 * e) / 2 + "px) scale(" + e + ")" : "";
+    [ecran, document.querySelector(".pointeur")].forEach(function (n) {
+      if (n) n.style.transform = Math.abs(e - 1) > .02 ? "translate(" + (innerWidth - 960 * e) / 2 + "px, " + (innerHeight - 540 * e) / 2 + "px) scale(" + e + ")" : "";
+    });
   }
   addEventListener("resize", echelle);
   echelle();

@@ -975,18 +975,22 @@ def controler_televiseurs(navigateur, base, site):
         if chemin == "api/attente":
             return rendre({"etat": "connectee" if etat["connectee"] else "expire" if etat["refusee"] else "attente"})
         if chemin == "api/etat":
-            return rendre({"nom": "Salon"}, 200 if etat["connectee"] else 401)
+            return rendre({"nom": "Salon", "lecture": "1.2.abc"}, 200 if etat["connectee"] else 401)
         if chemin == "api/corrections":
             photo = json.loads(re.search(r"=\s*(\{.*\});?\s*$", (site / "data/demo/photos.js").read_text(encoding="utf-8"), re.S).group(1))["photos"][0]
             return rendre({"corrections": [{"id": 1, "statut": "confirmée", "photo": {"id": photo["id"], "numero": photo["numero"]}, "actuel": {"evenement": photo.get("evenement") or ""},
                                             "valeur": {"evenement": "Corrigé par la famille"}}]})
         fichier = {"app/recit.js": "assets/js/recit.js", "app/corrections-validees.js": "assets/js/corrections-validees.js"}.get(
             chemin, chemin.replace("app/", "assets/tele/").replace("prive/", "data/demo/"))
+        if chemin == "prive/films/essai.mp4":
+            return route.fulfill(content_type="video/mp4", body="")
         if not (site / fichier).is_file():
             return route.fulfill(status=404, body="")
         contenu = (site / fichier).read_bytes()
         if chemin.startswith("prive/") and chemin.endswith(".js"):
             contenu = contenu.replace(b'"mode":"demo"', b'"mode":"prive"')
+        if chemin == "prive/films.js":
+            contenu = re.sub(rb'("id":\s*"f01")', rb'\1,"fichier":"prive/films/essai.mp4"', contenu, count=1)
         route.fulfill(content_type={"js": "text/javascript", "css": "text/css"}.get(chemin.split(".")[-1], "application/octet-stream"), body=contenu)
 
     contexte = navigateur.new_context(viewport={"width": 960, "height": 540})
@@ -1028,6 +1032,15 @@ def controler_televiseurs(navigateur, base, site):
     verifier(not page.evaluate("TV.ecran().etat().enMarche"), f"{nom} toucher la photo doit mettre en pause")
     page.go_back()
     page.wait_for_function("TV.profondeur() === 1")
+    # Un film : clé de lecture dans l'adresse (le lecteur Samsung demande sans cookie), et posé hors de la page agrandie
+    page.set_viewport_size({"width": 1920, "height": 1080})
+    page.click(".tete button:has-text('Films')")
+    page.locator(".rangee .carte").first.click()
+    page.wait_for_selector("body > video", state="attached", timeout=9000)
+    verifier(page.evaluate("document.querySelector('video').src").endswith("?lecture=1.2.abc"), f"{nom} le film doit porter la clé de lecture")
+    verifier(page.evaluate("document.querySelector('video').getBoundingClientRect().width") == 1920, f"{nom} le film doit remplir l'écran")
+    page.evaluate("TV.touche('retour')")
+    verifier(page.locator("video").count() == 0, f"{nom} Retour doit retirer le film")
     verifier(page.url.endswith("/tele/accueil"), f"{nom} la touche Retour du navigateur doit rester dans l'interface")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     etat["connectee"] = False
