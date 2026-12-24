@@ -47,6 +47,13 @@
   var nf = new Intl.NumberFormat("fr-FR");
   function nb(n, sing, plur) { return nf.format(n) + " " + (n > 1 ? plur : sing); }
 
+  // Repère de l'année : regroupements choisis par Samuel (24/12/2026)
+  function periode(p) {
+    var a = p.date && p.date.annee;
+    if (!a) return "Sans date connue";
+    return a < 1940 ? "Avant 1940" : a >= 1980 ? "1980 et après" : "Années " + Math.floor(a / 10) * 10;
+  }
+
   function decennie(p) {
     return p.date && p.date.annee ? String(Math.floor(p.date.annee / 10) * 10) : "sans";
   }
@@ -91,6 +98,7 @@
   var albumsPrets = false;
   var resultats = [];
   var affichees = 0;
+  var periodes = [], reperePret = false;
 
   function etatVide() {
     return { q: "", personnes: [], lieu: "", evenement: "", chapitre: "", dec: "", identifier: false, sansDate: false, sansLieu: false, tri: "chrono" };
@@ -332,11 +340,28 @@
     return el("li", null, [a]);
   }
 
+  // Périodes présentes dans la liste, dans l'ordre : { nom, debut (rang de la première photo), nombre }
+  function calculerPeriodes() {
+    periodes = [];
+    if (etat.tri !== "chrono") return;
+    resultats.forEach(function (p, i) {
+      var nom = periode(p), d = periodes[periodes.length - 1];
+      if (d && d.nom === nom) d.nombre++; else periodes.push({ nom: nom, debut: i, nombre: 1 });
+    });
+  }
+  function titrePeriode(nom) {
+    var g = periodes.filter(function (x) { return x.nom === nom; })[0];
+    return el("li", { classe: "grille__periode" }, [el("h3", null, [nom + " ", el("small", { texte: nb(g.nombre, "photo", "photos") })])]);
+  }
+
   function afficherSuite() {
     var grille = $("grille");
     var fin = Math.min(resultats.length, affichees + PAR_PAGE);
     var frag = document.createDocumentFragment();
-    for (var i = affichees; i < fin; i++) frag.appendChild(vignette(resultats[i], i));
+    for (var i = affichees; i < fin; i++) {
+      if (periodes.length > 1 && i && periode(resultats[i]) !== periode(resultats[i - 1])) frag.appendChild(titrePeriode(periode(resultats[i])));
+      frag.appendChild(vignette(resultats[i], i));
+    }
     grille.appendChild(frag);
     affichees = fin;
     $("suite").hidden = affichees >= resultats.length;
@@ -346,6 +371,7 @@
   function miseAJour() {
     resultats = trier(photos.filter(function (p) { return correspond(p); }));
     affichees = 0;
+    calculerPeriodes();
     $("grille").textContent = "";
     afficherSuite();
     var filtre = resultats.length !== photos.length;
@@ -356,6 +382,7 @@
     rendreFiltres();
     ecrireEtat();
     if (albumsPrets) rendreAlbums();
+    if (reperePret) suivreAnnee();
   }
 
   function effacer() {
@@ -832,6 +859,83 @@
     }
   });
   S.revenirEnHaut();
+
+  // ---------------------------------------------------------------- l'année en haut à gauche
+
+  // Elle suit la première rangée visible. La toucher ouvre les décennies présentes dans la liste.
+  var bandeau = document.querySelector(".bandeau");
+  var repereAnnee = el("div", { classe: "repere-annee", hidden: "" });
+  var boutonAnnee = el("button", { type: "button", classe: "repere-annee__bouton", "aria-expanded": "false", "aria-controls": "choix-periode" });
+  var choixPeriode = el("div", { classe: "repere-annee__choix", id: "choix-periode", role: "group", "aria-label": "Aller à une décennie", hidden: "" });
+  repereAnnee.appendChild(boutonAnnee);
+  repereAnnee.appendChild(choixPeriode);
+  document.body.appendChild(repereAnnee);
+  var etapePeriode = S.fenetre("periode", { ouverte: function () { return !choixPeriode.hidden; }, fermer: fermerPeriodes });
+
+  function bas() { return bandeau ? Math.max(0, bandeau.getBoundingClientRect().bottom) : 0; }
+  function photoEnHaut() {
+    var cartes = $("grille").children, ligne = bas() + 64, a = 0, b = cartes.length - 1;
+    if (!cartes.length || cartes[0].getBoundingClientRect().top > ligne + 16 || cartes[b].getBoundingClientRect().bottom < ligne) return null;
+    while (a < b) {   // les rangées se suivent : quelques mesures suffisent, même avec toutes les photos affichées
+      var m = (a + b) >> 1;
+      if (cartes[m].getBoundingClientRect().bottom > ligne) b = m; else a = m + 1;
+    }
+    var v = cartes[a].querySelector(".vignette") || (cartes[a + 1] && cartes[a + 1].querySelector(".vignette"));
+    return v ? resultats[Number(v.getAttribute("data-index"))] : null;
+  }
+  function suivreAnnee() {
+    var p = etat.tri === "chrono" && resultats.length ? photoEnHaut() : null;
+    if (!p) { if (!choixPeriode.hidden) fermerPeriodes(); repereAnnee.hidden = true; return; }
+    var texte = p.date && p.date.annee ? String(p.date.annee) : "Sans date";
+    repereAnnee.hidden = false;
+    repereAnnee.style.setProperty("--sous-bandeau", bas() + "px");
+    boutonAnnee.disabled = periodes.length < 2;
+    if (boutonAnnee.textContent !== texte) {
+      boutonAnnee.textContent = texte;
+      boutonAnnee.setAttribute("aria-label", texte + (periodes.length > 1 ? ", aller à une autre décennie" : ""));
+    }
+    boutonAnnee.setAttribute("data-periode", periode(p));
+  }
+  function ouvrirPeriodes() {
+    choixPeriode.textContent = "";
+    periodes.forEach(function (g) {
+      var ici = g.nom === boutonAnnee.getAttribute("data-periode");
+      var b = el("button", { type: "button" }, [el("span", { texte: g.nom }), el("span", { texte: nf.format(g.nombre), "aria-label": nb(g.nombre, "photo", "photos") })]);
+      if (ici) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", function () { fermerPeriodes(); allerA(g); });
+      choixPeriode.appendChild(b);
+    });
+    etapePeriode.ouvrir(null);
+    choixPeriode.hidden = false;
+    boutonAnnee.setAttribute("aria-expanded", "true");
+  }
+  function fermerPeriodes() {
+    if (choixPeriode.hidden) return;
+    choixPeriode.hidden = true;
+    boutonAnnee.setAttribute("aria-expanded", "false");
+    etapePeriode.fermee();
+  }
+  function allerA(g) {
+    while (affichees <= g.debut) afficherSuite();
+    var carte = $("grille").querySelector('[data-index="' + g.debut + '"]').parentNode, titre = carte.previousElementSibling;
+    var cible = titre && titre.classList.contains("grille__periode") ? titre : carte;
+    window.scrollTo(0, window.scrollY + cible.getBoundingClientRect().top - bas() - 72);   // d'un coup, sans charger les photos sautées
+    boutonAnnee.focus({ preventScroll: true });
+    suivreAnnee();
+  }
+  boutonAnnee.addEventListener("click", function () { if (choixPeriode.hidden) ouvrirPeriodes(); else fermerPeriodes(); });
+  document.addEventListener("click", function (e) { if (!repereAnnee.contains(e.target)) fermerPeriodes(); });
+  repereAnnee.addEventListener("keydown", function (e) { if (e.key === "Escape") { fermerPeriodes(); boutonAnnee.focus(); } });
+  var mesurePrevue = false;
+  function prevoirMesure() {
+    if (mesurePrevue) return;
+    mesurePrevue = true;
+    requestAnimationFrame(function () { mesurePrevue = false; suivreAnnee(); });
+  }
+  window.addEventListener("scroll", prevoirMesure, { passive: true });
+  window.addEventListener("resize", prevoirMesure);
+  reperePret = true;
+  suivreAnnee();
 
   // Lien direct vers une photo : …/phototheque/#P0001
   function ouvrirDepuisAdresse() {

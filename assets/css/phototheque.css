@@ -789,3 +789,60 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 .choix-radios span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; border: 1.5px solid var(--cafe); border-radius: 999px; background: var(--carton); font: 1rem/1.2 var(--sans); cursor: pointer; }
 .choix-radios input:checked + span { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); font-weight: 600; }
 .choix-radios input:focus-visible + span { outline: 3px solid var(--cafe-fonce); outline-offset: 3px; }
+
+/* L'année en haut à gauche, qui suit le défilement, et le choix d'une décennie */
+.repere-annee { position: fixed; top: calc(var(--sous-bandeau, 4rem) + 0.6rem); left: max(var(--marge), env(safe-area-inset-left)); z-index: 39; font-family: var(--sans); }
+.repere-annee[hidden], .repere-annee__choix[hidden] { display: none; }
+.repere-annee__bouton {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 3rem;
+  padding: 0.4rem 1.15rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--cafe-fonce);
+  color: var(--sur-accent);
+  font: 700 1.15rem/1.2 var(--sans);
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 0.4);
+  cursor: pointer;
+}
+.repere-annee__bouton:not(:disabled)::after { content: ""; border: 0.36rem solid transparent; border-top: 0.5rem solid currentColor; border-bottom: 0; }
+.repere-annee__bouton[aria-expanded="true"]::after { transform: rotate(180deg); }
+.repere-annee__bouton:disabled { cursor: default; opacity: 1; }
+.repere-annee__choix {
+  width: min(17rem, calc(100vw - 2 * var(--marge)));
+  max-height: calc(100vh - var(--sous-bandeau, 4rem) - 11rem);
+  margin-top: 0.6rem;
+  overflow-y: auto;
+  border: 1.5px solid var(--cafe-fonce);
+  border-radius: 0.9rem;
+  background: var(--papier);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
+}
+.repere-annee__choix button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.4rem 1.1rem;
+  border: 0;
+  background: none;
+  color: var(--encre);
+  font: 500 1.1rem/1.2 var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.repere-annee__choix button + button { border-top: 1px solid var(--filet); }
+.repere-annee__choix button:hover { background: var(--creux); }
+.repere-annee__choix button:focus-visible { outline-offset: -3px; }
+.repere-annee__choix button[aria-current] { background: var(--cafe-fonce); color: var(--sur-accent); font-weight: 700; }
+.grille__periode { grid-column: 1 / -1; }
+.grille__periode h3 { margin: 1rem 0 0; font: 700 1.35rem/1.25 var(--sans); }
+.grille__periode small { color: var(--encre-douce); font-weight: 500; font-size: 1rem; }
+@media print { .repere-annee { display: none; } }
+/* Un nom de lieu plus long que la colonne (grand texte sur petit téléphone) passe à la ligne */
+.legende-v { min-width: 0; overflow-wrap: anywhere; }
