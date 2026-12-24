@@ -57,6 +57,18 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 - `prive/voix-provenance.js` (provenance des extraits de la voix) est réservé à l'administrateur : un autre membre connecté reçoit 403 (`functions/_middleware.js`).
 - Pour refaire ce contrôle : ouvrir l'espace connecté, puis dans la console du navigateur `fetch("/prive/voix.js", {credentials: "omit", redirect: "manual"}).then(r => r.type)` doit répondre `opaqueredirect`.
 
+## Application de l'écran d'accueil (iPhone, iPad, Android)
+
+- **Déclaration** : `outils/preparer_espace_famille.py` ajoute à chaque page de l'espace famille `apple-mobile-web-app-capable`, l'icône et le lien vers
+  `manifest.webmanifest`. Le site public ne se déclare pas application.
+- **Avant iOS et iPadOS 26**, un site sans ces balises n'est qu'un raccourci vers Safari (c'était le cas jusqu'au 25/12/2026). Le réglage « Ouvrir comme app web »
+  n'existe que depuis la version 26 ; avant, rien ne s'affiche, mais l'icône ouvre bien l'application.
+- **Un raccourci déjà posé ne change pas** : le supprimer, puis refaire « Sur l'écran d'accueil » depuis l'espace famille.
+- **Connexion** : l'application a ses propres cookies. Depuis iOS 17.2, ceux de Safari sont copiés au moment de l'ajout ; avant, un code est demandé à la
+  première ouverture, puis une fois par mois. Taper le code reçu, sans toucher le lien du courriel (il ouvrirait Safari). Les réglages gardés sur l'appareil (taille du texte, lecture en cours) ne sont pas copiés.
+- **Manifeste** : `crossorigin="use-credentials"` est indispensable derrière Access. Pas de service worker : iOS n'en demande pas, et rien n'est gardé hors connexion.
+- **Appareils anciens** : l'application s'ouvre sur toutes les versions, mais les fiches des photos, des films et des recettes demandent iOS ou iPadOS 15.4 (`<dialog>`).
+
 ## La base des corrections (Cloudflare D1)
 
 **Sauvegarde** (depuis le 2/12/2026) : chaque lundi vers 4 h 17, l'automatisation du dépôt privé `memoires-familiales/sauvegardes-famille` exporte toute la base (`wrangler d1 export`), vérifie que l'export se recharge dans SQLite, le garde sous `sauvegardes/AAAA/AAAA-MM-JJ_HHMM.sql` (toutes les versions sont conservées) et note la date dans la table `sauvegardes` de la base. `/administration/membres` affiche la dernière sauvegarde, et une alerte si elle a plus de 9 jours ou si une table a perdu des lignes. Jeton : secret `CLOUDFLARE_API_TOKEN` de ce dépôt (« Sauvegarde D1 - espace famille », compte de Samuel, D1 → Modifier). Restauration : README du dépôt `sauvegardes-famille`. Sans elle, Cloudflare ne permet de revenir en arrière que sur 7 jours (Time Travel, offre gratuite).

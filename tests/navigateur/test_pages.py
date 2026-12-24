@@ -1720,6 +1720,65 @@ def controler_ecoute(navigateur, base, dossier):
     contexte.close()
 
 
+def controler_application(navigateur, espace, site, base):
+    """Application de l'écran d'accueil (iPhone, iPad) : déclarée par chaque page de l'espace famille, jamais par le site public."""
+    pages = [espace / c for c in pages_de("espace")] + [espace / "functions/_lib/page-admin.js"]
+    for f in pages:
+        texte, nom = f.read_text(encoding="utf-8"), f"[application] {f.relative_to(espace)}"
+        for balise in ('<meta name="apple-mobile-web-app-capable" content="yes">', '<meta name="apple-mobile-web-app-title" content="Mamili">',
+                       '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
+                       '<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">'):
+            verifier(texte.count(balise) == 1, f"{nom} : {balise} attendu une fois")
+    for c in PAGES:
+        texte = (site / c).read_text(encoding="utf-8")
+        verifier("web-app-capable" not in texte and "manifest" not in texte, f"[application] {c} : le site public ne doit pas se déclarer application")
+    contexte = navigateur.new_context(viewport=TABLETTE)
+    page, erreurs, _ = ouvrir(contexte, base + "films/index.html")
+    lu = contexte.new_cdp_session(page).send("Page.getAppManifest")
+    manifeste = json.loads(lu.get("data") or "{}")
+    verifier(not lu["errors"] and [manifeste.get(k) for k in ("display", "start_url", "scope", "id")] == ["standalone", "/", "/", "/"],
+             f"[application] manifeste refusé par le navigateur : {lu}")
+    verifier("orientation" not in manifeste, "[application] portrait et paysage doivent rester possibles")
+    contexte.close()
+
+    # Ouvert depuis l'icône : une image ou un PDF du site ne doit pas enfermer la personne
+    for icone in (True, False):
+        nom = f"[application, {'icône' if icone else 'Safari'}]"
+        contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
+        simuler_api(contexte, [])
+        contexte.add_init_script(f"Object.defineProperty(Navigator.prototype, 'standalone', {{ get: () => {str(icone).lower()} }});")
+        # Chromium sans fenêtre télécharge les PDF au lieu de les montrer : une page tient sa place
+        contexte.route("**/essai.pdf", lambda r: r.fulfill(content_type="text/html", body="essai"))
+        page, erreurs, _ = ouvrir(contexte, base + "recettes/index.html")
+        page.evaluate("""() => { for (const [id, u] of [['essai-image', '/assets/img/favicon.png'], ['essai-pdf', '/essai.pdf']]) {
+            const a = document.createElement('a'); a.id = id; a.href = u; a.textContent = id; document.querySelector('main').prepend(a);
+            a.addEventListener('click', e => { window.suivi = true; e.preventDefault(); }); } }""")
+        page.locator("#essai-image").click()
+        ouverte = page.locator(".document-ouvert[open]")
+        if not icone:
+            verifier(page.evaluate("window.suivi") and not ouverte.count(), f"{nom} les liens doivent rester ceux du navigateur")
+            contexte.close()
+            continue
+        verifier(ouverte.locator("img").count() == 1 and not page.evaluate("window.suivi"), f"{nom} l'image doit s'ouvrir dans la page")
+        verifier(ouverte.locator("button", has_text="Fermer").bounding_box()["height"] >= 40, f"{nom} « Fermer » trop petit")
+        ouverte.locator("button", has_text="Fermer").click()
+        page.wait_for_timeout(300)
+        verifier(not ouverte.count(), f"{nom} « Fermer » doit refermer l'image")
+        page.locator("#essai-image").click()
+        page.go_back()
+        page.wait_for_timeout(300)
+        verifier(not ouverte.count() and page.url.endswith("/recettes/index.html"), f"{nom} Retour doit refermer l'image sans quitter la page")
+        page.locator("#essai-pdf").click()
+        verifier("bord gauche" in ouverte.inner_text(), f"{nom} le geste de retour doit être expliqué avant un PDF")
+        ouverte.locator("button", has_text="Ouvrir").click()
+        page.wait_for_url("**/essai.pdf")
+        page.go_back()
+        page.wait_for_timeout(500)
+        verifier(page.url.endswith("/recettes/index.html") and not ouverte.count(), f"{nom} Retour depuis le PDF doit ramener à la page")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+        contexte.close()
+
+
 def espace_avec_exemples(dossier, espace, site):
     """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
     sortie = dossier / "espace-exemples"
@@ -1773,6 +1832,8 @@ def main():
             controler_navigation(navigateur, base, "espace")
             controler_accueil(navigateur, base, "espace")
         with serveur(espace_avec_exemples(tmp, espace, site)) as base:
+            print("Application de l'écran d'accueil…")
+            controler_application(navigateur, espace, site, base)
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
             print("Retour et repères…")
