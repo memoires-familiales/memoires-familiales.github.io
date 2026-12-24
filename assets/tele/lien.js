@@ -35,6 +35,7 @@
     Promise.all([V.pret(window.PHOTOTHEQUE, "photo"), V.pret(window.FILMS, "film")]).then(function () {
       var s = document.createElement("script");
       s.src = "app/tv.js"; s.onerror = panne;
+      s.onload = function () { var p = document.createElement("script"); p.src = "app/souris.js"; document.body.appendChild(p); };
       document.body.appendChild(s);
     });
   });

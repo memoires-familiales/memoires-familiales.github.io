@@ -13,7 +13,8 @@ button.or { background: #f0d7a8; color: #181d18; font-weight: 700; }
 .tete { position: absolute; z-index: 2; left: 0; right: 0; top: 0; height: 74px; padding: 22px 48px 0; display: flex; align-items: center; background: var(--nuit); }
 .marque { color: var(--or); font-size: 21px; line-height: 1; margin-right: auto; }
 .marque span { display: block; color: #f5e9d2; font-size: 16px; }
-.tete nav { display: flex; gap: 5px; }
+.tete nav { display: flex; }
+.tete nav > * + * { margin-left: 5px; }
 .tete button { background: transparent; color: #dfe3d8; padding: 7px 11px; border-bottom: 3px solid transparent; }
 .tete button[aria-current] { color: var(--creme); border-bottom-color: var(--or); }
 .tete button:focus { background: #47534b; outline-offset: 0; }
@@ -28,7 +29,8 @@ button.or { background: #f0d7a8; color: #181d18; font-weight: 700; }
 .accroche small { display: block; color: var(--or); font-size: 15px; font-weight: 600; letter-spacing: .1em; }
 .accroche h1 { font-size: 36px; line-height: 1.12; margin: 2px 0 4px; }
 .accroche p { color: #e3e3d7; height: 50px; width: 520px; overflow: hidden; }
-.boutons { display: flex; gap: 12px; }
+.boutons { display: flex; }
+.boutons > * { margin-right: 12px; }
 .accroche .boutons { margin-top: 12px; padding: 5px 0; }
 
 .rangee { margin-bottom: 16px; }
@@ -60,15 +62,25 @@ button.or { background: #f0d7a8; color: #181d18; font-weight: 700; }
 .couche .photo { position: absolute; left: 0; top: 0; width: 960px; height: 540px; object-fit: contain; }
 video { position: absolute; left: 0; top: 0; width: 960px; height: 540px; background: #000; object-fit: contain; }
 .legende { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 48px 27px; font-size: 24px; white-space: pre-line; text-shadow: 0 1px 4px #000; background: linear-gradient(transparent, #080b0bd6 55%); }
-.carton { position: absolute; left: 0; top: 0; width: 960px; height: 540px; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 0 110px 60px; text-align: center; font-size: 24px; background: radial-gradient(ellipse, #34423a, #080b0b 78%); }
+.carton { position: absolute; left: 0; top: 0; width: 960px; height: 540px; display: flex; flex-direction: column; justify-content: center; padding: 0 110px 60px; text-align: center; font-size: 24px; background: radial-gradient(ellipse, #34423a, #080b0b 78%); }
 .carton h1 { color: var(--or); font-size: 42px; line-height: 1.2; }
+.carton > * + * { margin-top: 14px; }
 .barre { position: absolute; left: 0; right: 0; bottom: 0; padding: 70px 48px 27px; background: linear-gradient(transparent, #080b0bed 36%, #080b0b); }
 .barre h2 { font-size: 24px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .progres { height: 7px; margin: 9px 0 6px; border-radius: 4px; overflow: hidden; background: #4a5650; }
-.infos { display: flex; justify-content: space-between; gap: 24px; min-height: 25px; margin-bottom: 10px; color: var(--gris); }
-.infos span:last-child { color: #f0d7a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.barre .boutons { gap: 10px; }
+.infos { display: flex; justify-content: space-between; min-height: 25px; margin-bottom: 10px; color: var(--gris); }
+.infos span:last-child { margin-left: 24px; color: #f0d7a8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre .boutons > * { margin-right: 10px; }
 [hidden] { display: none !important; }
+
+/* Au pointeur (navigateur d'une télé Samsung, souris) : flèches au bord de l'écran, ajoutées par souris.js */
+.pointeur button { position: absolute; z-index: 5; display: flex; align-items: center; justify-content: center; padding: 0; font-size: 26px; line-height: 1; background: #151b16e6; border: 2px solid #e6c79366; }
+.pointeur button:hover { background: var(--or); color: #181d18; }
+.pointeur .haut { left: 440px; top: 78px; width: 80px; height: 44px; }
+.pointeur .bas { left: 440px; bottom: 6px; width: 80px; height: 44px; }
+.pointeur .gauche { left: 4px; top: 240px; width: 42px; height: 90px; }
+.pointeur .droite { right: 4px; top: 240px; width: 42px; height: 90px; }
+.pointeur .retour { left: 48px; bottom: 6px; height: 44px; padding: 0 16px; font-size: 19px; }
 
 /* Connexion de la télé */
 .attente { position: absolute; left: 0; top: 0; width: 960px; padding-top: 250px; text-align: center; font-size: 24px; color: var(--gris); }

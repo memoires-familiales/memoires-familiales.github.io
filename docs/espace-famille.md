@@ -169,6 +169,9 @@ ajoutée ou une correction validée apparaît sur les télés sans nouvelle appl
 - **Ne jamais placer un vrai dossier `tele/`** à la racine du site : l'adresse `/tele` est ouverte sans connexion (Access « Bypass »),
   seules les fonctions doivent y répondre.
 - **Quota** : chaque photo et chaque morceau de son ou de film vu à la télé compte comme une requête (offre gratuite : 100 000 par jour).
+- **Télés Samsung** (pas d'APK) : même interface dans leur navigateur, adresse courte `is.gd/mamili`. `anciennes.js` complète les navigateurs
+  de 2019 à 2022 (Chromium 63 à 85) ; `souris.js` ajoute des flèches et un bouton Retour dès qu'un pointeur bouge. Ni `gap` dans une boîte `flex`,
+  ni syntaxe récente dans `assets/tele/`, `recit.js` et `corrections-validees.js`.
 - Interface : `assets/tele/` (page de 960 × 540 points). Essai sur ordinateur : ouvrir `/tele/accueil`, flèches, Entrée et Échap.
 - Contrôles : `tests/serveur/televiseurs.test.mjs`, `tests/serveur/catalogue-tele.test.mjs`, `controler_televiseurs` (`tests/navigateur/test_pages.py`).
 

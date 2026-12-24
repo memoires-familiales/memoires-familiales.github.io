@@ -68,7 +68,8 @@
     return {
       noeud: noeud, vide: function () { return !boutons.length; },
       choisir: function () { if (boutons[k].hidden) k = voisin(1); boutons[k].focus({ preventScroll: true }); },
-      bouger: function (d) { k = voisin(d); boutons[k].focus({ preventScroll: true }); }
+      bouger: function (d) { k = voisin(d); boutons[k].focus({ preventScroll: true }); },
+      viser: function (b) { k = Math.max(0, boutons.indexOf(b)); }
     };
   }
 
@@ -117,7 +118,9 @@
       },
       garnir: function (oui) { active = false; if (!oui) { if (garnie) vider(); } else dessiner(); },
       choisir: function () { active = true; dessiner(); cartes[k].focus({ preventScroll: true }); },
-      bouger: function (d) { k = borner(k + d, 0, l.length - 1); dessiner(); cartes[k].focus({ preventScroll: true }); }
+      bouger: function (d) { k = borner(k + d, 0, l.length - 1); dessiner(); cartes[k].focus({ preventScroll: true }); },
+      viser: function (b) { Object.keys(cartes).forEach(function (i) { if (cartes[i] === b) k = Number(i); }); },
+      feuilleter: function (d) { k = borner(premier + (d > 0 ? 2 * tiennent() - 1 : -tiennent()), 0, l.length - 1); active = true; dessiner(); cartes[k].focus({ preventScroll: true }); }
     };
   }
 
@@ -136,7 +139,7 @@
   }
 
   function page(nom, lignes, avant) {
-    var noms = Object.keys(RUBRIQUES), n = 1, contenu = el("div", { classe: "contenu" }, lignes.map(function (l) { return l.noeud; }));
+    var noms = Object.keys(RUBRIQUES), n = 1, montree = 1, contenu = el("div", { classe: "contenu" }, lignes.map(function (l) { return l.noeud; }));
     var onglets = noms.map(function (r) {
       var b = bouton(RUBRIQUES[r].titre, function () { if (r === nom && pile.length === 1) choisir(1); else rubrique(r); });
       if (r === nom) b.setAttribute("aria-current", "page");
@@ -148,7 +151,7 @@
     noeud.querySelector(".marque").setAttribute("aria-hidden", "true");
 
     function choisir(i) {
-      n = i;
+      n = montree = i;
       toutes.forEach(function (l, j) { if (l.garnir && !l.vide()) l.garnir(Math.abs(j - n) <= 3); });
       var haut = n < 2 ? 0 : toutes[n].noeud.offsetTop;
       contenu.style.transform = "translateY(" + -haut + "px)";
@@ -162,6 +165,16 @@
         toutes.forEach(function (l) { if (l.actualiser) l.actualiser(); });
         if (toutes[n].vide()) { var i = voisine(1); n = i === n ? voisine(-1) : i; }
         choisir(n);
+      },
+      // Au pointeur (souris.js) : le bouton survolé devient le choix ; une flèche du bord fait défiler la rangée à sa hauteur.
+      viser: function (b) { toutes.forEach(function (l, j) { if (l.noeud.contains(b)) { n = j; l.viser(b); } }); },
+      defiler: function (d) { n = montree; var i = voisine(d); if (i !== n) choisir(i); },   // depuis la rangée du haut, pas la rangée survolée
+      feuilleter: function (d, y) {
+        toutes.some(function (l, j) {
+          var r = l.noeud.getBoundingClientRect();
+          if (!l.feuilleter || l.vide() || y < r.top || y > r.bottom) return false;
+          n = j; l.feuilleter(d); return true;
+        });
       },
       touche: function (t) {
         if (t === "haut" || t === "bas") { var i = voisine(t === "bas" ? 1 : -1); if (i !== n) choisir(i); }
@@ -437,6 +450,7 @@
       fermer: function () { b.cacher(); vue.annuler(); clearTimeout(minuteur); enMarche = false; garderAllume(false); },
       veille: function () { clearTimeout(minuteur); garderAllume(false); },
       reveil: function () { if (enMarche) { garderAllume(true); programmer(1500); } },
+      commandes: function () { if (b.visible()) b.relancer(); else b.voir(bascule); },
       etat: function () { return { position: i, id: liste[i].id, total: liste.length, enMarche: enMarche, barre: b.visible() }; },
       touche: function (t) {
         if (t === "retour") return false;
@@ -534,6 +548,7 @@
       ouvrir: function () { chapitre(k, marque); },
       fermer: function () { retenir(); ferme = true; b.cacher(); clearTimeout(minuteur); vue.annuler(); son.pause(); son.removeAttribute("src"); garderAllume(false); },
       veille: function () { retenir(); if (!fini) { son.pause(); b.voir(bascule); } },
+      commandes: function () { if (b.visible()) b.relancer(); else b.voir(bascule); },
       etat: function () { return { numero: c.numero, photos: plan.photos.map(function (p) { return p.id; }), pas: plan.pas, extrait: n, position: position(), pause: son.paused, fini: fini, barre: b.visible(), titre: titreVisible }; },
       touche: function (t) {
         if (t === "retour") return false;
@@ -598,6 +613,7 @@
       ouvrir: function () { ouvrir(k); },
       fermer: function () { retenir(); ferme = true; b.cacher(); v.pause(); v.removeAttribute("src"); v.load(); garderAllume(false); },
       veille: function () { retenir(); if (!fini) { v.pause(); b.voir(bascule); } },
+      commandes: function () { if (b.visible()) b.relancer(); else b.voir(bascule); },
       etat: function () { return { id: f.id, rang: k, fini: fini, barre: b.visible(), pause: v.paused, t: v.currentTime }; },
       touche: function (t) {
         if (t === "retour") return false;
@@ -646,7 +662,7 @@
     return t === "retour" ? retour() : false;
   }
   function appeler(nom) { var e = pile[pile.length - 1]; if (e && e[nom]) e[nom](); }
-  window.TV = { touche: touche, veille: function () { appeler("veille"); }, reveil: function () { if (window.LIEN) window.LIEN.reveil(); appeler("reveil"); }, ecran: function () { return pile[pile.length - 1]; }, catalogue: cat };
+  window.TV = { touche: touche, veille: function () { appeler("veille"); }, reveil: function () { if (window.LIEN) window.LIEN.reveil(); appeler("reveil"); }, ecran: function () { return pile[pile.length - 1]; }, profondeur: function () { return pile.length; }, catalogue: cat };
 
   // Clavier : pour l'essai sur ordinateur. Sur la télé, la coque appelle TV.touche directement.
   var CLAVIER = { ArrowLeft: "gauche", ArrowRight: "droite", ArrowUp: "haut", ArrowDown: "bas", Enter: "ok", Escape: "retour", Backspace: "retour", " ": "bascule" };
@@ -655,7 +671,7 @@
   // La page fait 960 × 540 points. Un écran qui en annonce davantage (navigateur d'ordinateur, téléviseur 4K) l'agrandit.
   function echelle() {
     var e = Math.min(innerWidth / 960, innerHeight / 540);
-    document.body.style.transform = Math.abs(e - 1) > .02 ? "scale(" + e + ")" : "";
+    document.body.style.transform = Math.abs(e - 1) > .02 ? "translate(" + (innerWidth - 960 * e) / 2 + "px, " + (innerHeight - 540 * e) / 2 + "px) scale(" + e + ")" : "";
   }
   addEventListener("resize", echelle);
   echelle();
