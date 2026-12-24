@@ -53,6 +53,17 @@
     pendant(this, appeler("", { action: "refuser", code: code }).then(function () { fermerDemande(); dire("La demande est refusée. Cette télé n’a accès à rien."); }));
   });
 
+  id("demander-installation").addEventListener("click", function () {
+    var b = this;
+    dire("");
+    pendant(b, appeler("", { action: "installation" }).then(function (j) {
+      id("code-installation").textContent = j.code;
+      id("duree-installation").textContent = "Valable " + j.minutes + " minutes, pour le téléchargement seulement. La télé montrera ensuite un autre code, à approuver en haut de cette page.";
+      id("duree-installation").hidden = false;
+      b.textContent = "Obtenir un autre code";
+    }));
+  });
+
   function ligne(t) {
     var b = el("button", { type: "button", classe: "bouton bouton--discret", texte: "Déconnecter", "aria-label": "Déconnecter la télé " + t.nom });
     b.addEventListener("click", function () {

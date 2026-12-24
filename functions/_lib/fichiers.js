@@ -3,7 +3,7 @@
 // fichier par morceaux (Range), nécessaires pour avancer dans un enregistrement : ils sont découpés ici.
 import { lirePlage, reponseTexte } from "./films.js";
 
-const TYPES = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", jpg: "image/jpeg", mp3: "audio/mpeg", mp4: "video/mp4", m4v: "video/mp4" };
+const TYPES = { js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8", jpg: "image/jpeg", mp3: "audio/mpeg", mp4: "video/mp4", m4v: "video/mp4", apk: "application/vnd.android.package-archive" };
 
 export async function servirFichier(request, env, chemin, cache) {
   const media = /\.(mp3|mp4|m4v)$/.test(chemin), condition = request.headers.get("If-None-Match");
