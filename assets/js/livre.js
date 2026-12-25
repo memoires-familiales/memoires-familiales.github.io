@@ -1,7 +1,8 @@
-/* Le livre : sommaire, avec pour chaque chapitre ses photos et ses extraits audio. */
+/* Le livre : le sommaire en tuiles, comme la voix de Mamili (Samuel, 25/12/2026). Toucher une tuile ouvre le chapitre ;
+   les trois points mènent à ses photos et à ses extraits audio. */
 (function () {
   "use strict";
-  var S = window.SITE, el = S.el;
+  var S = window.SITE, el = S.el, E = window.ENREGISTREMENTS;
   var livre = window.LIVRE || { parties: [] };
   var phototheque = window.PHOTOTHEQUE || {};
   var voix = window.VOIX || {};
@@ -53,9 +54,6 @@
   // Chapitres dont le texte est en ligne (prive/livre-texte.js, outils/texte_livre.py)
   var lisible = {};
   if (S.memeNature(texte, livre)) (texte.chapitres || []).forEach(function (c) { if ((c.blocs || []).length) lisible[c.numero] = true; });
-  function lienLire(n) {
-    return lisible[n] ? el("a", { classe: "lien-lire", href: LECTURE + "#chapitre-" + n, texte: "Lire" }) : null;
-  }
 
   // Commencer ou reprendre la lecture, et aller à une page du livre imprimé
   var acces = document.getElementById("lecture-acces");
@@ -98,78 +96,92 @@
     return el("a", { href: S.racine + "voix/index.html#" + ancre, texte: S.pluriel(n, "extrait de sa voix", "extraits de sa voix") });
   }
 
-  // À droite des points de conduite : la page si elle est connue, sinon les années
-  function ligne(numeroAffiche, titre, page, annees) {
-    var droite = page ? "p. " + page : annees || "";
-    return el("div", { classe: droite ? "ligne" : "ligne ligne--seule" }, [
-      numeroAffiche != null ? el("span", { classe: "numero", texte: String(numeroAffiche) }) : null,
-      el("span", { classe: "titre-chapitre", texte: titre }),
-      droite ? el("span", { classe: "page-livre", texte: droite }) : null
-    ]);
+  // Photo d'un chapitre : la sienne, sinon celle d'un de ses enregistrements, sinon son numéro dans la pochette
+  function photoDuChapitre(c) {
+    var sienne = photoDe({ chapitres: [c] });
+    if (sienne || !S.memeNature(voix, livre)) return sienne;
+    return (voix.extraits || []).filter(function (v) { return v.statut !== "exclu" && E.numero(v) === c.numero; }).map(E.photo)
+      .filter(function (p) { return p && p.images && p.images.miniature; })[0] || null;
   }
 
+  // o : { id, titre, detail, page, href, photo, numero, liens }
+  function tuile(o) {
+    var pochette = el("span", { classe: "pochette" }, [
+      o.photo ? el("img", { src: S.racine + o.photo.images.miniature, alt: "", loading: "lazy", decoding: "async" })
+        : o.numero ? el("span", { classe: "pochette__numero", "aria-hidden": "true", texte: String(o.numero) }) : S.icone("livre")]);
+    var ouvrir = el(o.href ? "a" : "span", { classe: "tuile__action" + (o.enCours ? " choisi" : ""), href: o.href }, [
+      pochette,
+      el("span", { classe: "tuile__textes" }, [
+        el("span", { classe: "tuile__titre", texte: o.titre }),
+        o.detail ? el("span", { classe: "tuile__detail", texte: o.detail }) : null
+      ]),
+      o.page ? el("span", { classe: "tuile__duree", texte: "p. " + o.page }) : null
+    ]);
+    var plus = null, zone = null;
+    if (o.liens && o.liens.length) {
+      var id = "details-" + o.id;
+      zone = el("div", { classe: "tuile__plus-zone", id: id, hidden: "" }, [
+        o.page ? el("p", { classe: "meta", texte: "Page " + o.page + " du livre imprimé" }) : null, el("div", { classe: "liens-croises" }, o.liens)]);
+      plus = el("button", { type: "button", classe: "tuile__plus", "aria-controls": id, "aria-expanded": "false", "aria-label": "Photos et voix : " + o.titre }, [S.icone("plus")]);
+      plus.addEventListener("click", function () { zone.hidden = !zone.hidden; plus.setAttribute("aria-expanded", String(!zone.hidden)); });
+    }
+    return el("li", { classe: "tuile", id: o.id }, [ouvrir, plus, zone]);
+  }
+  function lire(n) { return lisible[n] ? LECTURE + "#chapitre-" + n : null; }
   function chapitre(c) {
-    var liens = [lienLire(c.numero)].filter(Boolean);
-    var ph = photosParChapitre[c.numero];
+    var liens = [], ph = photosParChapitre[c.numero], nv = extraitsParChapitre[c.numero];
     if (ph) liens.push(el("a", { href: S.lienPhotos({ chap: ph.libelle }), texte: S.pluriel(ph.nb, "photo", "photos") }));
-    else if ((c.photos || []).length) liens.push(el("span", { texte: S.pluriel(c.photos.length, "photo dans le livre", "photos dans le livre") }));
-    if (c.page && c.annees) liens.splice(liens.length && liens[0].className === "lien-lire" ? 1 : 0, 0, el("span", { texte: c.annees }));
-    var nv = extraitsParChapitre[c.numero];
     if (nv) liens.push(lienVoix(nv, "chapitre-" + c.numero));
-    return el("div", { classe: "chapitre", id: "chapitre-" + c.numero }, [
-      ligne(c.numero, c.titre, c.page, c.annees),
-      liens.length ? el("div", { classe: "liens-croises" }, liens) : null
-    ]);
+    var enCours = !!retenue && retenue.chapitre === c.numero;
+    return tuile({ id: "chapitre-" + c.numero, titre: c.titre, page: c.page, href: lire(c.numero), photo: photoDuChapitre(c), numero: c.numero, liens: liens, enCours: enCours,
+      detail: ["Chapitre " + c.numero, c.annees, enCours ? "lecture en cours" : ""].filter(Boolean).join(" · ") });
   }
 
-  var sommaire = document.getElementById("sommaire");
-  (livre.liminaires || []).forEach(function (l, i) {
-    var prologue = S.normaliser(l.titre) === "prologue";
-    var nv = prologue && extraitsParChapitre[0];
-    var liensProl = [prologue ? lienLire(0) : null, nv ? lienVoix(nv, "chapitre-0") : null].filter(Boolean);
-    sommaire.appendChild(el("div", { classe: "liminaire", id: prologue ? "chapitre-0" : "liminaire-" + (i + 1) }, [
-      ligne(null, l.titre, l.page),
-      liensProl.length ? el("div", { classe: "liens-croises" }, liensProl) : null
-    ]));
-  });
-  // Une partie : son image, son titre, ses chapitres au toucher. Celle qu'on lit est ouverte.
-  (livre.parties || []).forEach(function (p, i) {
-    var photo = photoDe(p), chapitres = p.chapitres || [];
-    var nv = chapitres.reduce(function (n, c) { return n + (extraitsParChapitre[c.numero] || 0); }, 0);
-    var enCours = retenue ? chapitres.some(function (c) { return c.numero === retenue.chapitre; }) : i === 0;
-    var bloc = el("details", { classe: "partie partie--repli", id: "partie-" + p.numero, open: enCours ? "" : null }, [
-      el("summary", null, [
-        el("span", { classe: "partie__image" }, [photo ? el("img", { src: S.racine + photo.images.miniature, alt: "", loading: "lazy", decoding: "async" }) : S.icone("livre")]),
-        el("h2", null, [
-          el("small", { texte: "Partie " + p.numero + (p.annees ? ", " + p.annees : "") }),
-          el("span", { classe: "titre-partie", texte: p.titre }),
-          el("small", { texte: [S.pluriel(chapitres.length, "chapitre", "chapitres"), nv ? S.pluriel(nv, "extrait de sa voix", "extraits de sa voix") : "", p.page ? "page " + p.page : ""].filter(Boolean).join(" · ") })
-        ])
-      ])
-    ]);
-    (p.chapitres || []).forEach(function (c) { bloc.appendChild(chapitre(c)); });
-    sommaire.appendChild(bloc);
-  });
-  if (horsLivre) {
-    sommaire.appendChild(el("section", { classe: "partie partie--hors-livre", id: "hors-livre", "aria-label": "Témoignages hors livre" }, [
-      el("h2", null, [el("small", { texte: "Ce que le livre ne raconte pas" }), el("span", { classe: "titre-partie", texte: "Témoignages hors livre" })]),
-      el("div", { classe: "liens-croises" }, [lienVoix(horsLivre, "hors-livre")])
-    ]));
+  var sommaire = document.getElementById("sommaire"), sections = [];
+  function section(cle, court, id, petit, titre, tuiles) {
+    var n = el("section", { classe: "partie-tuiles", id: id }, [
+      el("h2", null, [petit ? el("small", { texte: petit }) : null, titre]), el("ul", { classe: "tuiles", role: "list" }, tuiles)]);
+    sections.push({ cle: cle, titre: court, n: tuiles.length, noeud: n });
+    sommaire.appendChild(n);
   }
-  if ((livre.annexes || []).length) {
-    var annexes = el("section", { classe: "partie", "aria-label": "Annexes" }, [el("h2", { texte: "Annexes" })]);
-    livre.annexes.forEach(function (a, i) {
-      annexes.appendChild(el("div", { classe: "liminaire", id: "annexe-" + (i + 1) }, [ligne(null, a.titre, a.page)]));
-    });
-    sommaire.appendChild(annexes);
+  if ((livre.liminaires || []).length) section("avant", "Prologue", null, null, "Avant le premier chapitre", livre.liminaires.map(function (l, i) {
+    var prologue = S.normaliser(l.titre) === "prologue", nv = prologue && extraitsParChapitre[0];
+    return tuile({ id: prologue ? "chapitre-0" : "liminaire-" + (i + 1), titre: l.titre, page: l.page, href: prologue ? lire(0) : null,
+      liens: nv ? [lienVoix(nv, "chapitre-0")] : [] });
+  }));
+  (livre.parties || []).forEach(function (p) {
+    section(String(p.numero), p.titre, "partie-" + p.numero, "Partie " + p.numero + (p.annees ? ", " + p.annees : ""), p.titre, (p.chapitres || []).map(chapitre));
+  });
+  if (horsLivre) section("hors", "Hors livre", "hors-livre", "Ce que le livre ne raconte pas", "Témoignages hors livre", [
+    tuile({ id: "ecouter-hors-livre", titre: "La voix de Mamili", detail: S.pluriel(horsLivre, "extrait de sa voix", "extraits de sa voix"), href: S.racine + "voix/index.html#hors-livre" })
+  ]);
+  if ((livre.annexes || []).length) section("annexes", "Annexes", null, null, "Annexes", livre.annexes.map(function (a, i) {
+    return tuile({ id: "annexe-" + (i + 1), titre: a.titre, page: a.page });
+  }));
+  if (!sections.length) sommaire.appendChild(el("p", { classe: "vide-rubrique", texte: "Le sommaire n'est pas encore disponible." }));
+
+  // Une partie du livre à la fois, comme pour la voix. Choix et place retrouvés au retour d'un chapitre.
+  var garde = S.repere(), choix = garde && garde.page ? garde.page.partie : "", zoneChoix = document.getElementById("choix-partie");
+  function choisir(cle) {
+    choix = cle;
+    sections.forEach(function (s) { s.noeud.hidden = !!cle && s.cle !== cle; });
+    Array.prototype.forEach.call(zoneChoix.children, function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-valeur") === cle)); });
   }
-  if (!sommaire.children.length) sommaire.appendChild(el("p", { classe: "vide-rubrique", texte: "Le sommaire n'est pas encore disponible." }));
+  [{ cle: "", titre: "Tout le livre", n: (livre.parties || []).reduce(function (n, p) { return n + (p.chapitres || []).length; }, 0) }].concat(sections).forEach(function (s) {
+    var b = el("button", { type: "button", "data-valeur": s.cle }, [s.titre, el("small", { texte: " " + s.n })]);
+    b.addEventListener("click", function () { choisir(s.cle); });
+    zoneChoix.appendChild(b);
+  });
+  zoneChoix.hidden = sections.length < 2;
+  choisir(sections.some(function (s) { return s.cle === choix; }) ? choix : "");
+  S.suivrePage({ cartes: ".tuile", lire: function () { return { partie: choix }; } });
 
   function montrerCible() {
-    var cible = S.ancre(), partie = cible && cible.closest("details");
-    if (partie) partie.open = true;
-    if (cible) cible.scrollIntoView();
+    var cible = S.ancre();
+    if (!cible) return;
+    if (cible.closest("[hidden]")) choisir("");
+    cible.scrollIntoView({ block: cible.classList.contains("tuile") ? "center" : "start" });
   }
-  montrerCible();
+  if (!garde) montrerCible();
   window.addEventListener("hashchange", montrerCible);
 })();

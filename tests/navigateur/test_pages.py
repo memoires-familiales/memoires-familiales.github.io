@@ -423,7 +423,21 @@ def controler_lecture(navigateur, base):
     """Lire le livre (exemples) : sommaire, chapitre, page du livre, chapitre suivant, recherche, reprise."""
     contexte = navigateur.new_context(viewport=ECRANS["telephone"])
     page, erreurs, _ = ouvrir(contexte, base + "livre/index.html")
-    verifier(page.locator(".lien-lire").count() >= 13, "[lecture] le sommaire n'a pas ses liens « Lire »")
+    tuiles = page.locator("#sommaire a.tuile__action[href*='lire.html#chapitre-']")
+    verifier(tuiles.count() >= 13 and page.locator("#sommaire").get_by_text("Lire", exact=True).count() == 0,
+             "[lecture] chaque tuile du sommaire doit ouvrir son chapitre, sans lien « Lire »")
+    verifier(page.locator("#sommaire .partie-tuiles h2").count() >= 3 and debordement(page) <= 0, "[lecture] titres des parties entre les tuiles")
+    page.locator("#choix-partie button").nth(2).click()
+    verifier(0 < page.locator("#sommaire .tuile:visible").count() < tuiles.count(), "[lecture] une partie choisie masque les autres")
+    vue = tuiles.locator("visible=true").first
+    titre = vue.locator(".tuile__titre").inner_text()
+    vue.click()
+    page.wait_for_timeout(500)
+    verifier(page.inner_text(".lecture__titre") == titre, f"[lecture] toucher la tuile ouvre « {titre} »")
+    page.evaluate("history.back()")
+    page.wait_for_timeout(600)
+    verifier(page.locator("#choix-partie button").nth(2).get_attribute("aria-pressed") == "true" and page.locator("#sommaire .choisi").count() == 1,
+             "[lecture] au retour, la partie choisie est retrouvée et le chapitre en cours signalé")
     page.locator("#page-livre").fill("40")
     page.locator("#lecture-acces form button").click()
     page.wait_for_timeout(500)
@@ -744,10 +758,10 @@ def controler_lecteur_audio(navigateur, base):
           return VOIX.extraits.filter(v => v.chapitre && chapitres[v.chapitre.numero]).filter(v => {
             const [c, p] = chapitres[v.chapitre.numero], t = document.getElementById(v.id);
             return t.querySelector('.tuile__titre').textContent !== c.titre || !t.querySelector('.tuile__detail').textContent.startsWith(c.annees || 'Chapitre')
-              || !t.closest('.partie-voix').querySelector('h2').textContent.includes(p.titre); }).map(v => v.id); }""")
+              || !t.closest('.partie-tuiles').querySelector('h2').textContent.includes(p.titre); }).map(v => v.id); }""")
         verifier(ecarts == [], f"{nom} titre du chapitre, année et partie : {ecarts}")
-        verifier(page.locator(".partie-voix h2").count() >= 2, f"{nom} titres des parties entre les tuiles")
-        tuile = page.locator(".tuile__ecouter").first
+        verifier(page.locator(".partie-tuiles h2").count() >= 2, f"{nom} titres des parties entre les tuiles")
+        tuile = page.locator(".tuile__action").first
         attendu = tuile.locator(".tuile__titre").inner_text().strip()
         tuile.click()
         page.wait_for_timeout(200)
@@ -1665,8 +1679,8 @@ def controler_ecoute(navigateur, base, dossier):
         page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
         page.wait_for_timeout(attente)
 
-    page.evaluate("document.querySelectorAll('.tuile__ecouter')[1].scrollIntoView({ block: 'center' })")
-    page.locator(".tuile__ecouter").nth(1).click()
+    page.evaluate("document.querySelectorAll('.tuile__action')[1].scrollIntoView({ block: 'center' })")
+    page.locator(".tuile__action").nth(1).click()
     page.wait_for_timeout(500)
     verifier(joue() and lecteur(), f"{nom} toucher une tuile lance le lecteur du bas")
     for _ in range(3):
@@ -1722,7 +1736,7 @@ def controler_ecoute(navigateur, base, dossier):
     cadre().goto(base + "voix/index.html")
     page.wait_for_timeout(600)
     verifier(cadre().locator(".choisi.en-lecture").count() == 1, f"{nom} la liste rouverte signale ce qui joue")
-    cadre().locator(".tuile__ecouter").nth(2).click()
+    cadre().locator(".tuile__action").nth(2).click()
     page.wait_for_timeout(400)
     verifier(joue() and cadre().evaluate("SITE.ecoute.enCours() && document.querySelector('.mini-lecteur').hidden")
              and page.evaluate("SITE.ecoute.etat().id") == cadre().locator(".tuile").nth(2).get_attribute("id"), f"{nom} un seul lecteur, même depuis le cadre")
@@ -1738,7 +1752,7 @@ def controler_ecoute(navigateur, base, dossier):
     page.goto(base + "voix/index.html")
     page.wait_for_timeout(400)
     ids = page.evaluate("[...document.querySelectorAll('.tuile')].map(t => t.id)")
-    page.locator(".tuile__ecouter").nth(len(ids) - 2).click()
+    page.locator(".tuile__action").nth(len(ids) - 2).click()
     page.wait_for_timeout(200)
     page.locator('.barre-onglets a[data-rubrique="phototheque"]').click()
     page.wait_for_function("id => SITE.ecoute.etat().id === id && SITE.ecoute.enCours()", arg=ids[-1], timeout=15000)
