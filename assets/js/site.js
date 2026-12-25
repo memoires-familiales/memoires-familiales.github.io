@@ -82,6 +82,9 @@
     lieu: '<path d="M12 20.5s-6-5.6-6-10.5a6 6 0 0 1 12 0c0 4.9-6 10.5-6 10.5Z"/><circle cx="12" cy="10" r="2.2"/>',
     visage: '<circle cx="12" cy="9" r="3.5"/><path d="M5.5 19.5c1-3.3 3.6-5 6.5-5s5.5 1.7 6.5 5"/>',
     lecture: '<path d="M8 5.5v13l10.5-6.5z"/>',
+    "recule-10": '<path d="M8.2 5.2A8 8 0 1 1 4 12.5"/><path d="M8.6 2.4 8 5.4l3 .8"/><text x="12.2" y="15.6" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none">10</text>',
+    "avance-10": '<path d="M15.8 5.2A8 8 0 1 0 20 12.5"/><path d="m15.4 2.4.6 3-3 .8"/><text x="11.8" y="15.6" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" stroke="none">10</text>',
+    plus: '<path d="M5.5 12h.01M12 12h.01M18.5 12h.01" stroke-width="3"/>',
     pause: '<path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/>',
     filtres: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'
   };
@@ -697,87 +700,10 @@
   window.addEventListener("scroll", ombre, { passive: true });
   ombre();
 
-  // Lecteur audio fait pour le doigt : gros bouton, barre épaisse, temps lisible. Il remplace les
-  // commandes du navigateur sur tous les enregistrements, y compris ceux ajoutés après coup.
   function temps(s) {
     if (!isFinite(s) || s < 0) return "0:00";
     s = Math.floor(s);
     return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-  }
-  function ameliorerAudio(audio) {
-    if (audio.getAttribute("data-lecteur") || !audio.hasAttribute("controls")) return;
-    audio.setAttribute("data-lecteur", "1");
-    audio.removeAttribute("controls");
-    var boite = document.createElement("div");
-    boite.className = "lecteur-audio";
-    var jouer = document.createElement("button");
-    jouer.type = "button";
-    jouer.className = "lecteur-audio__jouer";
-    jouer.setAttribute("aria-label", "Écouter");
-    jouer.appendChild(icone("lecture"));
-    var piste = document.createElement("input");
-    piste.type = "range";
-    piste.className = "lecteur-audio__piste";
-    piste.min = "0"; piste.max = "1000"; piste.step = "1"; piste.value = "0";
-    piste.setAttribute("aria-label", "Position dans l’enregistrement");
-    var affichage = document.createElement("span");
-    affichage.className = "lecteur-audio__temps";
-    var dureeConnue = audio.getAttribute("data-duree") || "";
-    affichage.textContent = dureeConnue ? "0:00 / " + dureeConnue : "0:00";
-    boite.appendChild(jouer);
-    boite.appendChild(piste);
-    boite.appendChild(affichage);
-    audio.insertAdjacentElement("afterend", boite);
-    function maj() {
-      var d = audio.duration;
-      var p = isFinite(d) && d > 0 ? audio.currentTime / d : 0;
-      piste.value = String(Math.round(p * 1000));
-      piste.style.setProperty("--avance", (p * 100).toFixed(1) + "%");
-      affichage.textContent = temps(audio.currentTime) + (isFinite(d) && d > 0 ? " / " + temps(d) : dureeConnue ? " / " + dureeConnue : "");
-      piste.setAttribute("aria-valuetext", affichage.textContent);
-    }
-    function etat() {
-      var enCours = !audio.paused && !audio.ended;
-      boite.classList.toggle("en-cours", enCours);
-      jouer.setAttribute("aria-label", enCours ? "Mettre en pause" : "Écouter");
-      jouer.replaceChild(icone(enCours ? "pause" : "lecture"), jouer.firstChild);
-    }
-    jouer.addEventListener("click", function () {
-      if (audio.paused) { var essai = audio.play(); if (essai && essai.catch) essai.catch(function () { etat(); }); }
-      else audio.pause();
-    });
-    // Se déplacer dans l'enregistrement. Le serveur de l'espace famille ne sert pas les fichiers par
-    // morceaux : un MP3 n'y est donc pas « sautable ». Au premier déplacement, le fichier entier est
-    // chargé (quelques centaines de Ko) et lu depuis la mémoire, où l'on peut aller partout.
-    var complet = false, cible = null;
-    function sautable(t) {
-      for (var i = 0; i < audio.seekable.length; i++) if (t >= audio.seekable.start(i) && t <= audio.seekable.end(i)) return true;
-      return false;
-    }
-    function sauter(fraction) {
-      var d = audio.duration;
-      if (!isFinite(d) || d <= 0) return;
-      var t = Math.min(d - 0.05, Math.max(0, d * fraction));
-      if (sautable(t) || !window.fetch || !window.URL) { audio.currentTime = t; return; }
-      cible = t;
-      if (complet) return;
-      complet = true;
-      var enLecture = !audio.paused;
-      window.fetch(audio.currentSrc || audio.src, { credentials: "same-origin" }).then(function (r) {
-        return r.ok ? r.blob() : Promise.reject(new Error(String(r.status)));
-      }).then(function (fichier) {
-        audio.addEventListener("loadedmetadata", function reprise() {
-          audio.removeEventListener("loadedmetadata", reprise);
-          if (cible != null) audio.currentTime = cible;
-          cible = null;
-          if (enLecture) audio.play();
-        });
-        audio.src = URL.createObjectURL(fichier);
-      }).catch(function () { complet = false; audio.currentTime = t; });
-    }
-    piste.addEventListener("input", function () { sauter(Number(piste.value) / 1000); });
-    ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (t) { audio.addEventListener(t, maj); });
-    ["play", "pause", "ended"].forEach(function (t) { audio.addEventListener(t, etat); });
   }
   // Regarder un film sur la télévision (7/12/2026) : AirPlay (Apple TV, télévision compatible) avec Safari,
   // Chromecast avec Chrome. C'est la télévision qui lit le film, sans la session de la famille : la page
@@ -875,8 +801,6 @@
 
   function ameliorerDans(noeud) {
     if (!noeud || noeud.nodeType !== 1) return;
-    if (noeud.tagName === "AUDIO") ameliorerAudio(noeud);
-    else Array.prototype.forEach.call(noeud.querySelectorAll("audio[controls]"), ameliorerAudio);
     if (noeud.tagName === "VIDEO") preparerTele(noeud);
     else Array.prototype.forEach.call(noeud.querySelectorAll("video"), preparerTele);
   }
@@ -891,112 +815,216 @@
     Array.prototype.forEach.call(document.querySelectorAll("audio, video"), function (m) { if (m !== e.target && !m.paused) m.pause(); });
   }, true);
 
-  // ---------- La voix continue d'une page à l'autre (T-00065)
-  // Chaque rubrique est une page à part : la quitter arrêterait le son. Pendant une écoute, et seulement alors, la
-  // page suivante s'ouvre dans un cadre posé sur celle-ci, qui garde le son et montre un petit lecteur. Retour
-  // enlève le cadre. Dès que l'écoute est finie, le lien suivant remplace toute la page, comme d'habitude.
+  // ---------- Le lecteur du bas, seul lecteur des enregistrements (Samuel, 25/12/2026 ; docs/ergonomie.md)
+  // Une seule liste et un seul <audio>, dans la page du dessus : les enregistrements s'enchaînent, même écran verrouillé
+  // (un iPhone refuserait de lancer seul un second <audio>). Chaque rubrique est une page à part : la quitter arrêterait
+  // le son. Tant que le lecteur n'est pas fermé, la page suivante s'ouvre donc dans un cadre posé sur celle-ci. Retour
+  // enlève le cadre. Lecteur fermé, le lien suivant remplace toute la page, comme d'habitude.
+  function pochette(cadre, image) {   // photo de l'enregistrement, ou pictogramme
+    cadre.replaceChildren(icone("voix"));
+    if (!image) return;
+    var img = document.createElement("img");
+    img.alt = ""; img.loading = "lazy"; img.decoding = "async"; img.src = image;
+    img.addEventListener("error", function () { img.remove(); });
+    cadre.appendChild(img);
+  }
   var ecoute = (function () {
-    var son = null, fini = false, visibleDansPage = false, cadre = null, titreDePage = document.title, hauteur = 0;
+    var PAS = 10;
+    var liste = [], rang = -1, morceau = null, fini = false, erreur = false;
+    var jeton = 0, copie = "", complet = false, cible = null, relance = false, suivi = null, dernierEtat = "";
+    var cadre = null, titreDePage = document.title, hauteur = 0;
     var parent_ = null;
     try { if (window.parent !== window && window.parent.SITE) parent_ = window.parent.SITE.ecoute || null; } catch (e) { /* cadre d'un autre site */ }
 
-    var boite = document.createElement("section"), jouer = document.createElement("button"), textes = document.createElement("div");
-    var titre = document.createElement("strong"), duree = document.createElement("span"), suivant = document.createElement("button");
-    var fermer = document.createElement("button"), avance = document.createElement("span");
-    boite.className = "mini-lecteur"; boite.hidden = true; boite.setAttribute("aria-label", "Écoute en cours");
-    jouer.type = suivant.type = fermer.type = "button";
-    jouer.className = "mini-lecteur__jouer"; textes.className = "mini-lecteur__textes"; avance.className = "mini-lecteur__avance";
-    suivant.className = "mini-lecteur__suivant"; suivant.textContent = "Extrait suivant";
-    fermer.className = "mini-lecteur__fermer"; fermer.setAttribute("aria-label", "Arrêter l’écoute"); fermer.appendChild(icone("fermer"));
-    textes.appendChild(titre); textes.appendChild(duree);
-    [avance, jouer, textes, suivant, fermer].forEach(function (n) { boite.appendChild(n); });
+    function noeud(tag, classe, contenu) {
+      var n = document.createElement(tag);
+      n.className = "mini-lecteur" + classe;
+      (contenu || []).forEach(function (c) { n.appendChild(c); });
+      return n;
+    }
+    function bouton(classe, dessin, nom, action) {
+      var b = noeud("button", "__bouton mini-lecteur__" + classe, [icone(dessin)]);
+      b.type = "button";
+      b.setAttribute("aria-label", nom);
+      b.addEventListener("click", action);
+      return b;
+    }
+    var son = document.createElement("audio"), image = noeud("span", "__pochette pochette");
+    var titre = noeud("strong", "__titre"), detail = noeud("span", "__detail");
+    var ecoulee = noeud("span", "__temps"), totale = noeud("span", "__temps mini-lecteur__temps--fin"), piste = noeud("input", "__piste");
+    var jouer = bouton("jouer", "lecture", "Écouter", basculer);
+    son.preload = "none";
+    piste.type = "range"; piste.min = "0"; piste.max = "1000"; piste.step = "1"; piste.value = "0";
+    piste.setAttribute("aria-label", "Position dans l’enregistrement");
+    var boite = noeud("section", "", [
+      image, noeud("div", "__textes", [titre, detail]),
+      noeud("div", "__commandes", [
+        ecoulee,
+        bouton("recule", "recule-10", "Reculer de 10 secondes", function () { decaler(-PAS); }),
+        jouer,
+        bouton("avance", "avance-10", "Avancer de 10 secondes", function () { decaler(PAS); }),
+        totale
+      ]),
+      bouton("fermer", "fermer", "Fermer le lecteur", fermerLecteur), piste, son
+    ]);
+    boite.hidden = true;
+    boite.setAttribute("aria-label", "Lecteur audio");
     document.body.appendChild(boite);
 
-    function enCours() { return !!(son && !son.paused); }
-    function actif() { return !!son && !fini; }   // en pause aussi, tant qu'on n'a pas fermé
-    function titreDe(a) {
-      var bloc = a.closest("li, article"), t = bloc && bloc.querySelector("h2, h3, a");
-      return a.getAttribute("data-titre") || (t ? t.textContent : "") || "La voix de Mamili";
-    }
-    function apres() {
-      var tous = Array.prototype.slice.call(document.querySelectorAll("audio[data-lecteur]")), i = tous.indexOf(son);
-      return i >= 0 ? tous[i + 1] || null : null;
+    function marche() { return !!morceau && (!son.paused || relance); }
+    function enCours() { return parent_ ? parent_.enCours() : marche(); }
+    function actif() { return parent_ ? parent_.actif() : !!morceau; }   // en pause aussi, tant qu'on n'a pas fermé
+    function etat() { return parent_ ? parent_.etat() : { id: morceau ? morceau.id : "", marche: marche() }; }
+
+    function majTemps() {
+      if (!morceau) return;
+      var d = son.duration, ok = isFinite(d) && d > 0, t = cible != null ? cible : son.currentTime, p = ok ? Math.min(1, t / d) : 0;
+      ecoulee.textContent = temps(t);
+      totale.textContent = ok ? temps(d) : morceau.duree;
+      piste.value = String(Math.round(p * 1000));
+      piste.style.setProperty("--avance", (p * 100).toFixed(1) + "%");
+      piste.setAttribute("aria-valuetext", ecoulee.textContent + " sur " + totale.textContent);
     }
     function maj() {
-      var montre = !!son && (!!cadre || !visibleDansPage) && !(fini && !apres());
-      if (boite.hidden === montre) { boite.hidden = !montre; propager(); }
-      if (!montre) return;
-      var marche = enCours();
-      jouer.replaceChildren(icone(marche ? "pause" : "lecture"));
-      jouer.setAttribute("aria-label", marche ? "Mettre en pause" : fini ? "Réécouter" : "Reprendre l’écoute");
-      titre.textContent = son.getAttribute("data-titre-lu");
-      var d = son.duration, ok = isFinite(d) && d > 0;
-      duree.textContent = fini ? "Extrait terminé" : temps(son.currentTime) + (ok ? " / " + temps(d) : "");
-      avance.style.setProperty("--avance", (ok ? Math.min(100, son.currentTime / d * 100) : 0).toFixed(1) + "%");
-      suivant.hidden = !fini || !apres();
+      boite.hidden = !morceau;
+      if (morceau) {
+        var m = marche();
+        jouer.replaceChildren(icone(m ? "pause" : "lecture"));
+        jouer.setAttribute("aria-label", m ? "Mettre en pause" : fini ? "Réécouter" : "Écouter");
+        detail.textContent = erreur ? "Enregistrement indisponible pour le moment" : [morceau.detail, morceau.precision].filter(Boolean).join(" · ");
+        majTemps();
+      }
+      var e = etat(), cle = e.id + " " + e.marche;
+      if (cle !== dernierEtat) { dernierEtat = cle; propager(); }
     }
-    // La page ouverte dans le cadre laisse la place du petit lecteur, posé par-dessus
-    function occupe() { return !boite.hidden || !!(parent_ && parent_.occupe()); }
+    // Les boutons d'écoute de la page ([data-ecoute]) disent ce qui joue, et le bas de page laisse la place du lecteur
+    function marquer(b) {
+      var e = etat(), ici = !!e.id && b.getAttribute("data-ecoute") === e.id;
+      b.classList.toggle("choisi", ici);
+      b.classList.toggle("en-lecture", ici && e.marche);
+      if (ici) b.setAttribute("aria-current", "true"); else b.removeAttribute("aria-current");
+      b.setAttribute("aria-label", (ici && e.marche ? "Mettre en pause : " : "Écouter : ") + b.getAttribute("data-nom"));
+    }
     function propager() {
-      document.body.classList.toggle("avec-ecoute", occupe());
+      document.body.classList.toggle("avec-ecoute", actif());
+      Array.prototype.forEach.call(document.querySelectorAll("[data-ecoute]"), marquer);
       try { if (cadre && cadre.contentWindow.SITE && cadre.contentWindow.SITE.ecoute) cadre.contentWindow.SITE.ecoute.propager(); } catch (e) { /* page en chargement */ }
     }
-    var vue = "IntersectionObserver" in window ? new IntersectionObserver(function (l) {
-      l.forEach(function (x) { if (son && x.target === son.nextElementSibling) visibleDansPage = x.isIntersecting; });
-      maj();
-    }) : null;
 
-    function suivre(a) {
-      if (son !== a) {
-        if (vue) vue.disconnect();
-        son = a;
-        visibleDansPage = !!(vue && a.isConnected);
-        a.setAttribute("data-titre-lu", titreDe(a).trim());
-        if (vue && a.nextElementSibling) vue.observe(a.nextElementSibling);
-        if (!a._ecoute) {
-          a._ecoute = true;
-          ["timeupdate", "pause", "durationchange"].forEach(function (t) { a.addEventListener(t, function () { if (a === son) maj(); }); });
-          a.addEventListener("ended", function () { if (a === son) { fini = true; maj(); } });
-        }
-        if (navigator.mediaSession && window.MediaMetadata) try {   // titre sur l'écran verrouillé
-          navigator.mediaSession.metadata = new window.MediaMetadata({ title: a.getAttribute("data-titre-lu"), artist: "La voix de Mamili", album: "Mémoires familiales" });
-        } catch (e) { /* facultatif */ }
-      }
+    function lire() {
+      erreur = false;
+      var p = son.play();
+      if (p && p.catch) p.catch(maj);   // lecture refusée : le bouton reste sur « Écouter »
+    }
+    function charger(r, depuis) {
+      var j = ++jeton;
+      rang = r; morceau = liste[r]; fini = erreur = complet = relance = false; cible = null;
+      if (copie) { URL.revokeObjectURL(copie); copie = ""; }
+      if (!suivi) { suivi = {}; reprise.suivre(son, "voix", suivi); }   // retenu sur cet appareil (« Reprendre » de l'accueil)
+      suivi.id = morceau.id; suivi.titre = morceau.precision || morceau.titre;
+      titre.textContent = morceau.titre;
+      pochette(image, morceau.image);
+      son.src = morceau.son;
+      if (depuis) son.addEventListener("loadedmetadata", function () { if (j === jeton) sauter(depuis); }, { once: true });
+      if (navigator.mediaSession && window.MediaMetadata) try {   // écran verrouillé
+        navigator.mediaSession.metadata = new window.MediaMetadata({ title: morceau.titre, artist: [morceau.detail, morceau.precision].filter(Boolean).join(" · "),
+          album: "La voix de Mamili", artwork: morceau.image ? [{ src: morceau.image }] : [] });
+      } catch (e) { /* facultatif */ }
+      lire();
+      maj();
+    }
+    // Écouter un enregistrement (id) de cette liste ; les suivants s'enchaînent. Celui qui est déjà là : pause ou suite.
+    function lancer(l, id) {
+      l = l.map(function (m) {   // adresses complètes, et copie : la page qui demande peut disparaître
+        return Object.assign({}, m, { son: new URL(m.son, location.href).href, image: m.image ? new URL(m.image, location.href).href : "" });
+      });
+      if (parent_) return parent_.lancer(l, id);
+      if (morceau && morceau.id === id) return basculer();
+      var r = l.map(function (m) { return m.id; }).indexOf(id);
+      if (r < 0) return;
+      liste = l;
+      taireDessus();
+      charger(r, reprise.position("voix", id));
+    }
+    function basculer() {
+      if (!morceau) return;
+      if (marche()) { relance = false; son.pause(); maj(); return; }
+      if (erreur) return charger(rang);
       fini = false;
+      taireDessus();
+      lire();
+    }
+    function fermerLecteur() {
+      relance = false; jeton++;
+      son.pause();
+      morceau = null; cible = null; liste = []; rang = -1;
+      if (navigator.mediaSession) try { navigator.mediaSession.metadata = null; } catch (e) { /* facultatif */ }
       maj();
     }
-    function arreter() {
-      if (son) son.pause();
-      son = null; fini = false;
-      if (vue) vue.disconnect();
-      maj();
+
+    // Se déplacer dans l'enregistrement. Le serveur de l'espace famille ne sert pas les fichiers par morceaux : un MP3
+    // n'y est donc pas « sautable ». Au premier déplacement, le fichier entier est chargé (un ou deux Mo) et lu depuis
+    // la mémoire, où l'on peut aller partout.
+    function sautable(t) {
+      for (var i = 0; i < son.seekable.length; i++) if (t >= son.seekable.start(i) && t <= son.seekable.end(i)) return true;
+      return false;
     }
-    // Un film, ou un autre extrait, démarre dans la page posée par-dessus : cette écoute s'interrompt
-    function ceder(remplacee) {
-      if (remplacee) arreter(); else if (son) son.pause();
-      if (parent_) parent_.ceder(remplacee);
+    function decaler(s) { sauter((cible != null ? cible : son.currentTime) + s); }
+    function sauter(t) {
+      var d = son.duration, j = jeton;
+      if (!morceau || !isFinite(d) || d <= 0) return;
+      t = Math.min(d - 0.05, Math.max(0, t));
+      fini = false;
+      if (complet && cible != null) { cible = t; majTemps(); return; }   // fichier encore en chargement
+      if (complet || sautable(t) || !window.fetch || !window.URL) { son.currentTime = t; majTemps(); return; }
+      cible = t; complet = true;
+      majTemps();
+      window.fetch(morceau.son, { credentials: "same-origin" }).then(function (r) {
+        return r.ok ? r.blob() : Promise.reject(new Error(String(r.status)));
+      }).then(function (fichier) {
+        if (j !== jeton) return;
+        relance = !son.paused;
+        copie = URL.createObjectURL(fichier);
+        son.addEventListener("loadedmetadata", function () {
+          if (j !== jeton) return;
+          son.currentTime = cible;
+          cible = null;
+          if (relance) lire();
+          maj();
+        }, { once: true });
+        son.preload = "auto";
+        son.src = copie;
+        if (!relance) son.load();
+      }).catch(function () { if (j === jeton) { complet = false; son.currentTime = cible; cible = null; maj(); } });
+    }
+    piste.addEventListener("input", function () { sauter(Number(piste.value) / 1000 * son.duration); });
+    ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (t) { son.addEventListener(t, majTemps); });
+    son.addEventListener("play", function () { relance = false; maj(); });
+    son.addEventListener("pause", maj);
+    son.addEventListener("error", function () { if (morceau) { erreur = true; relance = false; cible = null; maj(); } });
+    son.addEventListener("ended", function () {
+      if (!morceau) return;
+      if (rang + 1 < liste.length) charger(rang + 1);
+      else { fini = true; maj(); }
+    });
+    if (navigator.mediaSession && navigator.mediaSession.setActionHandler && !parent_) {   // mêmes commandes sur l'écran verrouillé
+      [["play", function () { if (!marche()) basculer(); }], ["pause", function () { if (marche()) basculer(); }],
+        ["seekbackward", function () { decaler(-PAS); }], ["seekforward", function () { decaler(PAS); }]].forEach(function (a) {
+        try { navigator.mediaSession.setActionHandler(a[0], a[1]); } catch (e) { /* commande inconnue de ce navigateur */ }
+      });
+    }
+
+    // Un film démarre : l'enregistrement se met en pause. Le livre raconté le remplace.
+    function ceder(remplace) {
+      if (parent_) return parent_.ceder(remplace);
+      if (remplace) fermerLecteur(); else if (marche()) { relance = false; son.pause(); maj(); }
     }
     function taireDessus() {
       try {
-        var w = cadre && cadre.contentWindow;
-        if (!w) return;
-        Array.prototype.forEach.call(w.document.querySelectorAll("audio, video"), function (m) { m.pause(); });
-        if (w.SITE && w.SITE.ecoute) w.SITE.ecoute.taireDessus();
+        if (cadre) Array.prototype.forEach.call(cadre.contentWindow.document.querySelectorAll("video"), function (m) { m.pause(); });
       } catch (e) { /* page en chargement */ }
     }
-    document.addEventListener("play", function (e) {
-      var m = e.target;
-      if (m.tagName === "AUDIO") { if (parent_) parent_.ceder(true); taireDessus(); suivre(m); }
-      else if (m.tagName === "VIDEO" && parent_) parent_.ceder(false);
-    }, true);
-    jouer.addEventListener("click", function () {
-      if (!son) return;
-      if (!son.paused) return son.pause();
-      var p = son.play();
-      if (p && p.catch) p.catch(function () { maj(); });
-    });
-    suivant.addEventListener("click", function () { var a = apres(); if (a) { var p = a.play(); if (p && p.catch) p.catch(function () { maj(); }); } });
-    fermer.addEventListener("click", arreter);
+    document.addEventListener("play", function (e) { if (e.target.tagName === "VIDEO") ceder(false); }, true);
 
     // ---------- Le cadre
     function inerte(oui) {
@@ -1050,27 +1078,28 @@
       requestAnimationFrame(function () { window.scrollTo(0, hauteur); });
       maj();
     }
-    function profondeur() { return parent_ ? 1 + parent_.profondeur() : 0; }
-    function ecouteAutour() { return !!parent_ && (parent_.actif() || parent_.ecouteAutour()); }
 
-    // Où mène un lien de cette page ? Rend vrai si le changement de page est pris en charge ici.
+    // Où mène un lien de cette page ? Tant que le lecteur n'est pas fermé, même en pause, la page suivante s'ouvre
+    // dans le cadre. Rend vrai si le changement de page est pris en charge ici.
     // « remplacer » : l'étape en cours (panneau « Tout le site ») laisse sa place dans l'historique.
     function aller(adresse, remplacer) {
       var u = new URL(adresse, location.href);
       var page_ = /\.html$|\/$/.test(u.pathname) && u.origin === location.origin && !/\/(administration|cdn-cgi|tele|tv)\//.test(u.pathname);
       if (u.origin === location.origin && u.pathname === location.pathname && u.search === location.search && u.hash) return false;   // ancre de la page
-      if (enCours() && u.origin === location.origin && !u.hash && !u.search && chemin(u.pathname) === chemin(location.pathname)) {   // la rubrique où l'on est : remonter, sans couper le son
+      if (parent_) {   // déjà dans le cadre : il suit le lien ; lecteur fermé, ou page qui prend toute la place, on en sort
+        if (page_ && parent_.actif()) return false;
+        window.top.location.href = u.href;
+        return true;
+      }
+      if (!actif()) return false;
+      if (u.origin === location.origin && !u.hash && !u.search && chemin(u.pathname) === chemin(location.pathname)) {   // la rubrique où l'on est : remonter, sans couper le son
         if (remplacer) history.back(); else window.scrollTo(0, 0);
         return true;
       }
-      if (enCours() && page_ && profondeur() < 4 && !document.querySelector("dialog[open]")) {
+      if (page_ && !document.querySelector("dialog[open]")) {
         if (remplacer) noterEtape({ fenetres: [], ecoute: u.href });
         else if (!avancer(null, { ecoute: u.href })) return false;
         poser(u.href);
-        return true;
-      }
-      if (parent_ && (!page_ || !(ecouteAutour() || actif()))) {   // plus rien à écouter : retour à une page ordinaire
-        window.top.location.href = u.href;
         return true;
       }
       return false;
@@ -1095,8 +1124,7 @@
       } else if (e.key === "memoires-theme" && window.THEME && window.THEME.actuel() !== e.newValue && e.newValue) window.THEME.changer(e.newValue);
     });
     propager();
-    return { enCours: function () { return enCours() || !!(parent_ && parent_.enCours()); }, actif: actif, occupe: occupe, propager: propager, ceder: ceder,
-      taireDessus: taireDessus, profondeur: profondeur, ecouteAutour: ecouteAutour, aller: aller };
+    return { lancer: lancer, enCours: enCours, actif: actif, etat: etat, propager: propager, marquer: marquer, ceder: ceder, aller: aller };
   })();
 
   // Filtres repliés sur tablette et téléphone (refonte, lot 4). Dans un bloc [data-filtres-repliables],
@@ -1350,6 +1378,7 @@
   window.SITE = {
     entendu: entendu,
     ecoute: ecoute,
+    pochette: pochette,
     // Un nom relié sans doute possible à l'arbre ouvre la fiche de la personne. Sinon, le lien vers ses photos
     // s'il est demandé, ou le nom seul : jamais de fausse fiche.
     personne: function (nom, versPhotos, classe) {

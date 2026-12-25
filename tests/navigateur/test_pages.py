@@ -38,7 +38,7 @@ PAGES = [
 ]
 SEULEMENT_PUBLIC = {"tv/index.html"}   # pages absentes de l'espace famille (EXCLUS_SITE)
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
-ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "Ferrer",
+ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "L'enfance à Oran",
            "archives/index.html": "Ferrer", "films/index.html": "Vacances à la plage", "livre/lire.html": "Ferrer"}
 ECRANS = {"ordinateur": {"width": 1280, "height": 800}, "telephone": {"width": 390, "height": 844}}
 # iPad 10,2 pouces (celui de Mamie Jo) : barre du bas, grands boutons
@@ -507,7 +507,7 @@ def controler_mise_en_page_lecture(navigateur, base):
     mesures = page.evaluate("""() => ({
       texte: parseFloat(getComputedStyle(document.querySelector('.lecture__texte')).fontSize),
       voixApresTitre: document.querySelector('.lecture__tete').nextElementSibling === document.querySelector('.lecture__voix'),
-      bouton: (document.querySelector('.lecture__voix .lecteur-audio__jouer') || {getBoundingClientRect: () => ({height: 99})}).getBoundingClientRect().height,
+      bouton: (document.querySelector('.lecture__voix .ecouter') || {getBoundingClientRect: () => ({height: 99})}).getBoundingClientRect().height,
       suite: Math.min(...[...document.querySelectorAll('.lecture-suite a')].map(a => a.getBoundingClientRect().height)),
       choix: document.querySelector('.lecture-outils select').getBoundingClientRect().height,
       haut: document.querySelector('.lecture-outils').getBoundingClientRect().top })""")
@@ -532,13 +532,13 @@ def controler_filtres_boutons(navigateur, base):
         nom = f"[filtres, {ecran}]"
         verifier(page.locator("main select").count() == 0, f"{nom} plus de liste déroulante")
         verifier(page.locator(".champ-recherche input").first.is_visible(), f"{nom} la recherche doit rester visible")
-        total = page.locator(".extrait:visible").count()
+        total = page.locator(".tuile:visible").count()
         boutons = page.locator("#choix-type button")
         verifier(boutons.count() >= 2 and boutons.first.get_attribute("aria-pressed") == "true", f"{nom} boutons de tri absents")
         verifier(min(b.bounding_box()["height"] for b in boutons.all()) >= (44 if ecran == "tablette" else 32), f"{nom} boutons trop petits")
         boutons.nth(1).click()
         page.wait_for_timeout(200)
-        verifier(0 < page.locator(".extrait:visible").count() < total, f"{nom} un bouton doit filtrer les extraits")
+        verifier(0 < page.locator(".tuile:visible").count() < total, f"{nom} un bouton doit filtrer les extraits")
         verifier(debordement(page) <= 0, f"{nom} la page déborde")
         verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
         contexte.close()
@@ -726,21 +726,42 @@ def controler_accueil(navigateur, base, mode):
     contexte.close()
 
 
+DONNER_DU_SON = """Object.defineProperty(window, "VOIX", { configurable: true, get() { return undefined; },
+  set(v) { (v.extraits || []).forEach(x => { x.audio = "prive/audio/" + x.id + ".mp3"; });
+           Object.defineProperty(window, "VOIX", { value: v, writable: true, configurable: true }); } });"""
+
+
 def controler_lecteur_audio(navigateur, base):
-    """Les enregistrements, même ajoutés après coup, reçoivent le lecteur fait pour le doigt."""
-    contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
-    page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
-    page.evaluate("""() => { const a = document.createElement('audio'); a.controls = true; a.preload = 'none';
-      a.src = 'absent.mp3'; a.setAttribute('data-duree', '1:05'); document.querySelector('main').appendChild(a); }""")
-    page.wait_for_timeout(200)
-    verifier(page.locator("audio[controls]").count() == 0, "[lecteur audio] des commandes du navigateur restent affichées")
-    verifier(page.locator(".lecteur-audio").count() >= 1 and page.inner_text(".lecteur-audio__temps >> nth=-1") == "0:00 / 1:05",
-             "[lecteur audio] le lecteur doit remplacer les commandes et afficher la durée")
-    taille = page.evaluate("document.querySelector('.lecteur-audio__jouer').getBoundingClientRect().height")
-    verifier(taille >= 48, f"[lecteur audio] bouton de lecture trop petit ({taille} px)")
-    verifier(not erreurs, f"[lecteur audio] erreurs JavaScript {erreurs}")
-    page.close()
-    contexte.close()
+    """La voix en tuiles (titre du chapitre, année, parties entre les tuiles) ; un seul lecteur, en bas."""
+    for ecran, taille in (("telephone", ECRANS["telephone"]), ("tablette", TABLETTE), ("ordinateur", ECRANS["ordinateur"])):
+        nom = f"[lecteur audio, {ecran}]"
+        contexte = navigateur.new_context(viewport=taille, has_touch=ecran != "ordinateur")
+        contexte.add_init_script(DONNER_DU_SON)
+        page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
+        lecteur = page.locator(".mini-lecteur")
+        verifier(not lecteur.is_visible() and page.locator("audio").count() == 1, f"{nom} un seul <audio>, lecteur absent avant la première écoute")
+        ecarts = page.evaluate("""() => { const chapitres = {}; LIVRE.parties.forEach(p => p.chapitres.forEach(c => chapitres[c.numero] = [c, p]));
+          return VOIX.extraits.filter(v => v.chapitre && chapitres[v.chapitre.numero]).filter(v => {
+            const [c, p] = chapitres[v.chapitre.numero], t = document.getElementById(v.id);
+            return t.querySelector('.tuile__titre').textContent !== c.titre || !t.querySelector('.tuile__detail').textContent.startsWith(c.annees || 'Chapitre')
+              || !t.closest('.partie-voix').querySelector('h2').textContent.includes(p.titre); }).map(v => v.id); }""")
+        verifier(ecarts == [], f"{nom} titre du chapitre, année et partie : {ecarts}")
+        verifier(page.locator(".partie-voix h2").count() >= 2, f"{nom} titres des parties entre les tuiles")
+        tuile = page.locator(".tuile__ecouter").first
+        attendu = tuile.locator(".tuile__titre").inner_text().strip()
+        tuile.click()
+        page.wait_for_timeout(200)
+        verifier(lecteur.is_visible() and page.inner_text(".mini-lecteur__titre").strip() == attendu, f"{nom} le lecteur du bas porte le titre de la tuile")
+        verifier(page.locator(".choisi").count() == 1 and tuile.get_attribute("aria-current") == "true", f"{nom} la tuile choisie est signalée")
+        for zoom in ("", "160%"):
+            page.evaluate("z => { document.documentElement.style.fontSize = z; }", zoom)
+            mesures = page.evaluate("""() => { const r = n => n.getBoundingClientRect(), b = r(document.querySelector('.mini-lecteur'));
+              const boutons = [...document.querySelectorAll('.mini-lecteur button')].map(r);
+              return { petit: Math.min(...boutons.map(x => Math.min(x.width, x.height))), dehors: boutons.some(x => x.left < b.left || x.right > b.right || x.bottom > b.bottom), n: boutons.length }; }""")
+            verifier(mesures["n"] == 4 and mesures["petit"] >= 44 and not mesures["dehors"], f"{nom} boutons du lecteur, texte {zoom or 'normal'} : {mesures}")
+            verifier(debordement(page) <= 0, f"{nom} la page déborde, texte {zoom or 'normal'}")
+        verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+        contexte.close()
 
 
 def controler_livre_raconte(navigateur, base, dossier):
@@ -793,14 +814,15 @@ def controler_liens_voix_livre(navigateur, base):
     contexte = navigateur.new_context(viewport=TABLETTE, has_touch=True)
     page, erreurs, _ = ouvrir(contexte, base + "voix/index.html", attente=500)
     nom = "[voix, lien vers le livre]"
-    liens = page.locator(".groupe-chapitre .liens-croises a")
+    page.evaluate("document.querySelectorAll('.tuile__plus').forEach(b => b.click())")   # les trois points ouvrent les détails
+    liens = page.locator(".tuile .liens-croises a")
     textes, cibles = liens.all_inner_texts(), [liens.nth(i).get_attribute("href") for i in range(liens.count())]
     verifier(liens.count() >= 1 and set(textes) == {"Voir dans le livre"}, f"{nom} libellé « Voir dans le livre » : {set(textes)}")
     verifier(all(re.search(r"livre/lire\.html#chapitre-\d+$", c or "") for c in cibles), f"{nom} les liens doivent ouvrir le chapitre : {cibles[:3]}")
     verifier("sommaire du livre" not in page.inner_text("main"), f"{nom} plus de « Voir dans le sommaire du livre »")
-    section = page.locator(".groupe-chapitre").first
-    numero = section.get_attribute("id").split("-")[-1]
-    section.locator(".liens-croises a").click()
+    numero = cibles[0].split("-")[-1]
+    verifier(page.locator(f"#chapitre-{numero}").count() == 1, f"{nom} ancre du chapitre {numero}, suivie depuis le livre")
+    liens.first.click()
     page.wait_for_timeout(800)
     verifier(page.url.split("/")[-1] == "lire.html#chapitre-" + numero and page.locator(".lecture__numero, h1").count() >= 1,
              f"{nom} le clic ouvre le chapitre {numero} : {page.url.split('/')[-1]}")
@@ -1254,10 +1276,11 @@ def controler_v2(navigateur, base):
     # Voix : jamais de transcription pour un membre, mais la recherche en tient compte
     page.goto(base + "voix/index.html")
     page.wait_for_timeout(500)
+    page.evaluate("document.querySelectorAll('.tuile__plus').forEach(b => b.click())")
     verifier("transcription" not in page.inner_text("main").lower(), f"{nom} un membre ne doit voir aucune transcription")
     page.locator(".champ-recherche input").first.fill("motjamaisecrit")
     page.wait_for_timeout(900)
-    verifier(page.locator(".extrait:visible").count() == 1, f"{nom} la recherche doit garder l'extrait trouvé par le serveur")
+    verifier(page.locator(".tuile:visible").count() == 1, f"{nom} la recherche doit garder l'extrait trouvé par le serveur")
 
     # Liseuse : fond indépendant du thème du site, marque-page
     page.goto(base + "livre/lire.html#chapitre-3")
@@ -1552,6 +1575,7 @@ def controler_personnes(navigateur, base):
         page.wait_for_timeout(500)
         verifier(debordement(page) <= 1, f"{nom} {chemin} déborde")
         if chemin.startswith("voix"):
+            page.evaluate("document.querySelectorAll('.tuile__plus').forEach(b => b.click())")
             verifier(page.locator(".noms-cliquables a[href*='arbre/index.html#']").count() >= 1, f"{nom} noms reliés dans la voix")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     contexte.close()
@@ -1613,19 +1637,16 @@ def controler_annee(navigateur, base):
 
 
 def controler_ecoute(navigateur, base, dossier):
-    """La voix continue d'une page à l'autre, Retour la garde, et tout redevient ordinaire quand l'écoute est finie."""
+    """Le lecteur du bas reste d'une page à l'autre, même en pause, jusqu'à « Fermer » ; −10 s, +10 s ; enchaînement."""
     nom = "[écoute]"
-    for fichier, secondes in (("long.wav", 60), ("court.wav", 4)):
+    for fichier, secondes in (("long.wav", 60), ("court.wav", 3)):
         with wave.open(str(dossier / fichier), "wb") as f:
             f.setnchannels(1), f.setsampwidth(2), f.setframerate(8000), f.writeframes(b"\0\0" * 8000 * secondes)
     duree = {"son": "long.wav"}
     contexte = navigateur.new_context(viewport=ECRANS["telephone"], has_touch=True)
     simuler_api(contexte, [])
     contexte.route("**/*.mp3", lambda r: r.fulfill(path=str(dossier / duree["son"]), content_type="audio/wav"))
-    # Les extraits fictifs n'ont pas de fichier : on leur en donne un
-    contexte.add_init_script("""Object.defineProperty(window, "VOIX", { configurable: true, get() { return undefined; },
-      set(v) { (v.extraits || []).forEach(x => { x.audio = "prive/audio/" + x.id + ".mp3"; });
-               Object.defineProperty(window, "VOIX", { value: v, writable: true, configurable: true }); } });""")
+    contexte.add_init_script(DONNER_DU_SON)   # les extraits fictifs n'ont pas de fichier
     page, erreurs, _ = ouvrir(contexte, base + "voix/index.html")
 
     def cadre():
@@ -1634,28 +1655,42 @@ def controler_ecoute(navigateur, base, dossier):
     def joue():
         return page.evaluate("[...document.querySelectorAll('audio')].some(a => !a.paused)")
 
-    page.evaluate("document.querySelectorAll('.lecteur-audio__jouer')[1].scrollIntoView({ block: 'center' })")
-    page.locator(".lecteur-audio__jouer").nth(1).click()
+    def position():
+        return page.evaluate("document.querySelector('.mini-lecteur audio').currentTime")
+
+    def lecteur():
+        return page.locator(".mini-lecteur").is_visible()
+
+    def retour(attente=700):
+        page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
+        page.wait_for_timeout(attente)
+
+    page.evaluate("document.querySelectorAll('.tuile__ecouter')[1].scrollIntoView({ block: 'center' })")
+    page.locator(".tuile__ecouter").nth(1).click()
     page.wait_for_timeout(500)
-    verifier(joue() and not page.locator(".mini-lecteur").is_visible(), f"{nom} le petit lecteur ne double pas celui qu'on voit")
+    verifier(joue() and lecteur(), f"{nom} toucher une tuile lance le lecteur du bas")
+    for _ in range(3):
+        page.click(".mini-lecteur__avance")
+    page.wait_for_timeout(500)
+    verifier(joue() and 30 <= position() < 34, f"{nom} trois fois +10 s : {position()}")
+    page.click(".mini-lecteur__recule")
+    page.wait_for_timeout(300)
+    verifier(joue() and 20 <= position() < 25, f"{nom} −10 s : {position()}")
     haut = page.evaluate("Math.round(scrollY)")
     page.locator('.barre-onglets a[data-rubrique="phototheque"]').click()
     page.wait_for_timeout(1200)
     verifier(joue() and cadre() and "phototheque" in cadre().url and cadre().locator(".vignette").count() > 3, f"{nom} les photos s'ouvrent, la voix continue")
-    verifier(page.locator(".mini-lecteur").is_visible() and page.inner_text(".mini-lecteur strong") != "", f"{nom} petit lecteur avec le titre")
+    verifier(lecteur() and page.inner_text(".mini-lecteur__titre") != "", f"{nom} le lecteur reste, avec le titre")
     cadre().locator(".vignette").first.click()
     page.wait_for_timeout(300)
-    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
-    page.wait_for_timeout(500)
+    retour(500)
     verifier(joue() and cadre() and not cadre().evaluate("document.getElementById('fiche').open"), f"{nom} Retour referme la photo, la voix continue")
     cadre().locator('.barre-onglets a[data-rubrique="films"]').click()
     page.wait_for_timeout(1000)
     verifier(joue() and "films" in cadre().url, f"{nom} deuxième page, la voix continue")
-    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
-    page.wait_for_timeout(900)
+    retour(900)
     verifier(joue() and "phototheque" in cadre().url, f"{nom} Retour aux photos, la voix continue")
-    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
-    page.wait_for_timeout(600)
+    retour()
     verifier(joue() and cadre() is None and "voix" in page.url and abs(page.evaluate("Math.round(scrollY)") - haut) < 5, f"{nom} Retour à la voix, à la même place, sans coupure")
     page.locator('.barre-onglets button').click()
     page.locator('#tout-le-site a[data-rubrique="voix"]').first.click()
@@ -1666,56 +1701,58 @@ def controler_ecoute(navigateur, base, dossier):
     page.wait_for_timeout(900)
     verifier(joue() and cadre() and "arbre" in cadre().url and not page.locator("#tout-le-site").is_visible(), f"{nom} par « Tout le site », la voix continue")
     cadre().evaluate("(() => { const v = document.createElement('video'); document.body.append(v); v.dispatchEvent(new Event('play')); v.remove(); })()")
-    verifier(not joue(), f"{nom} un film lancé dans l'autre page met la voix en pause")
+    verifier(not joue() and lecteur(), f"{nom} un film lancé dans l'autre page met la voix en pause, le lecteur reste")
     page.click(".mini-lecteur__jouer")
     page.wait_for_timeout(200)
-    page.evaluate("history.back()")
-    page.wait_for_timeout(600)
+    retour()
     verifier(joue() and cadre() is None and not page.locator("#tout-le-site").is_visible(), f"{nom} Retour après « Tout le site »")
-    # Pause et arrêt depuis le petit lecteur ; ensuite, un lien ouvre une page ordinaire
+    # En pause, le lecteur reste aussi quand on change de page, au même endroit de l'enregistrement
+    page.click(".mini-lecteur__jouer")
+    avant = position()
     page.locator('.barre-onglets a[data-rubrique="films"]').click()
     page.wait_for_timeout(1000)
-    page.click(".mini-lecteur__jouer")
-    verifier(not joue(), f"{nom} pause")
+    verifier(not joue() and lecteur() and "films" in cadre().url and abs(position() - avant) < 0.5, f"{nom} en pause, le lecteur reste sur la page suivante")
+    cadre().locator('.barre-onglets a[data-rubrique="phototheque"]').click()
+    page.wait_for_timeout(1000)
+    verifier(lecteur() and cadre() and "phototheque" in cadre().url, f"{nom} en pause, il reste encore une page plus loin")
     page.click(".mini-lecteur__jouer")
     page.wait_for_timeout(200)
     verifier(joue(), f"{nom} reprise")
+    # Un enregistrement lancé depuis la page du cadre passe par le même lecteur, et reste signalé dans sa liste
+    cadre().goto(base + "voix/index.html")
+    page.wait_for_timeout(600)
+    verifier(cadre().locator(".choisi.en-lecture").count() == 1, f"{nom} la liste rouverte signale ce qui joue")
+    cadre().locator(".tuile__ecouter").nth(2).click()
+    page.wait_for_timeout(400)
+    verifier(joue() and cadre().evaluate("SITE.ecoute.enCours() && document.querySelector('.mini-lecteur').hidden")
+             and page.evaluate("SITE.ecoute.etat().id") == cadre().locator(".tuile").nth(2).get_attribute("id"), f"{nom} un seul lecteur, même depuis le cadre")
+    # « Fermer » : le lecteur disparaît, la page consultée reste, le lien suivant ouvre une page ordinaire
     page.click(".mini-lecteur__fermer")
-    verifier(not joue() and not page.locator(".mini-lecteur").is_visible() and cadre() is not None, f"{nom} arrêt : la page consultée reste")
+    verifier(not joue() and not lecteur() and cadre() is not None and cadre().locator(".choisi").count() == 0, f"{nom} fermer : la page consultée reste")
     cadre().locator('.barre-onglets a[data-rubrique="phototheque"]').click()
     page.wait_for_load_state("load")
     page.wait_for_timeout(700)
-    verifier("phototheque" in page.url and cadre() is None, f"{nom} écoute finie : page ordinaire")
-    page.evaluate("history.back()")   # go_back() attend la page du dessus, or c'est parfois le cadre qui recule
-    page.wait_for_timeout(900)
-    visible = cadre().url if cadre() else page.url
-    verifier("films" in visible, f"{nom} Retour ramène à la page d'avant : {visible}")
-    # Fin d'un extrait : « Extrait suivant », sans enchaînement forcé
+    verifier("phototheque" in page.url and cadre() is None and not lecteur(), f"{nom} lecteur fermé : page ordinaire")
+    # Enchaînement, dans l'ordre de la liste, même depuis une autre page ; le dernier s'arrête, le lecteur reste
     duree["son"] = "court.wav"
     page.goto(base + "voix/index.html")
     page.wait_for_timeout(400)
-    page.locator(".lecteur-audio__jouer").first.click()
-    page.wait_for_timeout(300)
-    page.locator('.barre-onglets a[data-rubrique="au-fil"]').click()
-    page.wait_for_timeout(1000)
-    premier = page.inner_text(".mini-lecteur strong")
-    page.wait_for_function("SITE.ecoute.enCours() === false", timeout=15000)
+    ids = page.evaluate("[...document.querySelectorAll('.tuile')].map(t => t.id)")
+    page.locator(".tuile__ecouter").nth(len(ids) - 2).click()
     page.wait_for_timeout(200)
+    page.locator('.barre-onglets a[data-rubrique="phototheque"]').click()
+    page.wait_for_function("id => SITE.ecoute.etat().id === id && SITE.ecoute.enCours()", arg=ids[-1], timeout=15000)
+    verifier(joue() and lecteur(), f"{nom} l'enregistrement suivant s'enchaîne tout seul")
+    page.wait_for_function("!SITE.ecoute.enCours()", timeout=15000)
+    verifier(lecteur() and page.get_attribute(".mini-lecteur__jouer", "aria-label") == "Réécouter", f"{nom} fin de la liste : le lecteur reste")
+    # Le fil et le livre passent par le même lecteur
     duree["son"] = "long.wav"
-    verifier(not joue() and page.locator(".mini-lecteur__suivant").is_visible(), f"{nom} fin : « Extrait suivant » proposé, rien ne s'enchaîne seul")
-    page.click(".mini-lecteur__suivant")
-    page.wait_for_timeout(400)
-    verifier(joue() and page.inner_text(".mini-lecteur strong") != premier, f"{nom} l'extrait suivant commence")
-    # Un extrait lancé dans la page posée par-dessus prend la suite, et continue à son tour
-    cadre().goto(base + "voix/index.html")
-    page.wait_for_timeout(500)
-    cadre().locator(".lecteur-audio__jouer").nth(2).click()
-    page.wait_for_timeout(400)
-    verifier(not joue() and cadre().evaluate("SITE.ecoute.enCours()"), f"{nom} une seule voix à la fois")
-    cadre().locator('.barre-onglets a[data-rubrique="films"]').click()
-    page.wait_for_timeout(1000)
-    interieur = next((f for f in page.frames if f.parent_frame == cadre()), None)
-    verifier(interieur and "films" in interieur.url and cadre().evaluate("SITE.ecoute.enCours()"), f"{nom} le nouvel extrait continue aussi")
+    for chemin in ("au-fil/index.html?genre=voix", "livre/lire.html#chapitre-2"):
+        page.goto(base + chemin)
+        page.wait_for_timeout(900)
+        page.locator(".ecouter").first.click()
+        page.wait_for_timeout(400)
+        verifier(joue() and lecteur() and page.locator(".ecouter.en-lecture").count() == 1, f"{nom} {chemin} : bouton « Écouter »")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     contexte.close()
 

@@ -241,48 +241,45 @@
 
 /* ---------- La voix ---------- */
 
-.groupe-chapitre { margin-top: 2.2rem; }
-.groupe-chapitre > h2 { margin: 0 0 0.8rem; font-size: 1.3rem; font-weight: normal; }
-.groupe-chapitre > h2 small { display: block; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
+.partie-voix { max-width: 52rem; margin-top: 2.2rem; }
+.partie-voix > h2 { margin: 0 0 0.5rem; font-size: 1.45rem; font-weight: normal; line-height: 1.25; }
+.partie-voix > h2 small { display: block; font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
 
-.extrait {
-  display: grid;
-  gap: 0.6rem;
-  padding: 1rem 1.1rem;
-  background: var(--carton);
-  border: 1px solid var(--filet);
-  border-radius: 0.8rem;
-  align-content: start;
-}
-.grille-extraits { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); gap: 1rem; margin-top: 0.8rem; }
+/* Une tuile : pochette, titre du chapitre, année ; les trois points ouvrent le reste */
+.tuiles { margin: 0; padding: 0; list-style: none; }
+.tuile { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-radius: 0.6rem; }
+.tuile:target { background: var(--creux); }
+.tuile__ancre { position: absolute; top: 0; }
+.tuile__ecouter { display: flex; align-items: center; min-width: 0; min-height: 4.5rem; padding: 0.4rem 0; border: 0; border-radius: 0.6rem; background: none; color: var(--encre); font-family: var(--sans); text-align: left; cursor: pointer; }
+.tuile__ecouter:disabled { cursor: default; opacity: 0.65; }
+.tuile__textes { flex: 1; min-width: 0; display: grid; gap: 0.15rem; margin: 0 0.9rem; }
+.tuile__titre { font-size: 1.125rem; font-weight: 600; line-height: 1.3; overflow-wrap: break-word; }
+.tuile__detail { color: var(--encre-douce); font-size: 1rem; line-height: 1.35; overflow-wrap: break-word; }
+.tuile__detail b { font-weight: inherit; white-space: nowrap; }
+.tuile__duree { flex: none; color: var(--encre-douce); font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.tuile__plus { display: grid; place-items: center; width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--encre-douce); cursor: pointer; }
+.tuile__plus .icone { width: 1.6rem; height: 1.6rem; }
+.tuile__plus[aria-expanded="true"] { background: var(--selection); color: var(--encre); }
+.tuile__ecouter.choisi .tuile__titre { color: var(--cafe-fonce); }
+@media (hover: hover) { .tuile__ecouter:not(:disabled):hover, .tuile__plus:hover { background: var(--creux); } }
+@media (max-width: 40rem) { .tuile__duree { display: none; } .tuile__textes { margin-right: 0.3rem; } }
 
-.extrait h3 { margin: 0; font: 600 1.2rem/1.3 var(--sans); }
-.extrait .meta { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
-.extrait p { margin: 0; line-height: 1.6; }
-.extrait audio { width: 100%; }
+/* Trois barres devant le titre de ce qui joue ; immobiles en pause */
+.tuile__onde { display: none; height: 0.8em; margin-right: 0.45em; }
+.choisi .tuile__onde { display: inline-block; }
+.tuile__onde i { display: inline-block; width: 0.2em; height: 100%; margin-right: 0.12em; background: currentColor; transform: scaleY(0.25); transform-origin: bottom; }
+.en-lecture .tuile__onde i { animation: onde 0.9s ease-in-out infinite alternate; }
+.en-lecture .tuile__onde i:nth-child(2) { animation-delay: -0.5s; }
+.en-lecture .tuile__onde i:nth-child(3) { animation-delay: -0.25s; }
+@keyframes onde { from { transform: scaleY(0.25); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .en-lecture .tuile__onde i { animation: none; transform: scaleY(0.7); } }
 
-.audio-absent {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px dashed var(--cafe);
-  border-radius: 999px;
-  font-family: var(--sans);
-  font-size: 0.9375rem;
-  color: var(--encre-douce);
-}
-
-.audio-absent::before {
-  content: "";
-  width: 0;
-  height: 0;
-  border-left: 0.6rem solid var(--cafe);
-  border-top: 0.38rem solid transparent;
-  border-bottom: 0.38rem solid transparent;
-}
-
-.extrait details summary { cursor: pointer; font-family: var(--sans); font-size: 0.9375rem; color: var(--cafe-fonce); }
+.tuile__plus-zone { grid-column: 1 / -1; display: grid; gap: 0.6rem; margin: 0.2rem 0 0.9rem; padding: 1rem 1.1rem; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); }
+.tuile__plus-zone[hidden] { display: none; }
+.tuile h3 { margin: 0; font: 600 1.2rem/1.3 var(--sans); }
+.tuile .meta { font-family: var(--sans); font-size: 0.9375rem; color: var(--encre-douce); }
+.tuile p { margin: 0; line-height: 1.6; }
+.tuile details summary { cursor: pointer; font-family: var(--sans); font-size: 0.9375rem; color: var(--cafe-fonce); }
 .transcription {
   margin: 0.7rem 0 0;
   padding-left: 1rem;
@@ -291,11 +288,11 @@
   line-height: 1.75;
   white-space: pre-line;
 }
-.extrait .note-transcription { margin-top: 0.6rem; }
+.tuile .note-transcription { margin-top: 0.6rem; }
 
 /* Fiche d'un extrait */
-.extrait .etiquette { margin-right: 0.6rem; }
-.extrait .meta strong { font-weight: 600; color: var(--encre); }
+.tuile .etiquette { margin-right: 0.6rem; }
+.tuile .meta strong { font-weight: 600; color: var(--encre); }
 .etiquette--complement { border-color: var(--cafe); color: var(--cafe-fonce); }
 .etiquette--version-a-verifier { border-color: var(--stylo); color: var(--stylo); }
 .etiquette--hors-livre { border-style: dashed; border-color: var(--cafe); color: var(--cafe-fonce); }
@@ -308,12 +305,11 @@
 }
 .divergence strong { font-family: var(--sans); font-size: 0.9375rem; font-weight: 600; color: var(--stylo); }
 .divergence p { font-size: 0.95rem; }
-.extrait .note-extrait { font-style: italic; }
+.tuile .note-extrait { font-style: italic; }
 .details-origine dl.origine { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0.25rem 0.9rem; margin: 0.6rem 0 0.4rem; font-family: var(--sans); font-size: 0.9375rem; }
 .details-origine dt { color: var(--encre-douce); }
 .details-origine dd { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 34rem) { .details-origine dl.origine { grid-template-columns: 1fr; } .details-origine dd { margin-bottom: 0.4rem; } }
-.groupe-hors-livre { margin-top: 3rem; padding-top: 1.4rem; border-top: 1px solid var(--cafe); }
 
 /* ---------- Les archives ---------- */
 
@@ -735,7 +731,6 @@
 .lecture__voix li + li { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--filet); }
 .lecture__voix li > a { color: var(--encre); }
 .lecture__voix .discret { color: var(--encre-douce); }
-.lecture__voix .lecteur-audio { max-width: none; margin-top: 0.5rem; background: var(--papier); }
 
 .lecture__texte {
   font-family: var(--serif);
@@ -845,9 +840,6 @@
   .lecture__voix-titre { font-size: 1.45rem; }
   .lecture__voix li > a { display: inline-block; padding: 0.55rem 0; }
   .lecture__voix .discret { font-size: 1.0625rem; }
-  .lecture__voix .lecteur-audio__jouer { width: 4rem; height: 4rem; }
-  .lecture__voix .lecteur-audio__jouer .icone { width: 1.9rem; height: 1.9rem; }
-  .lecture__voix .lecteur-audio__temps { font-size: 1.1rem; }
   .lecture__texte { font-size: calc(1.3125rem * var(--lecture-taille, 1)); line-height: var(--lecture-interligne, 1.65); }
   .lecture__folio { font-size: 1.0625rem; }
   .lecture__photo figcaption { font-size: 1.05rem; }
@@ -860,8 +852,6 @@
   .lecture-suite { grid-template-columns: minmax(0, 1fr); }
   .lecture-suite__suivant, .lecture-suite__fin { grid-column: 1; }
   .lecture__texte { font-size: calc(1.2rem * var(--lecture-taille, 1)); }
-  .lecture__voix .lecteur-audio__jouer { width: 3.25rem; height: 3.25rem; }
-  .lecture__voix .lecteur-audio__temps { font-size: 0.95rem; }
 }
 
 /* Ordinateur : trois colonnes */
@@ -890,11 +880,7 @@
   .lecture-outils__sommaire { display: none; }
   .lecture-annexe .lecture__voix { margin: 0; padding: 0.9rem 1rem; border-width: 1px; border-radius: 0.8rem; font-size: 0.95rem; }
   .lecture-annexe .lecture__voix-titre { font-size: 1.15rem; }
-  .lecture-annexe .lecteur-audio { min-width: 0; gap: 0.5rem; padding: 0.3rem 0.7rem 0.3rem 0.3rem; }
-  .lecture-annexe .lecteur-audio__piste { min-width: 0; }
   .lecture-annexe .lecture__voix li > a { display: inline; padding: 0.55rem 0; line-height: 1.7; }
-  .lecture-annexe .lecteur-audio__jouer { width: 2.75rem; height: 2.75rem; }
-  .lecture-annexe .lecteur-audio__temps { min-width: 0; font-size: 0.95rem; }
   .lecture-annexe__photos { padding: 0.9rem 1rem; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); font-family: var(--sans); }
   .lecture-annexe__photos h2 { margin: 0 0 0.6rem; font: 600 0.95rem/1.3 var(--sans); color: var(--encre-douce); }
   .lecture-annexe__vignettes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.35rem; }
@@ -948,12 +934,11 @@
   .lien-filtre { min-height: 2.75rem; display: inline-flex; align-items: center; font-size: 1.0625rem; }
 
   /* La voix */
-  .groupe-chapitre > h2 small { font-size: 1rem; }
-  .extrait .meta { font-size: 1rem; }
-  .extrait details summary, .document summary { display: flex; align-items: center; min-height: 2.75rem; font-size: 1.0625rem; list-style: none; }
+  .tuile .meta { font-size: 1rem; }
+  .tuile details summary, .document summary { display: flex; align-items: center; min-height: 2.75rem; font-size: 1.0625rem; list-style: none; }
   /* (en flex, le petit triangle du navigateur disparaît : on le redessine) */
-  .extrait details summary::-webkit-details-marker, .document summary::-webkit-details-marker, .index-personnes summary::-webkit-details-marker { display: none; }
-  .extrait details summary::before, .document summary::before, .index-personnes summary::before {
+  .tuile details summary::-webkit-details-marker, .document summary::-webkit-details-marker, .index-personnes summary::-webkit-details-marker { display: none; }
+  .tuile details summary::before, .document summary::before, .index-personnes summary::before {
     content: "";
     flex: none;
     margin-right: 0.6em;
@@ -961,10 +946,9 @@
     border-block: 0.32em solid transparent;
     transition: transform 0.15s;
   }
-  .extrait details[open] > summary::before, .document details[open] > summary::before, .document[open] > summary::before,
+  .tuile details[open] > summary::before, .document details[open] > summary::before, .document[open] > summary::before,
   .index-personnes[open] > summary::before { transform: rotate(90deg); }
   .formulaire { max-width: 46rem; }
-  .extrait .lecteur-audio { max-width: none; }
   .liens-croises { font-size: 1.0625rem; }
 
   /* Archives */

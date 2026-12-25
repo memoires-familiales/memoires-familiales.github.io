@@ -314,12 +314,10 @@
     voix: function (v) {
       var n = numeroChapitre(v.chapitre);
       var c = n != null ? chapitres[n] || (typeof v.chapitre === "object" ? v.chapitre : null) : null;
-      var son = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-titre": v.titre, "data-duree": v.duree || null }) : null;
-      if (son) son.addEventListener("play", function () { S.reprise.suivre(son, "voix", { id: v.id, titre: v.titre }); }, { once: true });
       return carte("voix", {
         suite: v.duree, titre: v.titre, favori: ["voix", v.id, v.titre],
         corps: [
-          son,
+          window.ENREGISTREMENTS.bouton(v),
           infos([c ? nomChapitre(c) : "Témoignage hors livre"]),
           v.resume ? el("p", { classe: "fil-carte__texte", texte: couper(v.resume, 320) }) : null,
           // « Dans le livre » ouvre le chapitre lui-même (livre/lire.html), pas le sommaire (Samuel, 8/12/2026)
@@ -564,9 +562,9 @@
     return { suivre: suivre, boutonSon: boutonSon };
   })();
 
-  // Une seule lecture à la fois (voix et films)
+  // Un seul film à la fois
   zone.addEventListener("play", function (e) {
-    Array.prototype.forEach.call(zone.querySelectorAll("audio, video"), function (m) { if (m !== e.target) m.pause(); });
+    Array.prototype.forEach.call(zone.querySelectorAll("video"), function (m) { if (m !== e.target) m.pause(); });
   }, true);
 
   // Au retour d'une fiche ou par la barre du bas, le même fil et la même position ; sinon un fil nouveau
