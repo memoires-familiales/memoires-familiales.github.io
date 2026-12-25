@@ -1918,6 +1918,121 @@ def controler_anciens(navigateur, base):
     contexte.close()
 
 
+def controler_saisie_directe(navigateur, base):
+    """Date, lieu et personne écrits sous la photo ou le film, dans les albums « à préciser » : un champ, deux choix,
+    « Envoyer », puis une tuile verte. Rien ne s'ouvre."""
+    for ecran, taille in (("téléphone", {"width": 390, "height": 844}), ("tablette", TABLETTE), ("ordinateur", {"width": 1440, "height": 900})):
+        nom, envois = f"[saisie directe, {ecran}]", []
+        contexte = navigateur.new_context(viewport=taille)
+        simuler_api(contexte, envois)
+
+        def dernier():
+            return [e for e in envois if e[0] == "POST"][-1][2]
+
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
+        verifier(page.locator(".rapide").count() == 0, f"{nom} aucune tuile hors des albums à préciser")
+        page.goto(base + "phototheque/index.html?sans-date=1")
+        page.wait_for_timeout(500)
+        cartes, tuiles = page.locator("#grille > li:not(.grille__periode)"), page.locator("#grille .rapide")
+        verifier(cartes.count() > 0 and tuiles.count() == cartes.count(), f"{nom} une tuile sous chaque photo sans date")
+        tuile = tuiles.first
+        verifier(tuile.locator("input[type=radio]").count() == 2, f"{nom} deux choix, pas trois")
+        verifier(debordement(page) <= 1, f"{nom} la page déborde")
+        tuile.get_by_role("button", name="Envoyer").click()
+        verifier("Écrivez une date" in tuile.inner_text() and not [e for e in envois if e[0] == "POST"], f"{nom} rien ne part sans date")
+        tuile.locator("input[type=text]").first.fill("été 1958")
+        tuile.get_by_text("Certain", exact=True).click()
+        tuile.get_by_role("button", name="Envoyer").click()
+        page.wait_for_timeout(300)
+        envoi = dernier()
+        verifier(envoi["propose"]["date"] == "été 1958" and envoi["certitude"] == "J'en suis sûr(e)" and envoi["auteur"]["nom"] == "Alice ESSAI", f"{nom} date envoyée : {envoi}")
+        verifier("rapide--envoye" in tuile.get_attribute("class") and "Envoyé" in tuile.inner_text() and "été 1958" in tuile.inner_text(), f"{nom} la tuile doit devenir verte")
+        verifier(page.locator("dialog[open]").count() == 0, f"{nom} aucune fenêtre ne doit s'ouvrir")
+        # la photo ouverte en grand garde la même tuile, déjà verte ; la suivante reste à remplir
+        page.locator("#grille .vignette").first.click()
+        verifier(page.locator("#fiche-rapide .rapide--envoye").count() == 1, f"{nom} la fiche doit montrer la date envoyée")
+        if page.locator("#suivante").is_enabled():
+            page.click("#suivante")
+            page.locator("#fiche-rapide input[type=text]").first.fill("1950")
+            page.locator("#fiche-rapide .bouton").click()
+            page.wait_for_timeout(300)
+            verifier(dernier()["certitude"] == "Je crois, à vérifier", f"{nom} « Pas certain » par défaut")
+            page.click("#fermer")
+            page.wait_for_timeout(400)   # la fermeture fait un « Retour » : le laisser finir avant de changer de page
+            verifier(page.locator("#grille .rapide--envoye").count() == 2, f"{nom} la liste doit suivre l'envoi fait dans la fiche")
+
+        for parametre, liste, champ in (("sans-lieu=1", "lieux", "lieu"), ("id=1", "personnes", "personnes")):
+            page.goto(base + "phototheque/index.html?" + parametre)
+            page.wait_for_timeout(500)
+            tuile = page.locator("#grille .rapide").first
+            verifier(page.locator("#grille .rapide").count() > 0, f"{nom} tuiles attendues pour {champ}")
+            connu = page.evaluate("""l => { const p = window.PHOTOTHEQUE.photos; return l === 'lieux'
+                ? p.find(x => x.lieu && x.lieu.ville).lieu.ville : p.find(x => (x.personnes || []).length).personnes[0]; }""", liste)
+            tuile.locator("input[type=text]").first.press_sequentially(connu[:3])
+            propositions = tuile.locator(".suggestions li")
+            verifier(propositions.count() > 0, f"{nom} {champ} : les premières lettres doivent proposer un nom")
+            choisi = propositions.first.locator("span").inner_text()
+            propositions.first.click()
+            verifier(tuile.locator("input[type=text]").first.input_value() == choisi, f"{nom} {champ} : le nom touché remplit le champ")
+            # appui long, liste encore ouverte : le bouton ne doit pas bouger sous le doigt
+            tuile.locator("input[type=text]").first.press("End")
+            tuile.locator("input[type=text]").first.dispatch_event("input")
+            tuile.get_by_role("button", name="Envoyer").click(delay=300)
+            page.wait_for_timeout(300)
+            propose = dernier()["propose"]
+            verifier((propose["lieu"] if champ == "lieu" else propose["ajouter"][0]["nom"]) == choisi, f"{nom} {champ} envoyé : {propose}")
+            verifier(choisi in tuile.inner_text() and "Envoyé" in tuile.inner_text(), f"{nom} {champ} : tuile verte")
+            if champ == "personnes":
+                tuile.get_by_role("button", name="Ajouter une autre personne").click()
+                tuile.locator("input[type=text]").first.fill("Prénom ESSAI")
+                tuile.get_by_role("button", name="Envoyer").click()
+                page.wait_for_timeout(300)
+                verifier(choisi in tuile.inner_text() and "Prénom ESSAI" in tuile.inner_text(), f"{nom} une seconde personne s'ajoute à la première")
+
+        # Films : même tuile, dans la liste ; les suggestions arrivent à la première saisie
+        contexte.route("**/prive/films.js", lambda route: route.fulfill(content_type="text/javascript",
+                       body=re.sub(r'"lieu":\s*"Montpellier, France"', '"lieu":""', route.fetch().text())))
+        page.goto(base + "films/index.html?preciser=lieu")
+        page.wait_for_timeout(500)
+        tuile = page.locator("article.film:not([hidden]) .rapide").first
+        verifier(tuile.count() > 0, f"{nom} tuile attendue sous un film sans lieu")
+        if tuile.count():
+            largeurs = page.evaluate("[...document.querySelector('article.film:not([hidden])').children].map(n => Math.round(n.getBoundingClientRect().width))")
+            verifier(len(largeurs) == 2 and abs(largeurs[0] - largeurs[1]) <= 2 and largeurs[0] >= 220, f"{nom} films : la tuile est sous le film, à sa largeur : {largeurs}")
+            tuile.locator("input[type=text]").first.press_sequentially("mos")
+            page.wait_for_timeout(400)
+            verifier(tuile.locator(".suggestions li").count() > 0, f"{nom} films : suggestions de lieux")
+            tuile.locator("input[type=text]").first.press("Enter")
+            page.wait_for_timeout(300)
+            verifier(dernier()["film"]["id"] and dernier()["propose"]["lieu"] == "mos", f"{nom} films : lieu envoyé avec la touche Entrée")
+            verifier(debordement(page) <= 1, f"{nom} la page des films déborde")
+        verifier(not erreurs, f"{nom} erreurs JavaScript : {erreurs}")
+        contexte.close()
+
+    # Envoi refusé : le texte reste, rien n'est annoncé comme fait. Proposition déjà faite : verte dès l'arrivée.
+    nom, envois = "[saisie directe, reprise]", []
+    contexte = navigateur.new_context(viewport=TABLETTE)
+    simuler_api(contexte, envois, panne=True)
+    page, _, _ = ouvrir(contexte, base + "phototheque/index.html?sans-date=1", attente=500)
+    tuile = page.locator("#grille .rapide").first
+    tuile.locator("input[type=text]").first.fill("1949")
+    tuile.get_by_role("button", name="Envoyer").click()
+    page.wait_for_timeout(300)
+    verifier("Pas envoyé" in tuile.inner_text() and tuile.locator("input[type=text]").first.input_value() == "1949", f"{nom} panne : le texte doit rester")
+    photo = page.evaluate("(() => { const p = window.PHOTOTHEQUE.photos.find(x => !(x.date && x.date.annee)); return { id: p.id, numero: p.numero || '' }; })()")
+    contexte.close()
+    contexte = navigateur.new_context(viewport=TABLETTE)
+    simuler_api(contexte, envois, corrections=[{"id": 7, "photo": photo, "actuel": {}, "propose": {"date": "vers 1950"}, "certitude": "Je ne sais pas trop",
+                                                "auteur": {"nom": "Alice ESSAI"}, "statut": "proposée", "mien": True, "privee": False}])
+    page, _, _ = ouvrir(contexte, base + "phototheque/index.html?sans-date=1", attente=700)
+    verte = page.locator("#grille .rapide--envoye")
+    verifier(verte.count() == 1 and "vers 1950" in verte.inner_text(), f"{nom} sa proposition en attente doit être verte dès l'arrivée")
+    page.locator("#grille .vignette").first.click()
+    page.wait_for_timeout(300)
+    verifier("pas certain" in page.locator("#fiche .proposition").first.inner_text(), f"{nom} les anciennes réponses se lisent « pas certain »")
+    contexte.close()
+
+
 def espace_avec_exemples(dossier, espace, site):
     """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
     sortie = dossier / "espace-exemples"
@@ -1977,6 +2092,8 @@ def main():
             controler_anciens(navigateur, base)
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
+            print("Date, lieu et personne sous chaque photo…")
+            controler_saisie_directe(navigateur, base)
             print("Retour et repères…")
             for ecran in ("telephone", "tablette", "ordinateur"):
                 controler_retour(navigateur, base, ecran)

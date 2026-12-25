@@ -18,13 +18,12 @@
   var PAGE_MERCI = "https://memoires-familiales.github.io/participer/merci.html";
   var ORIGINE_MERCI = "https://memoires-familiales.github.io";
   var DELAI_CONFIRMATION = 45000; // FormSubmit répond parfois lentement
-  // Trois réponses, en boutons. Les valeurs enregistrées restent celles d'avant la V2 : les propositions déjà
-  // faites et l'administration ne changent pas. « Certain » rend la proposition privée : c'est le serveur qui
+  // Deux réponses, en boutons (Samuel, 25/12/2026). Les valeurs enregistrées restent celles d'avant : les propositions
+  // déjà faites gardent leur sens, et tout ce qui n'est pas « sûr » se lit « Pas certain ». « Certain » rend la proposition privée : c'est le serveur qui
   // l'assure (functions/_lib/confidentialite.js), la page ne fait que l'expliquer.
   var CERTITUDES = [
     { valeur: "J'en suis sûr(e)", titre: "Certain", note: "Privé : seuls vous et Samuel verrez cette proposition." },
-    { valeur: "Je crois, à vérifier", titre: "Probable", note: "La famille verra cette proposition et pourra donner son avis." },
-    { valeur: "Je ne sais pas trop", titre: "À vérifier", note: "La famille verra cette proposition et pourra vous aider." }
+    { valeur: "Je crois, à vérifier", titre: "Pas certain", note: "La famille verra cette proposition et pourra donner son avis." }
   ];
 
   // Case d'une information dans le tableau « attente » du serveur (functions/_lib/confidentialite.js)
@@ -48,9 +47,10 @@
     return n;
   }
 
-  // « Êtes-vous sûr(e) ? » : trois boutons (des boutons radio), « À vérifier » par défaut. .value donne la réponse.
+  // « Êtes-vous sûr(e) ? » : deux boutons (des boutons radio), « Pas certain » par défaut. .value donne la réponse.
+  // bref : les deux boutons seuls, sans la question ni l'explication (tuile sous une photo).
   var groupes = 0;
-  function choixCertitude() {
+  function choixCertitude(bref) {
     var nom = "certitude-" + (++groupes);
     var note = el("p", { classe: "certitude__note petit", role: "status" });
     var radios = CERTITUDES.map(function (c, i) {
@@ -61,11 +61,11 @@
     function choisie() { return CERTITUDES[Math.max(0, radios.findIndex(function (r) { return r.checked; }))]; }
     function maj() { note.textContent = choisie().note; }
     var bloc = el("fieldset", { classe: "certitude" }, [
-      el("legend", { classe: "petit", texte: "Êtes-vous sûr(e) ?" }),
+      el("legend", { classe: bref ? "visuellement-cache" : "petit", texte: "Êtes-vous sûr(e) ?" }),
       el("div", { classe: "certitude__choix" }, radios.map(function (r, i) {
         return el("label", null, [r, el("span", { texte: CERTITUDES[i].titre })]);
       })),
-      note
+      bref ? null : note
     ]);
     Object.defineProperty(bloc, "value", { get: function () { return choisie().valeur; } });
     Object.defineProperty(bloc, "privee", { get: function () { return choisie() === CERTITUDES[0]; } });
@@ -147,7 +147,7 @@
     }
     function proposer() {
       var saisie = entree.value.trim();
-      choix = chercher(options.liste(), saisie);
+      choix = chercher(options.liste(), saisie).slice(0, options.nombre || 8);
       liste.textContent = "";
       choix.forEach(function (e, i) {
         liste.appendChild(el("li", { id: id + "-o" + i, role: "option", "aria-selected": "false", onmousedown: function (ev) { ev.preventDefault(); choisir(e.texte); } }, [
@@ -553,7 +553,12 @@
       clearTimeout(minuterie);
       var type = r.headers.get("content-type") || "";
       if (type.indexOf("application/json") === -1) throw new Error("réponse inattendue " + r.status);
-      return r.json().then(function (j) { if (!r.ok) throw new Error(j.message || ("erreur " + r.status)); return j; });
+      return r.json().then(function (j) { 
+        if (r.ok) return j;
+        var e = new Error(j.message || ("erreur " + r.status));
+        e.refus = !!j.message && r.status < 500;   // refus expliqué par le serveur, à montrer tel quel
+        throw e;
+       });
     }, function (e) { clearTimeout(minuterie); throw e; });
   }
   function toutes() {
@@ -598,7 +603,6 @@
 
   function carteProposition(c, apres) {
     var douteuse = c.certitude && c.certitude !== CERTITUDES[0].valeur;
-    var libelle = (CERTITUDES.filter(function (x) { return x.valeur === c.certitude; })[0] || {}).titre || c.certitude;
     var date = c.cree_le ? new Date(c.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
     var compte = el("span", { classe: "proposition__avis petit" });
     function majCompte() {
@@ -641,6 +645,7 @@
         message.textContent = "Retrait…";
         api("/" + c.id + "/retirer", { method: "POST", body: {} }).then(function () {
           cache = null;
+          oublierEnvoi(c);
           message.textContent = "Proposition retirée.";
           if (apres) apres("retiree");
         }).catch(function (e) {
@@ -656,7 +661,7 @@
       el("p", { classe: "proposition__tete petit" }, [
         // Information validée, proposée à titre privé : ni l'auteur ni la date de la proposition ne sont donnés
         document.createTextNode(c.validee ? "Information validée par Samuel" : (c.auteur && c.auteur.nom ? c.auteur.nom : "Un proche") + (date ? ", le " + date : "")),
-        douteuse ? el("span", { classe: "proposition__doute", texte: " — " + libelle.toLowerCase() }) : null,
+        douteuse ? el("span", { classe: "proposition__doute", texte: " — pas certain" }) : null,
         c.privee ? el("span", { classe: "etiquette proposition__privee", texte: c.mien ? "Privé : vous et Samuel" : "Privé : " + (c.auteur && c.auteur.nom || "son auteur") + " et vous" }) : null,
         statut ? document.createTextNode(" ") : null, statut
       ]),
@@ -736,6 +741,22 @@
 
   // ---------------------------------------------------------------- contribution express
 
+  // Envoie une seule information (« date », « lieu » ou « personnes ») ; o : { film, certitude, nom, verrouille, position, remarque }
+  function envoyerUne(p, champ, valeur, o) {
+    var propose = { date: null, lieu: null, evenement: null, remplacer: [], retirer: [], ajouter: [], remarque: o.remarque || "" };
+    if (champ === "personnes") {
+      var connue = ((listes && listes.personnes) || []).some(function (x) { return x.cle === normaliser(valeur); });
+      propose.ajouter.push({ nom: valeur, position: o.position || "", nouveau: !connue });
+    } else propose[champ] = valeur;
+    var corps = { propose: propose, certitude: o.certitude, auteur: { nom: o.nom },
+      actuel: { date: p.date && p.date.libelle || "", lieu: texteLieu(p), evenement: p.evenement || "", personnes: p.personnes || [] } };
+    corps[o.film ? "film" : "photo"] = o.film ? { id: p.id, titre: p.titre || "" } : { numero: p.numero || "", id: p.id };
+    return api("", { method: "POST", body: corps }).then(function () {
+      if (!o.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: o.nom })); } catch (err) { /* rien */ }
+      cache = null;
+    });
+  }
+
   // Une seule information à compléter, sur place (cartes d'« Au fil ») : « date », « lieu » ou « personnes ».
   // Même circuit que la fenêtre : même envoi, mêmes certitudes, même nom, même validation par Samuel.
   // o : { type, collection, auSucces(privee), auRetour() }
@@ -784,17 +805,8 @@
       dire("");
       envoi.disabled = true;
       envoi.textContent = "Envoi en cours…";
-      var propose = { date: null, lieu: null, evenement: null, remplacer: [], retirer: [], ajouter: [], remarque: note.value.trim() };
-      if (champ === "personnes") {
-        var connue = listes.personnes.some(function (x) { return x.cle === normaliser(valeur); });
-        propose.ajouter.push({ nom: valeur, position: position.value.trim(), nouveau: !connue });
-      } else propose[champ] = valeur;
-      var corps = { propose: propose, certitude: certitude.value, auteur: { nom: signature },
-        actuel: { date: p.date && p.date.libelle || "", lieu: texteLieu(p), evenement: p.evenement || "", personnes: p.personnes || [] } };
-      corps[film ? "film" : "photo"] = film ? { id: p.id, titre: p.titre || "" } : { numero: p.numero || "", id: p.id };
-      api("", { method: "POST", body: corps }).then(function () {
-        if (!auteur.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: signature })); } catch (err) { /* rien */ }
-        cache = null;
+      envoyerUne(p, champ, valeur, { film: film, certitude: certitude.value, nom: signature, verrouille: auteur.verrouille,
+        position: position ? position.value.trim() : "", remarque: note.value.trim() }).then(function () {
         o.auSucces(certitude.privee);
       }, function () {
         // Rien n'est annoncé comme fait : le texte reste là, et la fenêtre complète garde l'envoi par e-mail
@@ -807,6 +819,174 @@
     return formulaire;
   }
 
+  // ---------------------------------------------------------------- saisie sous une photo ou un film
+
+  // La tuile posée sous chaque photo d'un album « à préciser » : un champ, « Certain » ou « Pas certain »,
+  // « Envoyer ». Rien ne s'ouvre ; une fois l'envoi enregistré, la tuile devient verte avec une coche.
+  // o : { type, collection } ou { type, charger() → promesse de la collection }, auSucces() facultatif.
+  var RAPIDES = {
+    date: { etiquette: "Date", exemple: "Quand ? Ex. : été 1958", manque: "Écrivez une date, même approximative." },
+    lieu: { etiquette: "Lieu", exemple: "Où ? Tapez un lieu", liste: "lieux", manque: "Écrivez un lieu." },
+    personnes: { etiquette: "Personne", exemple: "Qui ? Tapez un nom", liste: "personnes", manque: "Écrivez un nom." }
+  };
+  var envoyes = {};           // « photo:identifiant:date » → { textes, privee } : ce que la personne a déjà proposé
+  var envoisLus = false;
+
+  function cles(sorte, x, champ) {
+    return [x.id, x.numero].filter(Boolean).map(function (id) { return sorte + ":" + id + ":" + champ; });
+  }
+  function noterEnvoi(sorte, x, champ, texte, privee) {
+    cles(sorte, x, champ).forEach(function (k) {
+      var deja = champ === "personnes" && envoyes[k] ? envoyes[k].textes : [];
+      envoyes[k] = { textes: deja.indexOf(texte) < 0 ? deja.concat(texte) : deja, privee: privee };
+    });
+  }
+  function champsDe(c) {
+    var p = c.propose || {};
+    return [["date", p.date], ["lieu", p.lieu]].concat((p.ajouter || []).map(function (x) { return ["personnes", x.nom]; }))
+      .filter(function (x) { return x[1]; });
+  }
+  function relireTuiles() {
+    Array.prototype.forEach.call(document.querySelectorAll(".rapide"), function (n) { n.relire(); });
+  }
+  // Ses propositions encore en attente : leurs tuiles sont vertes dès l'arrivée sur la page
+  function lireEnvois() {
+    if (envoisLus) return;
+    envoisLus = true;
+    toutes().then(function (liste) {
+      liste.slice().reverse().forEach(function (c) {
+        if (!c.mien || c.personne || c.validee || EN_COURS.indexOf(c.statut || "proposée") < 0) return;
+        champsDe(c).forEach(function (x) { noterEnvoi(c.film ? "film" : "photo", c.film || c.photo, x[0], x[1], !!c.privee); });
+      });
+      relireTuiles();
+    }, function () { envoisLus = false; });
+  }
+  // Proposition retirée depuis la fiche : la tuile redevient à remplir
+  function oublierEnvoi(c) {
+    champsDe(c).forEach(function (x) {
+      cles(c.film ? "film" : "photo", c.film || c.photo || {}, x[0]).forEach(function (k) { delete envoyes[k]; });
+    });
+    envoisLus = false;
+    lireEnvois();
+    relireTuiles();
+  }
+
+  function coche() {
+    var espace = "http://www.w3.org/2000/svg", svg = document.createElementNS(espace, "svg"), trait = document.createElementNS(espace, "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    trait.setAttribute("d", "M5 12.5l4.5 4.5L19 7.5");
+    svg.appendChild(trait);
+    return svg;
+  }
+
+  function rapide(p, champ, o) {
+    var film = o.type === "film", sorte = film ? "film" : "photo", R = RAPIDES[champ];
+    var bloc = el("div", { classe: "rapide", tabindex: "-1" });
+    var entree = null, vert = false;
+    if (o.collection && !listes) construireListes(o.collection);
+
+    function envoi() { return cles(sorte, p, champ).map(function (k) { return envoyes[k]; }).filter(Boolean)[0]; }
+
+    function montrerEnvoye(e, anime) {
+      vert = true;
+      entree = null;
+      bloc.textContent = "";
+      bloc.className = "rapide rapide--envoye" + (anime ? " rapide--anime" : "");
+      bloc.appendChild(el("p", { classe: "rapide__envoye" }, [
+        el("span", { classe: "rapide__coche" }, [coche()]),
+        el("span", null, [el("strong", { texte: "Envoyé" }), el("span", { classe: "rapide__valeur", texte: e.textes.join(", ") })])
+      ]));
+      if (champ === "personnes") bloc.appendChild(el("button", { type: "button", classe: "rapide__autre", texte: "Ajouter une autre personne", onclick: function () {
+        montrerSaisie();
+        entree.focus({ preventScroll: true });
+      } }));
+    }
+
+    function montrerSaisie() {
+      vert = false;
+      bloc.textContent = "";
+      bloc.className = "rapide";
+      var saisie = R.liste
+        ? champSuggestions({ liste: function () { return listes ? listes[R.liste] : []; }, exemple: R.exemple, nombre: 4 })
+        : el("div", null, [el("input", { type: "text", autocomplete: "off", placeholder: R.exemple })]);
+      var champSaisi = entree = saisie.querySelector("input");
+      entree.setAttribute("aria-label", R.etiquette);
+      entree.setAttribute("enterkeyhint", "send");
+      if (o.charger && R.liste && !listes) entree.addEventListener("focus", function () {
+        o.charger().then(function (collection) {
+          if (!listes) construireListes(collection);
+          if (document.activeElement === champSaisi && champSaisi.value) champSaisi.dispatchEvent(new Event("input"));
+        });
+      }, { once: true });
+      var certitude = choixCertitude(true);
+      var nom = el("input", { type: "text", "aria-label": "Votre prénom et votre nom", placeholder: "Votre prénom et votre nom", value: nomMemorise(), hidden: "" });
+      var probleme = el("p", { classe: "correction__erreur", role: "alert", hidden: "" });
+      var bouton = el("button", { type: "submit", classe: "bouton", texte: "Envoyer" });
+      function dire(message, cible) {
+        probleme.textContent = message;
+        probleme.hidden = !message;
+        if (cible) cible.focus();
+      }
+      // Toucher un bouton ne quitte pas le champ : sinon la liste de noms se replierait, et le bouton bougerait sous le doigt
+      bloc.appendChild(el("form", { novalidate: "", onmousedown: function (e) { if (e.target.tagName !== "INPUT") e.preventDefault(); }, onsubmit: function (e) {
+        e.preventDefault();
+        if (bouton.disabled) return;
+        var valeur = champSaisi.value.trim();
+        if (!valeur) return dire(R.manque, champSaisi);
+        dire("");
+        bouton.disabled = true;
+        bouton.textContent = "Envoi…";
+        auteurConnecte().then(function (a) {
+          var signature = a.verrouille ? a.nom : nom.value.trim() || a.nom;
+          if (!signature) {
+            nom.hidden = false;
+            bouton.disabled = false;
+            bouton.textContent = "Envoyer";
+            return dire("Indiquez votre prénom et votre nom.", nom);
+          }
+          var privee = certitude.privee;
+          return envoyerUne(p, champ, valeur, { film: film, certitude: certitude.value, nom: signature, verrouille: a.verrouille }).then(function () {
+            var tenait = bloc.contains(document.activeElement);
+            noterEnvoi(sorte, p, champ, valeur, privee);
+            relireTuiles();
+            montrerEnvoye(envoi(), true);
+            if (tenait || document.activeElement === document.body) bloc.focus({ preventScroll: true });
+            annoncer("Envoyé : " + valeur + (privee ? ". Seuls vous et Samuel le voyez." : ". La famille peut donner son avis."));
+            if (o.auSucces) o.auSucces();
+          }, function (e) {
+            // Rien n'est annoncé comme fait : le texte reste là
+            bouton.disabled = false;
+            bouton.textContent = "Réessayer";
+            dire(e && e.refus ? e.message : "Pas envoyé. Réessayez dans un instant.");
+          });
+        });
+      } }, [saisie, certitude, nom, probleme, bouton]));
+    }
+
+    // Même information affichée ailleurs (liste et fiche) : les deux tuiles restent d'accord
+    bloc.relire = function () {
+      var e = envoi();
+      if (e && !vert && !(entree && (entree.value || document.activeElement === entree))) montrerEnvoye(e);
+      else if (e && vert) bloc.querySelector(".rapide__valeur").textContent = e.textes.join(", ");
+      else if (!e && vert) montrerSaisie();
+    };
+    if (envoi()) montrerEnvoye(envoi()); else montrerSaisie();
+    lireEnvois();
+    return bloc;
+  }
+
+  // Annonce pour les lecteurs d'écran
+  var annonce = null;
+  function annoncer(texte) {
+    if (!annonce) {
+      annonce = el("p", { classe: "visuellement-cache", role: "status" });
+      document.body.appendChild(annonce);
+    }
+    annonce.textContent = "";
+    setTimeout(function () { annonce.textContent = texte; }, 60);
+  }
+
   function fermer() { if (fenetre && fenetre.open) fenetre.close(); }
   var etape = null;   // Retour referme cette fenêtre, puis seulement la photo ou le film dessous
 
@@ -815,6 +995,7 @@
     enAttente: enAttente,
     toutes: toutes,
     express: express,
+    rapide: rapide,
     // Propositions en cours pour une photo ou un film, dans la liste de « toutes » (déjà filtrée par le serveur)
     enCours: function (liste, p, film) {
       return liste.filter(function (c) {

@@ -311,7 +311,7 @@
     ].concat(recette, [
       $("proposition").value.trim(),
       "",
-      $("bloc-certitude").hidden ? "" : "Comment je le sais : " + $("certitude").value.toLowerCase() + ".",
+      $("bloc-certitude").hidden ? "" : "Certitude : " + $("certitude").value.toLowerCase() + ".",
       "",
       $("auteur").value.trim()
     ]).filter(function (l, i, tab) { return !(l === "" && tab[i - 1] === ""); });

@@ -133,3 +133,14 @@ Socle commun dans `assets/js/site.js` ; tout reste dans l'onglet (`sessionStorag
 - Un changement de page écrit en JavaScript passe par `SITE.ecoute.aller(adresse)` avant `location.href`, sinon la voix s'arrête.
 - L'administration, la déconnexion et les fichiers prennent toujours toute la place : le son s'arrête. Recharger la page aussi.
 - Ne pas ajouter d'en-tête interdisant les cadres (`X-Frame-Options`, `frame-ancestors`) aux pages de la famille : `'self'` est le plus strict possible.
+
+## Répondre sous la photo (25/12/2026)
+
+Demande de Samuel : « il faut que ce soit simple ».
+
+- Dans « Date à retrouver », « Lieu à retrouver » et « Visages à reconnaître » (photos), et dans « Films à préciser », chaque photo ou film porte une tuile (`CorrectionPhoto.rapide`) : un champ, « Certain » ou « Pas certain », « Envoyer ». Rien ne s'ouvre. La même tuile est sous la photo ouverte en grand.
+- Les premières lettres d'un lieu ou d'une personne proposent les noms déjà connus ; un nom inconnu part tel qu'il est écrit.
+- Une fois l'envoi enregistré, la tuile devient verte avec une coche et reste verte tant que la proposition attend. Si l'envoi échoue, le texte reste et la tuile le dit. La retirer (fiche de la photo) rend la tuile à remplir.
+- Partout, deux réponses seulement : « Certain » (privé, Samuel et l'auteur) et « Pas certain » (par défaut, ouvert aux avis). Ne pas en remettre une troisième.
+- Les propositions suivent le circuit habituel : rien ne change sur le site avant l'accord de Samuel.
+- Sur téléphone, ces trois albums sont sur une colonne, pour écrire à l'aise ; le reste de la photothèque garde ses deux colonnes.

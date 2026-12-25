@@ -735,10 +735,10 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 .fiche--diaporama .fiche__image img { max-height: calc(100vh - 6rem); max-height: calc(100dvh - 6rem); animation: apparaitre 0.6s ease; }
 @keyframes apparaitre { from { opacity: 0; } }
 
-/* Correction : « Certain / Probable / À vérifier » en trois boutons */
+/* Correction : « Certain » ou « Pas certain », en deux boutons */
 .certitude { min-width: 0; margin: 0.3rem 0 0.4rem; padding: 0; border: 0; }
 .certitude legend { padding: 0 0 0.4rem; }
-.certitude__choix { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+.certitude__choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .certitude__choix label { position: relative; display: flex; margin: 0; }
 .certitude__choix input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .certitude__choix span { flex: 1; display: grid; place-items: center; min-height: 3rem; padding: 0.3rem 0.4rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--carton); font: 600 1rem/1.2 var(--sans); text-align: center; cursor: pointer; }
@@ -851,4 +851,43 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 @supports not (aspect-ratio: 1) {
   .album img, .album__sans-image { height: 8.5rem; }
   .fiche__image .tirage--absent::before { content: none; }
+}
+
+/* Réponse écrite sous la photo ou le film, dans les albums « à préciser » : rien ne s'ouvre */
+.grille.grille--preciser { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 1.8rem 1.2rem; }
+.grille--preciser .tirage { aspect-ratio: 4 / 3; }
+.grille-cartes.grille-cartes--preciser { grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); gap: 1.8rem 1.2rem; }
+.grille-cartes--preciser .film { flex-direction: column; }
+.grille-cartes--preciser .film > * { flex: none; }
+.rapide { min-width: 0; margin-top: 0.7rem; padding: 0.7rem; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); font-family: var(--sans); }
+.rapide:focus { outline: none; }
+.rapide form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0; }
+.rapide form > * { min-width: 0; margin: 0; }
+.rapide form > [hidden] { display: none; }
+.rapide input[type="text"] { width: 100%; min-height: 3rem; padding: 0.5rem 0.8rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--creux); color: var(--encre); font: 1.0625rem/1.35 var(--sans); }
+.rapide input[type="text"]:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
+.rapide .certitude__choix span { background: var(--creux); }
+.rapide .certitude__choix input:checked + span { border-color: var(--cafe-fonce); background: var(--selection); color: var(--encre); }
+.rapide .bouton { width: 100%; min-height: 3rem; font-size: 1.0625rem; }
+.rapide .suggestions { position: static; max-height: none; margin-top: 0.4rem; }
+.rapide .suggestions li { align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
+.rapide--envoye { border-color: var(--valide); background: var(--fond-valide); color: var(--valide); }
+.rapide__envoye { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.8rem; margin: 0; }
+.rapide__envoye > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.rapide__envoye strong, .rapide__valeur { display: block; font-size: 1.0625rem; line-height: 1.35; }
+.rapide__coche { flex: none; width: 2.6rem; height: 2.6rem; border-radius: 0.7rem; background: var(--valide); }
+.rapide__coche svg { display: block; width: 100%; height: 100%; }
+.rapide__coche path { fill: none; stroke: var(--fond-valide); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; }
+.rapide__autre { min-height: 2.75rem; margin-top: 0.4rem; padding: 0; border: 0; background: none; color: inherit; font: 1rem/1.3 var(--sans); text-align: left; text-decoration: underline; cursor: pointer; }
+.fiche__rapide, .fiche-film .rapide { max-width: 26rem; }
+@media (prefers-reduced-motion: no-preference) {
+  .rapide--anime { animation: rapide-tuile 0.45s ease-out; }
+  .rapide--anime .rapide__coche { animation: rapide-coche 0.45s ease-out; }
+  .rapide--anime .rapide__coche path { animation: rapide-trait 0.4s 0.2s ease-out backwards; }
+}
+@keyframes rapide-tuile { from { background: var(--carton); transform: scale(0.96); } 60% { transform: scale(1.02); } }
+@keyframes rapide-coche { from { transform: scale(0); } 70% { transform: scale(1.15); } }
+@keyframes rapide-trait { from { stroke-dashoffset: 22; } to { stroke-dashoffset: 0; } }
+@media (max-width: 40rem) {
+  .grille.grille--preciser, .grille-cartes.grille-cartes--preciser { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 }
