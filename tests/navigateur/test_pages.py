@@ -1774,6 +1774,24 @@ def controler_ecoute(navigateur, base, dossier):
     contexte.close()
 
 
+def controler_application_android(navigateur, base):
+    """Android : un service worker qui ne garde rien, exigé par le navigateur de Samsung ; aucun ailleurs."""
+    actif = """() => Promise.race([navigator.serviceWorker.ready.then(r => r.scope), new Promise(f => setTimeout(f, 1500, null))])"""
+    for nom, agent in (("Samsung", "Mozilla/5.0 (Linux; Android 16; K) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/29.0 Chrome/136.0.0.0 Mobile Safari/537.36"),
+                       ("iPhone", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1"),
+                       ("ordinateur", None)):
+        contexte = navigateur.new_context(viewport=ECRANS["telephone"], user_agent=agent)
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
+        portee = page.evaluate(actif)
+        verifier(portee == (base if nom == "Samsung" else None), f"[application, {nom}] service worker : {portee}")
+        if nom == "Samsung":
+            page.goto(base + "films/index.html")   # une page passée par lui
+            verifier(page.evaluate("!!navigator.serviceWorker.controller") and page.locator(".film").count() > 0, "[application, Samsung] la page suivante doit s'afficher")
+            verifier(page.evaluate("caches.keys()") == [], "[application, Samsung] rien ne doit être gardé sur le téléphone")
+        verifier(not erreurs, f"[application, {nom}] erreurs JavaScript {erreurs}")
+        contexte.close()
+
+
 def controler_application(navigateur, espace, site, base):
     """Application de l'écran d'accueil (iPhone, iPad) : déclarée par chaque page de l'espace famille, jamais par le site public."""
     pages = [espace / c for c in pages_de("espace")] + [espace / "functions/_lib/page-admin.js"]
@@ -1794,6 +1812,7 @@ def controler_application(navigateur, espace, site, base):
              f"[application] manifeste refusé par le navigateur : {lu}")
     verifier("orientation" not in manifeste, "[application] portrait et paysage doivent rester possibles")
     contexte.close()
+    controler_application_android(navigateur, base)
 
     # Ouvert depuis l'icône : une image ou un PDF du site ne doit pas enfermer la personne
     for icone in (True, False):

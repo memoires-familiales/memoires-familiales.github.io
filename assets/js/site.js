@@ -501,6 +501,12 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-lien-public]"), function (n) { n.remove(); });
   }
 
+  // Le navigateur de Samsung n'installe un site comme application, sans barre d'adresse, que s'il a un service worker.
+  // Celui-ci ne garde rien (outils/preparer_espace_famille.py). iPhone, iPad et ordinateur n'en ont pas besoin.
+  if (ESPACE_FAMILLE && "serviceWorker" in navigator && /Android/.test(navigator.userAgent)) {
+    navigator.serviceWorker.register("/service-worker.js").catch(function () { /* le site marche sans */ });
+  }
+
   // Journal des visites (dates et heures seulement, conservées douze mois) : au plus un signal
   // toutes les deux minutes par onglet ; le serveur regroupe les pages d'une même visite.
   if (ESPACE_FAMILLE && location.protocol === "https:" && navigator.sendBeacon) {
