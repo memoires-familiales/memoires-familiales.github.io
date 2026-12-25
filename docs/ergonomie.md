@@ -86,7 +86,7 @@ Refait le 25/12/2026 à la demande de Samuel, sur le modèle de Spotify.
 - Ordinateur (75rem et plus) : à gauche les chapitres de la partie (`#lecture-sommaire`, chapitre ouvert marqué), au milieu le texte (19 px), à droite la voix et les miniatures des photos du chapitre (`#lecture-annexe`). Les deux colonnes restent visibles en descendant. La voix change de place quand on passe d'une largeur à l'autre (`placerVoix`).
 - **Liseuse** (V2, `assets/js/liseuse.js`) : bouton « Affichage » avec le fond (clair, sépia, nuit), la taille, l'interligne et la police ; marque-pages ; avancée dans le chapitre. Tout est gardé sur l'appareil. Changer la taille garde sous les yeux le paragraphe qu'on lisait. Les photos du chapitre viennent après le texte.
 - À l'ouverture d'un chapitre sans position retenue, la page se place sur la barre « Sommaire » (juste sous le bandeau, d'après `scroll-padding-top`).
-- Sommaire du livre (`livre/index.html`) : sur tablette, titres de 20 px, liens « Lire », dates, photos et voix sur des lignes de 44 px, boutons « Lire le livre » et « Reprendre » de 54 px.
+- Sommaire du livre (`livre/index.html`) : les mêmes tuiles que la voix (Samuel, 25/12/2026). Toucher une tuile ouvre le chapitre, sans lien « Lire ». Pochette : la photo du chapitre, sinon celle d'un de ses enregistrements, sinon son numéro. Les titres des parties s'intercalent, des boutons limitent la liste à une partie, le chapitre en cours est signalé. Les trois points, quand il y en a, mènent aux photos et à la voix.
 
 ## Autres pages (lot 4)
 

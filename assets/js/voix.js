@@ -124,7 +124,7 @@
   var ouverts = {};   // tuiles dépliées, gardées quand la liste se refait
   function tuile(v, liste, ancre) {
     var m = E.morceau(v), id = "details-" + v.id;
-    var ecouter = el("button", { type: "button", classe: "tuile__ecouter", "data-ecoute": v.id, "data-nom": m.titre + (m.precision ? ", " + m.precision : ""), disabled: v.audio ? null : "" }, [
+    var ecouter = el("button", { type: "button", classe: "tuile__action", "data-ecoute": v.id, "data-nom": m.titre + (m.precision ? ", " + m.precision : ""), disabled: v.audio ? null : "" }, [
       E.pochette(m),
       el("span", { classe: "tuile__textes" }, [
         el("span", { classe: "tuile__titre" }, [el("span", { classe: "tuile__onde", "aria-hidden": "true" }, [el("i"), el("i"), el("i")]), m.titre]),
@@ -170,7 +170,7 @@
       if (cle !== partie) {   // le titre de la partie, entre les tuiles
         partie = cle; dernier = null;
         tuiles = el("ul", { classe: "tuiles", role: "list" });
-        zone.appendChild(el("section", { classe: "partie-voix", id: cle === "hors" ? "hors-livre" : null }, [entetePartie(cle), tuiles]));
+        zone.appendChild(el("section", { classe: "partie-tuiles", id: cle === "hors" ? "hors-livre" : null }, [entetePartie(cle), tuiles]));
       }
       // #chapitre-12, suivi depuis le livre et le fil : le premier enregistrement du chapitre
       tuiles.appendChild(tuile(v, choisis, n != null && n !== dernier ? "chapitre-" + n : null));
