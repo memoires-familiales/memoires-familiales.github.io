@@ -142,8 +142,7 @@
       el("ul", null, liste.map(function (v) {
         return el("li", null, [
           el("a", { href: S.racine + "voix/index.html#" + encodeURIComponent(v.id), texte: v.titre }),
-          v.duree ? el("span", { classe: "discret", texte: " (" + v.duree + ")" }) : null,
-          v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-titre": v.titre, "data-duree": v.duree || null }) : null
+          v.audio ? window.ENREGISTREMENTS.bouton(v) : v.duree ? el("span", { classe: "discret", texte: " (" + v.duree + ")" }) : null
         ]);
       }))
     ]);
@@ -452,11 +451,6 @@
     if (attente || !courant) return;
     attente = setTimeout(function () { attente = null; if (courant) { retenir(courant.numero, positionActuelle()); suivreLecture(); } }, 500);
   }, { passive: true });
-
-  // Une seule voix à la fois
-  document.addEventListener("play", function (e) {
-    Array.prototype.forEach.call(document.querySelectorAll("audio"), function (a) { if (a !== e.target) a.pause(); });
-  }, true);
 
   // Les corrections de photos acceptées (date, lieu) avant d'afficher les légendes
   (V ? V.pret(window.PHOTOTHEQUE, "photo") : Promise.resolve()).then(suivreAdresse, suivreAdresse);

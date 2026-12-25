@@ -44,12 +44,11 @@
   }
   function nomChapitre(n) { return n === 0 ? "Prologue" : "Chapitre " + n; }
 
-  // Photo d'un enregistrement ou d'une partie du livre : celle choisie dans prive/illustrations.js
-  // (« audio-012 » ou « partie-3 » → numéro de photo), sinon celle du chapitre. Rien qui corresponde : le
-  // pictogramme, jamais une photo prise au hasard (demande de Samuel, 23/12/2026).
+  // Photo d'une partie du livre : celle choisie dans prive/illustrations.js (« partie-3 » → numéro de photo), sinon
+  // celle d'un chapitre. Celle d'un enregistrement vient d'enregistrements.js, comme dans le lecteur du bas.
   var choisies = window.ILLUSTRATIONS || {};
   function numeroChapitre(v) { return v.chapitre && v.chapitre.numero != null ? Number(v.chapitre.numero) : null; }
-  function photoVoix(v) { return parNumero[choisies[v.id]] || illustration(numeroChapitre(v)); }
+  var photoVoix = window.ENREGISTREMENTS.photo;
   function photoDuChapitre(n) {
     return illustration(n) || voix.filter(function (v) { return numeroChapitre(v) === n; }).map(photoVoix).filter(Boolean)[0];
   }

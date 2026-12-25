@@ -73,7 +73,6 @@
 .fil-carte__texte--discret { color: var(--encre-douce); font-size: 0.95rem; }
 .fil-carte__mention { color: var(--encre-douce); font-family: var(--sans); font-size: 0.9375rem; }
 .fil-carte__au-dos { color: var(--stylo); font-style: italic; }
-.fil-carte audio { display: block; width: 100%; }
 
 .fil-carte__citation {
   margin: 0.2rem 0 0;

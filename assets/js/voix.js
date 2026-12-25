@@ -1,4 +1,5 @@
-/* La voix de Mamili : extraits audio rangés par chapitre du livre.
+/* La voix de Mamili : les enregistrements en liste, comme des morceaux de musique (Samuel, 25/12/2026). Une tuile par
+   enregistrement, dans l'ordre du livre, sous le titre de chaque partie. Le lecteur est celui du bas (S.ecoute).
    Les transcriptions sont réservées à l'administrateur (prive/voix-transcriptions.js, que le serveur ne
    remet qu'à lui). La recherche des membres en profite sans les recevoir : /api/voix/recherche ne
    renvoie que les identifiants des extraits où un mot est prononcé.
@@ -6,7 +7,7 @@
    Le numéro de chapitre est la clé (0 = prologue, vide = témoignage hors livre). */
 (function () {
   "use strict";
-  var S = window.SITE, el = S.el;
+  var S = window.SITE, el = S.el, E = window.ENREGISTREMENTS;
   var voix = window.VOIX || { extraits: [] };
   var extraits = voix.extraits || [];
   var livre = window.LIVRE && S.memeNature(window.LIVRE, voix) ? window.LIVRE : null;
@@ -20,17 +21,8 @@
     "hors livre": { titre: "Hors livre", etiquette: "Hors livre" }
   };
 
-  // Pages du livre imprimé, par numéro de chapitre (0 = prologue)
-  var pages = {}, parties = {};
-  if (livre) {
-    (livre.liminaires || []).forEach(function (l) { if (S.normaliser(l.titre) === "prologue" && l.page) pages[0] = l.page; });
-    (livre.parties || []).forEach(function (p) { (p.chapitres || []).forEach(function (c) { if (c.page) pages[c.numero] = c.page; parties[c.numero] = p; }); });
-  }
-
-  function numero(v) {
-    var c = v.chapitre;
-    return c && c.numero != null && c.numero !== "" ? Number(c.numero) : null;
-  }
+  // Pages du livre imprimé, par numéro de chapitre
+  var parties = E.parties, numero = E.numero;
   function typeDe(v) { return v.type || (numero(v) == null ? "hors livre" : "livre"); }
 
   extraits.forEach(function (v) {
@@ -43,7 +35,7 @@
   // Choix par boutons, construits à partir des données : la partie du livre, puis la nature de l'extrait
   // (filtres, recherche et position se retrouvent au retour sur la page)
   var garde = S.repere(), choix = garde && garde.page ? garde.page.choix : { partie: "", type: "" };
-  function partieDe(v) { var n = numero(v); return n == null ? "hors" : parties[n] ? String(parties[n].numero) : "avant"; }
+  function partieDe(v) { var n = numero(v); return n == null ? "hors" : parties[n] ? String(parties[n].numero) : n ? "autre" : "avant"; }
   function boutons(id, cle, tous, valeurs) {
     var zone = document.getElementById(id);
     valeurs = valeurs.filter(function (o) { return o.n; });
@@ -106,36 +98,61 @@
     ].concat([t.note_transcription, t.notes].concat(t.divergences || []).filter(Boolean).map(function (n) { return el("p", { classe: "meta note-transcription", texte: n }); })));
   }
 
-  function carteExtrait(v) {
-    var e = v.enregistrement || {};
+  // Tout ce qui n'est pas l'écoute : derrière les trois points de la tuile
+  function details(v) {
+    var e = v.enregistrement || {}, n = numero(v), c = n ? E.chapitres[n] : null;
     var meta = [v.duree, e.date ? "enregistré le " + e.date + (e.par ? " par " + e.par : "") : e.par ? "enregistré par " + e.par : ""].filter(Boolean).join(" · ");
     var etiquette = TYPES[v._type] && TYPES[v._type].etiquette;
-    var lecteur = v.audio ? el("audio", { controls: "", preload: "none", src: S.racine + v.audio, "data-titre": v.titre, "data-duree": v.duree || null })
-      : el("div", { classe: "audio-absent", texte: voix.mode === "prive" ? "Fichier audio en cours de transfert" : "Extrait audio à venir" });
-    if (v.audio) {
-      // On reprend un extrait là où on l'avait laissé (gardé sur cet appareil)
-      lecteur.addEventListener("loadedmetadata", function () { var t = S.reprise.position("voix", v.id); if (t) lecteur.currentTime = t; }, { once: true });
-      lecteur.addEventListener("play", function () { S.reprise.suivre(lecteur, "voix", { id: v.id, titre: v.titre }); }, { once: true });
-    }
-    return el("article", { classe: "extrait", id: v.id }, [
+    return [
       el("div", { classe: "tete-info" }, [el("h3", { texte: v.titre }), window.FAVORIS ? window.FAVORIS.bouton("voix", v.id, v.titre) : null]),
       el("p", { classe: "meta" }, [etiquette ? el("span", { classe: "etiquette etiquette--" + v._type.replace(/\s+/g, "-").replace("à", "a"), texte: etiquette }) : null, meta]),
-      lecteur,
+      v.audio ? null : el("p", { classe: "meta", texte: voix.mode === "prive" ? "Fichier audio en cours de transfert" : "Extrait audio à venir" }),
       v.resume ? el("p", { classe: "resume-extrait", texte: v.resume }) : null,
       (v.divergences || []).length ? el("div", { classe: "divergence" }, [el("strong", { texte: "Écart avec le livre" })].concat(
         v.divergences.map(function (d) { return el("p", { texte: d }); }))) : null,
       (v.personnes || []).length ? el("p", { classe: "meta noms-cliquables" }, [el("strong", { texte: "Personnes évoquées : " })].concat(
         v.personnes.flatMap(function (n, i) { return i ? [", ", S.personne(n)] : [S.personne(n)]; }))) : null,
       liste("Lieux : ", v.lieux),
+      // « Voir dans le livre » ouvre le chapitre lui-même, comme « Lire la suite » dans le fil (Samuel, 8/12/2026)
+      n != null ? el("p", { classe: "liens-croises" }, [
+        el("a", { href: S.racine + "livre/lire.html#chapitre-" + n, texte: "Voir dans le livre" }), n ? " Chapitre " + n + (c && c.page ? ", p. " + c.page : "") : null]) : null,
       reserve(v),
       origine(v)
-    ]);
+    ];
   }
 
-  function enteteGroupe(n, g) {
-    if (n === "hors") return el("h2", null, [el("small", { texte: "Ce que le livre ne raconte pas" }), "Témoignages hors livre"]);
-    if (n === 0) return el("h2", null, [el("small", { texte: pages[0] ? "Avant le premier chapitre, p. " + pages[0] : "Avant le premier chapitre" }), "Prologue"]);
-    return el("h2", null, [el("small", { texte: "Chapitre " + n + (pages[n] ? ", p. " + pages[n] : "") }), g.chapitre.titre]);
+  var ouverts = {};   // tuiles dépliées, gardées quand la liste se refait
+  function tuile(v, liste, ancre) {
+    var m = E.morceau(v), id = "details-" + v.id;
+    var ecouter = el("button", { type: "button", classe: "tuile__ecouter", "data-ecoute": v.id, "data-nom": m.titre + (m.precision ? ", " + m.precision : ""), disabled: v.audio ? null : "" }, [
+      E.pochette(m),
+      el("span", { classe: "tuile__textes" }, [
+        el("span", { classe: "tuile__titre" }, [el("span", { classe: "tuile__onde", "aria-hidden": "true" }, [el("i"), el("i"), el("i")]), m.titre]),
+        el("span", { classe: "tuile__detail" }, [el("b", { texte: m.detail }), m.precision ? " · " + m.precision : null])
+      ]),
+      v.audio ? el("span", { classe: "tuile__duree", texte: v.duree }) : null
+    ]);
+    ecouter.addEventListener("click", function () { E.ecouter(v, liste); });
+    S.ecoute.marquer(ecouter);
+    var zone = el("div", { classe: "tuile__plus-zone", id: id, hidden: "" });
+    var plus = el("button", { type: "button", classe: "tuile__plus", "aria-controls": id, "aria-label": "En savoir plus : " + v.titre }, [S.icone("plus")]);
+    function deplier(oui) {
+      if (oui && !zone.firstChild) details(v).forEach(function (n) { if (n) zone.appendChild(n); });
+      zone.hidden = !oui;
+      plus.setAttribute("aria-expanded", String(oui));
+      ouverts[v.id] = oui;
+    }
+    plus.addEventListener("click", function () { deplier(zone.hidden); });
+    deplier(!!ouverts[v.id]);
+    return el("li", { classe: "tuile", id: v.id }, [ancre ? el("span", { classe: "tuile__ancre", id: ancre }) : null, ecouter, plus, zone]);
+  }
+
+  function entetePartie(cle) {
+    if (cle === "hors") return el("h2", null, [el("small", { texte: "Ce que le livre ne raconte pas" }), "Témoignages hors livre"]);
+    if (cle === "avant") return el("h2", null, [el("small", { texte: "Avant le premier chapitre" }), "Prologue"]);
+    if (cle === "autre") return el("h2", { texte: "Autres chapitres" });   // chapitre absent du sommaire
+    var p = livre.parties.filter(function (x) { return String(x.numero) === cle; })[0];
+    return el("h2", null, [el("small", { texte: "Partie " + p.numero }), p.titre]);
   }
 
   function rendre() {
@@ -145,24 +162,19 @@
       return (!choix.type || v._type === choix.type) && (!choix.partie || partieDe(v) === choix.partie) &&
         (mots.every(function (m) { return v._texte.indexOf(m) !== -1; }) || entendus.indexOf(v.id) !== -1);
     });
-    var groupes = {}, ordre = [];
-    choisis.forEach(function (v) {
-      var n = numero(v); if (n == null) n = "hors";
-      if (!groupes[n]) { groupes[n] = { chapitre: v.chapitre, extraits: [] }; ordre.push(n); }
-      groupes[n].extraits.push(v);
-    });
-    ordre.sort(function (a, b) { return a === "hors" ? 1 : b === "hors" ? -1 : a - b; });
-
-    var zone = document.getElementById("extraits");
+    choisis = E.ranger(choisis);
+    var zone = document.getElementById("extraits"), partie = null, tuiles = null, dernier = null;
     zone.textContent = "";
-    ordre.forEach(function (n) {
-      var g = groupes[n];
-      var section = el("section", { classe: "groupe-chapitre" + (n === "hors" ? " groupe-hors-livre" : ""), id: n === "hors" ? "hors-livre" : "chapitre-" + n }, [enteteGroupe(n, g)]);
-      if (n === "hors") section.appendChild(el("p", { classe: "discret", texte: "Des souvenirs et des conversations qui ne correspondent à aucun chapitre." }));
-      // « Voir dans le livre » ouvre le chapitre lui-même, comme « Lire la suite » dans le fil (Samuel, 8/12/2026)
-      else section.appendChild(el("p", { classe: "liens-croises" }, [el("a", { href: S.racine + "livre/lire.html#chapitre-" + n, texte: "Voir dans le livre" })]));
-      section.appendChild(el("div", { classe: "grille-extraits" }, g.extraits.map(carteExtrait)));
-      zone.appendChild(section);
+    choisis.forEach(function (v) {
+      var cle = partieDe(v), n = numero(v);
+      if (cle !== partie) {   // le titre de la partie, entre les tuiles
+        partie = cle; dernier = null;
+        tuiles = el("ul", { classe: "tuiles", role: "list" });
+        zone.appendChild(el("section", { classe: "partie-voix", id: cle === "hors" ? "hors-livre" : null }, [entetePartie(cle), tuiles]));
+      }
+      // #chapitre-12, suivi depuis le livre et le fil : le premier enregistrement du chapitre
+      tuiles.appendChild(tuile(v, choisis, n != null && n !== dernier ? "chapitre-" + n : null));
+      dernier = n;
     });
     var audibles = choisis.filter(function (v) { return v.audio; }).length;
     document.getElementById("compte-voix").textContent = choisis.length
@@ -170,12 +182,6 @@
         (voix.mode === "prive" && audibles < choisis.length ? ", dont " + audibles + " à écouter dès maintenant" : "")
       : "Aucun extrait ne correspond à cette recherche.";
   }
-
-  // Un seul extrait joue à la fois
-  document.addEventListener("play", function (e) {
-    if (e.target.tagName !== "AUDIO") return;
-    Array.prototype.forEach.call(document.querySelectorAll("audio"), function (a) { if (a !== e.target) a.pause(); });
-  }, true);
 
   // Les mots prononcés : le serveur dit dans quels extraits ils se trouvent, sans jamais envoyer la
   // transcription. Une seule question par recherche, après une pause dans la frappe.
@@ -191,11 +197,11 @@
   if (voix.mode === "prive") champ.placeholder = "Un mot prononcé, un lieu, un prénom…";
   if (garde && garde.page) { champ.value = garde.page.q; entendu = garde.page.entendu; }
   rendre();
-  S.suivrePage({ cartes: ".extrait", lire: function () { return { q: champ.value, choix: choix, entendu: entendu }; } });
+  S.suivrePage({ cartes: ".tuile", lire: function () { return { q: champ.value, choix: choix, entendu: entendu }; } });
 
   function montrerCible() {
     var cible = S.ancre();
-    if (cible) cible.scrollIntoView({ block: cible.classList.contains("extrait") ? "center" : "start" });
+    if (cible) cible.scrollIntoView({ block: cible.id === "hors-livre" ? "start" : "center" });
   }
   if (!garde) montrerCible();
   window.addEventListener("hashchange", montrerCible);
@@ -204,7 +210,6 @@
   // qui refuse ces fichiers à tous les autres), ou sur l'ordinateur de Samuel avec le dossier prive/.
   if (voix.mode === "prive") {
     var ajout = function () {
-      if (Array.prototype.some.call(document.querySelectorAll("audio"), function (a) { return !a.paused; })) return void setTimeout(ajout, 3000);
       rendre();
       montrerCible();
     };

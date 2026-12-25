@@ -43,7 +43,13 @@ L'iPad de la famille est antérieur à la version 15 (25/12/2026) : les miniatur
 
 ## Lecteur audio
 
-`site.js` remplace les commandes du navigateur de tout `<audio controls>`, y compris ceux ajoutés après le chargement : bouton rond (3,25 rem), barre épaisse qu'on peut déplacer, temps écoulé et durée (attribut `data-duree` facultatif, affiché avant le chargement). Une seule lecture à la fois dans la page. Cloudflare Pages ne sert pas les MP3 par morceaux (pas d'en-tête `Accept-Ranges`) : on ne pouvait donc pas se déplacer dans un enregistrement, même avec le lecteur de Safari. Au premier déplacement, le lecteur charge le fichier entier et le lit depuis la mémoire, où l'on peut aller partout.
+Refait le 25/12/2026 à la demande de Samuel, sur le modèle de Spotify.
+
+- **La voix de Mamili** est une liste de tuiles, dans l'ordre du livre : la photo de l'enregistrement en pochette, le titre du chapitre à la place du titre, l'année à la place du chanteur. Quand un chapitre a plusieurs enregistrements, leur propre titre suit l'année. Le prologue et les témoignages hors livre gardent leur titre. Le titre de chaque partie s'intercale entre les tuiles. Les trois points ouvrent le reste (résumé, favoris, personnes, lien vers le livre, provenance).
+- **Un seul lecteur, en bas** (`SITE.ecoute`, `site.js`) : −10 s, lecture ou pause, +10 s, barre de position, « Fermer ». Aucune page n'a son propre lecteur : le fil et le livre ont un bouton « Écouter » (`ENREGISTREMENTS.bouton(v)`, `enregistrements.js`) qui le commande. Le livre raconté en images garde le sien et ferme celui du bas.
+- **Les enregistrements s'enchaînent** : la liste affichée (filtres et recherche compris) depuis la page de la voix, l'ordre du livre depuis le fil ou un chapitre. Un seul `<audio>` sert à tous : un iPhone refuserait d'en lancer un second sans qu'on le touche.
+- Tout bouton d'écoute porte `data-ecoute` (identifiant) et `data-nom` ; `SITE.ecoute.marquer` lui donne les classes `choisi` et `en-lecture`.
+- Cloudflare Pages ne sert pas les MP3 par morceaux (pas d'en-tête `Accept-Ranges`). Au premier déplacement (−10 s, +10 s ou barre), le lecteur charge le fichier entier et le lit depuis la mémoire, où l'on peut aller partout.
 
 ## Accueil de l'espace famille (`index.html`, gabarit `data-rubrique-famille`, `assets/js/accueil.js`, `assets/css/accueil.css`)
 
@@ -86,7 +92,7 @@ L'iPad de la famille est antérieur à la version 15 (25/12/2026) : les miniatur
 
 - Tailles : aucun texte sous 15 px sur ordinateur ; sur tablette, étiquettes et textes secondaires à 17 px, champs et listes de 52 px, boutons de 50 px, pastilles de filtre de 46 px, résumés « Lire la transcription » de 44 px avec leur petit triangle redessiné.
 - Filtres en boutons (V2 ; voix, recettes, archives, fil) : affichés directement, avec leur nombre, à la place des listes repliées. Seul le choix d'une personne dans les recettes reste une liste, repliée sous « De qui ? ».
-- Très grand texte : le lecteur audio passe le temps sous la barre sur téléphone ; le bandeau d'ordinateur passe à la ligne au lieu de déborder.
+- Très grand texte : le bandeau d'ordinateur passe à la ligne au lieu de déborder.
 
 ## Lots
 
@@ -121,9 +127,9 @@ Socle commun dans `assets/js/site.js` ; tout reste dans l'onglet (`sessionStorag
 
 ## La voix continue d'une page à l'autre (lot 3, 24/12/2026)
 
-- Pendant une écoute, et seulement alors, la page suivante s'ouvre dans un cadre posé sur la page qui joue le son (`SITE.ecoute` dans `site.js`). Retour enlève le cadre. Quand plus rien ne joue, le lien suivant ouvre une page ordinaire.
-- **Petit lecteur** : au-dessus de la barre du bas, seulement si le lecteur de la page n'est pas visible. Pause, titre, temps, arrêt. À la fin, « Extrait suivant » est proposé ; rien ne s'enchaîne seul.
-- **Une seule voix à la fois**, y compris entre deux pages superposées ; un film met la voix en pause ; le fil ne lance pas de film pendant une écoute.
+- Tant que le lecteur du bas n'est pas fermé, même en pause, la page suivante s'ouvre dans un cadre posé sur la page qui joue le son (`SITE.ecoute` dans `site.js`). Retour enlève le cadre. Lecteur fermé, le lien suivant ouvre une page ordinaire.
+- **Le lecteur reste** au-dessus de la barre du bas jusqu'à « Fermer », et les enregistrements s'enchaînent (Samuel, 25/12/2026 ; remplace « Extrait suivant »).
+- **Une seule voix à la fois** : la page du cadre commande le lecteur de la page du dessous ; un film met la voix en pause ; le fil ne lance pas de film pendant une écoute.
 - Un changement de page écrit en JavaScript passe par `SITE.ecoute.aller(adresse)` avant `location.href`, sinon la voix s'arrête.
 - L'administration, la déconnexion et les fichiers prennent toujours toute la place : le son s'arrête. Recharger la page aussi.
 - Ne pas ajouter d'en-tête interdisant les cadres (`X-Frame-Options`, `frame-ancestors`) aux pages de la famille : `'self'` est le plus strict possible.
