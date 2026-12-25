@@ -831,7 +831,7 @@
   var ecoute = (function () {
     var PAS = 10;
     var liste = [], rang = -1, morceau = null, fini = false, erreur = false;
-    var jeton = 0, copie = "", complet = false, cible = null, relance = false, suivi = null, dernierEtat = "";
+    var jeton = 0, copie = "", complet = false, cible = null, relance = false, dureeLue = 0, suivi = null, dernierEtat = "";
     var cadre = null, titreDePage = document.title, hauteur = 0;
     var parent_ = null;
     try { if (window.parent !== window && window.parent.SITE) parent_ = window.parent.SITE.ecoute || null; } catch (e) { /* cadre d'un autre site */ }
@@ -876,9 +876,15 @@
     function actif() { return parent_ ? parent_.actif() : !!morceau; }   // en pause aussi, tant qu'on n'a pas fermé
     function etat() { return parent_ ? parent_.etat() : { id: morceau ? morceau.id : "", marche: marche() }; }
 
+    // Durée du fichier, ou celle du catalogue (« 2:09 ») tant qu'il se charge : aucun appui sur ±10 s n'est perdu
+    function dureeTotale() {
+      if (isFinite(son.duration) && son.duration > 0) return son.duration;
+      return morceau.duree.split(":").reduce(function (t, x) { return t * 60 + Number(x); }, 0) || dureeLue;
+    }
     function majTemps() {
       if (!morceau) return;
-      var d = son.duration, ok = isFinite(d) && d > 0, t = cible != null ? cible : son.currentTime, p = ok ? Math.min(1, t / d) : 0;
+      if (isFinite(son.duration) && son.duration > 0) dureeLue = son.duration;
+      var d = dureeTotale(), ok = d > 0, t = cible != null ? cible : son.currentTime, p = ok ? Math.min(1, t / d) : 0;
       ecoulee.textContent = temps(t);
       totale.textContent = ok ? temps(d) : morceau.duree;
       piste.value = String(Math.round(p * 1000));
@@ -918,7 +924,7 @@
     }
     function charger(r, depuis) {
       var j = ++jeton;
-      rang = r; morceau = liste[r]; fini = erreur = complet = relance = false; cible = null;
+      rang = r; morceau = liste[r]; fini = erreur = complet = relance = false; cible = null; dureeLue = 0;
       if (copie) { URL.revokeObjectURL(copie); copie = ""; }
       if (!suivi) { suivi = {}; reprise.suivre(son, "voix", suivi); }   // retenu sur cet appareil (« Reprendre » de l'accueil)
       suivi.id = morceau.id; suivi.titre = morceau.precision || morceau.titre;
@@ -971,8 +977,9 @@
     }
     function decaler(s) { sauter((cible != null ? cible : son.currentTime) + s); }
     function sauter(t) {
-      var d = son.duration, j = jeton;
-      if (!morceau || !isFinite(d) || d <= 0) return;
+      if (!morceau) return;
+      var d = dureeTotale(), j = jeton;
+      if (!(d > 0)) return;
       t = Math.min(d - 0.05, Math.max(0, t));
       fini = false;
       if (complet && cible != null) { cible = t; majTemps(); return; }   // fichier encore en chargement
@@ -997,7 +1004,7 @@
         if (!relance) son.load();
       }).catch(function () { if (j === jeton) { complet = false; son.currentTime = cible; cible = null; maj(); } });
     }
-    piste.addEventListener("input", function () { sauter(Number(piste.value) / 1000 * son.duration); });
+    piste.addEventListener("input", function () { sauter(Number(piste.value) / 1000 * dureeTotale()); });
     ["timeupdate", "loadedmetadata", "durationchange", "seeked"].forEach(function (t) { son.addEventListener(t, majTemps); });
     son.addEventListener("play", function () { relance = false; maj(); });
     son.addEventListener("pause", maj);
