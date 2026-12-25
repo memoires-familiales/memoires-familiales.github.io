@@ -66,7 +66,12 @@ Offres gratuites : Cloudflare Access jusqu'à 50 utilisateurs ; Cloudflare Pages
 - **Un raccourci déjà posé ne change pas** : le supprimer, puis refaire « Sur l'écran d'accueil » depuis l'espace famille.
 - **Connexion** : l'application a ses propres cookies. Depuis iOS 17.2, ceux de Safari sont copiés au moment de l'ajout ; avant, un code est demandé à la
   première ouverture, puis une fois par mois. Taper le code reçu, sans toucher le lien du courriel (il ouvrirait Safari). Les réglages gardés sur l'appareil (taille du texte, lecture en cours) ne sont pas copiés.
-- **Manifeste** : `crossorigin="use-credentials"` est indispensable derrière Access. Pas de service worker : iOS n'en demande pas, et rien n'est gardé hors connexion.
+- **Manifeste** : `crossorigin="use-credentials"` est indispensable derrière Access. Rien n'est gardé hors connexion.
+- **Android** : dans Chrome, ⋮ → « Ajouter à l'écran d'accueil » → « Installer » (« Créer un raccourci » garde la barre d'adresse). Le navigateur de Samsung
+  (« Ajouter la page à » → « Écran d'accueil ») n'installe un site que s'il a un service worker, d'après [son guide](https://developer.samsung.com/internet/android/web-developer-guide.html) :
+  `service-worker.js`, écrit par le même script, ne garde et n'intercepte rien, et `site.js` ne l'enregistre que sur Android. Si le téléphone n'arrive pas à installer
+  l'application, il pose un raccourci à la place, sans le dire.
+- **Icônes d'Android** : `icone-application-192.png` et `icone-application-512.png`, propres au dépôt privé comme `apple-touch-icon.png`. Le manifeste les annonce si elles existent.
 - **Appareils anciens** : voir `docs/ergonomie.md`, « iPhone et iPad anciens ».
 
 ## La base des corrections (Cloudflare D1)

@@ -62,6 +62,8 @@ TEXTE_LIVRE = "prive/livre-texte.js"
 COMPLEMENTS_RECHERCHE = "prive/recherche-complements.js"
 PDF_LIVRE = "prive/livre.pdf"
 ICONE_IOS = "apple-touch-icon.png"
+# La même icône en plus grand, pour Android. Propres au dépôt privé, comme elle (photo de famille).
+ICONES_ANDROID = {"icone-application-192.png": "192x192", "icone-application-512.png": "512x512"}
 CATALOGUE_RECETTES = "prive/recettes.js"
 MEDIAS_RECETTES = "prive/recettes"
 IDENTITES = "prive/identites.js"
@@ -118,7 +120,9 @@ ENTETES = """/*
 #    apple-mobile-web-app-capable (toutes les versions) ou par le manifeste (depuis 11.3).
 #  - crossorigin="use-credentials" : sans lui, le manifeste est demandé sans le cookie de connexion et Cloudflare
 #    Access le renvoie vers sa page de connexion.
-#  - Pas de clé « orientation » (portrait et paysage), ni de service worker (inutile sur iOS ; rien n'est gardé hors connexion).
+#  - Pas de clé « orientation » : portrait et paysage.
+#  - Service worker : le navigateur de Samsung en exige un pour installer le site, sinon l'icône n'est qu'un raccourci qui
+#    garde la barre d'adresse. Il ne garde et n'intercepte rien. site.js ne l'enregistre que sur Android.
 MANIFESTE = "manifest.webmanifest"
 CONTENU_MANIFESTE = {
     "id": "/", "start_url": "/", "scope": "/", "display": "standalone",
@@ -126,6 +130,11 @@ CONTENU_MANIFESTE = {
     "background_color": "#101311", "theme_color": "#101311",
     "icons": [{"src": "/" + ICONE_IOS, "sizes": "180x180", "type": "image/png"}],
 }
+SERVICE_WORKER = "service-worker.js"
+CONTENU_SERVICE_WORKER = """/* Demandé par le navigateur de Samsung pour ouvrir le site comme une application, sans barre d'adresse.
+   Ne garde rien sur l'appareil et laisse passer toutes les demandes : la connexion se fait comme d'habitude. */
+self.addEventListener("fetch", function () {});
+"""
 BALISE_ECRAN = '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
 BALISE_TITRE = '<meta name="apple-mobile-web-app-title" content="Mamili">\n'
 BALISES_APPLICATION = (
@@ -159,7 +168,7 @@ def protege(rel, code_seulement):
     """Fichier que la remise à l'image ne supprime jamais."""
     if rel.split("/")[0] in PROTEGES:
         return True
-    return code_seulement and (rel == "prive" or rel.startswith("prive/") or rel == ICONE_IOS)
+    return code_seulement and (rel == "prive" or rel.startswith("prive/") or rel in (ICONE_IOS, *ICONES_ANDROID))
 
 
 def etat_prive(sortie):
@@ -285,7 +294,10 @@ def declarer_application(sortie, noms):
             sys.exit(f"{nom} : balise « viewport » habituelle introuvable, la page ne serait pas déclarée comme application.")
         titre = "" if BALISE_TITRE in page else BALISE_TITRE
         (sortie / nom).write_text(page.replace(BALISE_ECRAN, BALISE_ECRAN + titre + BALISES_APPLICATION), encoding="utf-8")
-    (sortie / MANIFESTE).write_text(json.dumps(CONTENU_MANIFESTE, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    grandes = [{"src": "/" + nom, "sizes": taille, "type": "image/png"} for nom, taille in ICONES_ANDROID.items() if (sortie / nom).is_file()]
+    manifeste = {**CONTENU_MANIFESTE, "icons": CONTENU_MANIFESTE["icons"] + grandes}
+    (sortie / MANIFESTE).write_text(json.dumps(manifeste, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (sortie / SERVICE_WORKER).write_text(CONTENU_SERVICE_WORKER, encoding="utf-8")
 
 
 def ecrire_site(sortie, a_copier, vides, code_seulement):
@@ -382,15 +394,15 @@ def main():
 
     a_copier = {n: RACINE / n for n in fichiers_du_site()}
     vides = {}
-    icone_en_ligne = sortie / ICONE_IOS
     if args.sans_donnees:
-        if icone_en_ligne.is_file():
+        if any((sortie / nom).is_file() for nom in (ICONE_IOS, *ICONES_ANDROID)):
             sys.exit("Le dossier de sortie contient déjà l’icône privée. Utilisez un dossier vide pour --sans-donnees.")
     else:
-        for source_icone in (args.prive / ICONE_IOS, icone_en_ligne):
-            if source_icone.is_file():
-                a_copier[ICONE_IOS] = source_icone
-                break
+        for icone in (ICONE_IOS, *ICONES_ANDROID):
+            for source_icone in (args.prive / icone, sortie / icone):
+                if source_icone.is_file():
+                    a_copier[icone] = source_icone
+                    break
 
     # Les appellations confirmées complètent l’arbre dans la recherche et les fiches ; les cadrages centrent
     # les miniatures sur les visages, les illustrations donnent leur photo aux enregistrements. La version déjà en ligne est gardée si cet ordinateur n’en a pas.
@@ -507,7 +519,7 @@ def main():
 
     nb = len(a_copier) + len(vides) + len(retraits)
     taille = sum(f.stat().st_size for f in sortie.rglob("*") if f.is_file() and ".git" not in f.relative_to(sortie).parts)
-    nb_prive = sum(1 for r in a_copier if r.startswith("prive/") or r == ICONE_IOS) + len(retraits)
+    nb_prive = sum(1 for r in a_copier if r.startswith("prive/") or r in (ICONE_IOS, *ICONES_ANDROID)) + len(retraits)
     print(f"Espace famille assemblé dans {sortie} : {nb} fichiers dont {nb_prive} de données, {taille / 1e6:.1f} Mo")
     if not args.sans_donnees:
         publiees = [r for r in choisies if r in RUBRIQUES]
