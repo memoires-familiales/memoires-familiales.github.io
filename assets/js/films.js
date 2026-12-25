@@ -80,6 +80,13 @@
     fiches.push({ f: f, article: article, noms: noms });
   });
 
+  // Dans « Films à préciser », la réponse s'écrit sous le film, dans la liste comme dans la visionneuse
+  var saisieDirecte = !!(C && C.rapide && films.mode !== "demo");
+  function tuile(f, auSucces) {
+    return saisieDirecte && filtre && filtre.type === "preciser" && A_PRECISER[filtre.valeur]
+      ? C.rapide(f, filtre.valeur, { type: "film", charger: chargerPhotos, auSucces: auSucces }) : null;
+  }
+
   // ---------------------------------------------------------------- la visionneuse
 
   function $(id) { return document.getElementById(id); }
@@ -124,6 +131,7 @@
     corps.appendChild(el("div", { classe: "film__media" }, [ecran]));   // « Regarder sur la télé » se place sous l'écran
     corps.appendChild(el("div", { classe: "fiche__texte" }, [
       el("div", { classe: "tete-info" }, [el("h2", { id: "fiche-film-titre", texte: f.titre }), window.FAVORIS ? window.FAVORIS.bouton("film", f.id, f.titre) : null]),
+      tuile(f, function () { C.propositions(f, corrections, "film"); }),
       dl, corrections
     ]));
     var liste = visibles(), rang = liste.indexOf(f);
@@ -241,7 +249,8 @@
   var SANS = { personne: "de personnes indiquées", lieu: "de lieu", annee: "de date" };
   function introduction(onglet, albums) {
     var aider = C && films.mode !== "demo" ? " Vous savez ? Sur la fiche du film, « Proposer une correction »." : "";
-    if (onglet === "preciser") return albums.length ? "Ces films attendent encore un renseignement." + aider : MANQUE.preciser;
+    if (onglet === "preciser") return !albums.length ? MANQUE.preciser : "Ces films attendent encore un renseignement." + (saisieDirecte
+      ? " Ouvrez un album, puis répondez sous le film. « Certain » : seuls vous et Samuel voyez la réponse. « Pas certain » : la famille peut donner son avis." : aider);
     if (!albums.length) return MANQUE[onglet] + aider;
     var sans = fiches.filter(function (x) {
       return onglet === "personne" ? !x.noms.length : onglet === "lieu" ? !x.f.lieu : onglet === "annee" ? !(x.f.date && x.f.date.annee) : !x.f.evenement;
@@ -269,9 +278,13 @@
 
   function appliquer() {
     var visibles = 0;
+    zone.classList.toggle("grille-cartes--preciser", saisieDirecte && !!filtre && filtre.type === "preciser");
     fiches.forEach(function (x) {
       var ok = correspond(x, filtre);
       x.article.hidden = !ok;
+      var ancienne = x.article.querySelector(".rapide"), nouvelle = ok ? tuile(x.f) : null;
+      if (ancienne) ancienne.remove();
+      if (nouvelle) x.article.appendChild(nouvelle);
       if (ok) visibles++;
     });
     $("films-enchainer").hidden = !fiches.some(function (x) { return !x.article.hidden && x.f.fichier; });

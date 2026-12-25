@@ -326,7 +326,7 @@
         el("h2", null, [el("a", { href: lien, texte: titre })]),
         el("span", { classe: "statut-admin", "data-statut": c.statut, texte: infos[c.statut] || c.statut })
       ]),
-      mention(joindre(["Proposition " + c.id, date(c.cree_le), c.auteur?.nom || c.auteur?.email, c.certitude])),
+      mention(joindre(["Proposition " + c.id, date(c.cree_le), c.auteur?.nom || c.auteur?.email, c.certitude && (c.privee ? "Certain" : "Pas certain")])),
     ].concat(c.personne || c.film ? contenu : [el("div", { classe: "fiche-admin__photo" }, [
       vignettePhoto(photoCatalogue, titre, lien), el("div", null, contenu)
     ])]));

@@ -316,6 +316,16 @@
 
   // ---------------------------------------------------------------- rendu de la grille
 
+  // Dans « Date à retrouver », « Lieu à retrouver » et « Visages à reconnaître », la réponse s'écrit sous la photo
+  var saisieDirecte = !!(window.CorrectionPhoto && window.CorrectionPhoto.rapide && donnees.mode !== "demo");
+  function aDemander() {
+    if (!saisieDirecte) return [];
+    return [etat.sansDate && "date", etat.sansLieu && "lieu", etat.identifier && "personnes"].filter(Boolean);
+  }
+  function tuiles(p, auSucces) {
+    return aDemander().map(function (champ) { return window.CorrectionPhoto.rapide(p, champ, { type: "photo", collection: photos, auSucces: auSucces }); });
+  }
+
   function vignette(p, index) {
     var lieu = texteLieu(p, true);
     var date = p.date || {};
@@ -337,7 +347,7 @@
         lieu ? el("span", { classe: "v-lieu", texte: lieu }) : null
       ])
     ]);
-    return el("li", null, [a]);
+    return el("li", null, [a].concat(tuiles(p)));
   }
 
   // Périodes présentes dans la liste, dans l'ordre : { nom, debut (rang de la première photo), nombre }
@@ -373,6 +383,7 @@
     affichees = 0;
     calculerPeriodes();
     $("grille").textContent = "";
+    $("grille").classList.toggle("grille--preciser", aDemander().length > 0);
     afficherSuite();
     var filtre = resultats.length !== photos.length;
     $("compte").textContent = filtre
@@ -439,8 +450,10 @@
     if (ancienCoeur) ancienCoeur.remove();
     if (coeur) $("fiche-tete").appendChild(coeur);
 
-    var dl = $("fiche-details");
+    var dl = $("fiche-details"), rapides = $("fiche-rapide");
     dl.textContent = "";
+    rapides.textContent = "";
+    tuiles(p, function () { window.CorrectionPhoto.propositions(p, dl); }).forEach(function (t) { rapides.appendChild(t); });
 
     var personnes = p._personnes.map(function (n) {
       if (I && I.fiche(n)) return S.personne(n, true, "lien-filtre");   // sa fiche, qui donne aussi toutes ses photos
@@ -731,7 +744,9 @@
     var intro = $("albums-intro");
     if (triAlbums === "preciser") {
       var aCompleter = photos.filter(function (p) { return p.a_identifier || !(p.date && p.date.annee) || !aLieu(p); }).length;
-      intro.textContent = nb(aCompleter, "photo a", "photos ont") + " encore quelque chose à compléter. Ouvrez un album, choisissez une photo, puis « Proposer une correction ».";
+      intro.textContent = nb(aCompleter, "photo a", "photos ont") + " encore quelque chose à compléter. Ouvrez un album, " + (saisieDirecte
+        ? "puis répondez sous la photo. « Certain » : seuls vous et Samuel voyez la réponse. « Pas certain » : la famille peut donner son avis."
+        : "choisissez une photo, puis « Proposer une correction ».");
       intro.hidden = false;
     } else {
       intro.hidden = true;
