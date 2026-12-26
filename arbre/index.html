@@ -52,16 +52,6 @@
         <button type="button" role="tab" id="onglet-fiche" aria-controls="fiche-personne" aria-selected="false">Fiche et contenus</button>
       </div>
       <div class="famille" id="famille" role="tabpanel" aria-labelledby="onglet-arbre"></div>
-      <template id="corr-arbre"><section class="corr-arbre"><details><summary class="bouton">Proposer une correction</summary>
-<form>
-<fieldset class="choix-radios"><legend>Information à corriger</legend><label><input type="radio" name="champ" value="Identité" checked><span>Identité</span></label><label><input type="radio" name="champ" value="Naissance"><span>Naissance</span></label><label><input type="radio" name="champ" value="Décès"><span>Décès</span></label><label><input type="radio" name="champ" value="Lien de parenté"><span>Lien de parenté</span></label><label><input type="radio" name="champ" value="Biographie"><span>Biographie</span></label><label><input type="radio" name="champ" value="Source"><span>Source</span></label><label><input type="radio" name="champ" value="Autre précision"><span>Autre précision</span></label></fieldset>
-<label>Votre proposition<textarea name="remarque" rows="3" maxlength="3000" required></textarea></label>
-<label>Source ou souvenir à l’appui (facultatif)<textarea name="source" rows="2" maxlength="1500"></textarea></label>
-<div data-certitude></div>
-<p class="identite petit" hidden></p>
-<label>Votre prénom et votre nom<input name="auteur" autocomplete="name" maxlength="120" required></label>
-<button class="bouton" type="submit">Envoyer la proposition</button></form></details>
-<p role="status"></p><div class="avis-famille"></div><a href="../participer/corrections.html">Voir toutes les corrections proposées</a></section></template>
       <article class="fiche-personne" id="fiche-personne" role="tabpanel" aria-labelledby="onglet-fiche" hidden></article>
     </div>
   </div>

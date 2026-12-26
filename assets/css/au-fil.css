@@ -104,19 +104,6 @@
 }
 .fil-fin p { margin: 0 0 0.8rem; font-style: italic; }
 
-/* Ce qui manque, à compléter sur place */
-.fil-carte__completer { display: flex; flex-wrap: wrap; gap: 0.6rem; }
-.fil-carte__participation > :empty { display: none; }
-.fil-carte__participation > * + * { margin-top: 0.6rem; }
-.fil-carte__propositions .propositions { margin-bottom: 0.4rem; }
-.fil-carte__merci { padding: 0.7rem 0.9rem; border-radius: 0.7rem; background: var(--fond-valide); color: var(--valide); font-family: var(--sans); }
-.express { display: grid; flex: 1 1 100%; gap: 0.7rem; min-width: 0; padding: 0.9rem 1rem; border: 1px solid var(--cafe); border-radius: 0.8rem; background: var(--creux); font-family: var(--sans); }
-.express > * { min-width: 0; margin: 0; }
-.express__titre { font-weight: 600; }
-.express input[type="text"], .express textarea { width: 100%; min-height: 3.1rem; padding: 0.6rem 0.85rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--carton); color: var(--encre); font: 1.0625rem/1.35 var(--sans); }
-.express summary { display: flex; align-items: center; min-height: 2.75rem; color: var(--cafe-fonce); cursor: pointer; }
-.express details > input + textarea { margin-top: 0.6rem; }
-
 @media (max-width: 40rem) {
   .fil-cartes { gap: 1.25rem; }
   .fil-carte { border-radius: 0; border-left: 0; border-right: 0; margin: 0 calc(-1 * var(--marge)); }

@@ -1265,28 +1265,25 @@ def controler_v2(navigateur, base):
     # Fil : une information manquante se propose dans la carte, par le circuit des corrections
     page.goto(base + "au-fil/index.html?genre=photos")
     page.wait_for_timeout(700)
-    boutons = page.locator(".fil-carte__completer button")
+    saisies = page.locator(".fil-carte__participation form")
     for _ in range(6):   # l'ordre est tiré au hasard : on descend jusqu'à une photo à compléter
-        if boutons.count():
+        if saisies.count():
             break
         page.evaluate("window.scrollTo(0, document.documentElement.scrollHeight)")
         page.wait_for_timeout(200)
-    verifier(boutons.count() >= 1, f"{nom} le fil doit proposer de compléter une photo")
-    if boutons.count():
-        boutons.first.click()
-        formulaire = page.locator(".express")
-        page.wait_for_timeout(300)
-        verifier(formulaire.locator("input[type=text]:visible").count() == 1, f"{nom} le petit formulaire ne demande qu'une information")
-        verifier("Alice ESSAI" in formulaire.inner_text(), f"{nom} l'identité du compte doit être reprise")
-        formulaire.locator("input[type=text]:visible").fill("essai")
-        formulaire.get_by_text("Certain", exact=True).click()
-        verifier("Samuel" in formulaire.inner_text(), f"{nom} « Certain » doit prévenir que la proposition reste privée")
-        formulaire.get_by_role("button", name="Envoyer").click()
+    verifier(saisies.count() >= 1, f"{nom} le fil doit proposer de compléter une photo, sans rien ouvrir")
+    if saisies.count():
+        carte = page.locator(".fil-carte__participation", has=page.locator("form")).first
+        verifier(carte.locator("form input[type=text]:visible").count() == 1, f"{nom} la tuile ne demande qu'une information")
+        carte.locator("form input[type=text]:visible").fill("essai")
+        carte.get_by_text("Certain", exact=True).click()
+        carte.get_by_role("button", name="Envoyer").click()
         page.wait_for_timeout(400)
         envoi = [e for e in envois if e[0] == "POST" and e[1] == "corrections"][-1][2]
         verifier(envoi["certitude"] == "J'en suis sûr(e)" and envoi["auteur"]["nom"] == "Alice ESSAI", f"{nom} proposition envoyée : {envoi}")
         remplis = [k for k, v in envoi["propose"].items() if v]
         verifier(len(remplis) == 1, f"{nom} une seule information proposée : {remplis}")
+        verifier("Envoyé" in page.locator(".fil-carte .rapide--envoye").first.inner_text(), f"{nom} la tuile du fil devient verte")
 
     # Voix : jamais de transcription pour un membre, mais la recherche en tient compte
     page.goto(base + "voix/index.html")
@@ -2052,8 +2049,12 @@ def controler_a_confirmer(navigateur, base):
     """Album « À confirmer » : deux boutons sous la proposition d'un proche, sans « Envoyer » ni nom d'auteur."""
     for ecran, taille in (("téléphone", {"width": 390, "height": 844}), ("ordinateur", {"width": 1440, "height": 900})):
         nom, envois = f"[à confirmer, {ecran}]", []
+        def sans_approximation(contexte):   # les propositions seules ; les dates approximatives ont leur essai
+            contexte.route("**/prive/photos.js", lambda route: route.fulfill(content_type="text/javascript",
+                           body=re.sub(r'"approximative":\s*true', '"approximative":false', route.fetch().text())))
         contexte = navigateur.new_context(viewport=taille)
         simuler_api(contexte, envois)
+        sans_approximation(contexte)
         page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
         page.click("[data-tri-albums=preciser]")
         carre = page.locator(".album", has_text="À confirmer")
@@ -2070,6 +2071,7 @@ def controler_a_confirmer(navigateur, base):
                        fiche(5, {"film": {"id": film}}, {"lieu": "Oran"})]
         contexte = navigateur.new_context(viewport=taille)
         simuler_api(contexte, envois, corrections=corrections)
+        sans_approximation(contexte)
         page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
         page.click("[data-tri-albums=preciser]")
         carre = page.locator(".album", has_text="À confirmer")
@@ -2099,11 +2101,129 @@ def controler_a_confirmer(navigateur, base):
     # Avis refusé : le bouton revient comme avant
     contexte = navigateur.new_context(viewport=TABLETTE)
     simuler_api(contexte, envois, corrections=corrections, panne=True)
+    sans_approximation(contexte)
     page, _, _ = ouvrir(contexte, base + "phototheque/index.html?a-confirmer=1", attente=600)
     page.get_by_role("button", name="Oui, c'est ça").click()
     page.wait_for_timeout(300)
     verifier(page.locator("#grille [aria-pressed=true]").count() == 0 and "Pas enregistré" in page.inner_text("#grille"), "[à confirmer] panne : l'avis ne doit pas paraître donné")
     contexte.close()
+
+
+def controler_sans_panneau(navigateur, base):
+    """Rien ne s'ouvre non plus pour une date approximative, dans une fiche ouverte hors des albums, au fil et dans l'arbre."""
+    for ecran, taille in (("téléphone", {"width": 390, "height": 844}), ("tablette", TABLETTE)):
+        nom, envois = f"[sans panneau, {ecran}]", []
+        contexte = navigateur.new_context(viewport=taille)
+        simuler_api(contexte, envois)
+
+        def dernier():
+            return [e for e in envois if e[0] == "POST"][-1]
+
+        # Date approximative : question dans l'album « À confirmer », dans la fiche ; un seul toucher
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html?a-confirmer=1", attente=700)
+        approx = page.evaluate("PHOTOTHEQUE.photos.filter(p => p.date.approximative && p.date.annee).map(p => ({ id: p.id, numero: p.numero, date: p.date.libelle }))")
+        tuiles = page.locator("#grille .rapide--avis")
+        verifier(approx and tuiles.count() == len(approx), f"{nom} une question par date approximative : {tuiles.count()} sur {len(approx)}")
+        tuiles.first.get_by_role("button", name="Je ne pense pas").click()
+        page.wait_for_timeout(300)
+        envoi = dernier()
+        verifier(envoi[1] == "corrections/verifier" and envoi[2]["avis"] == "doute" and envoi[2]["date"] in [a["date"] for a in approx], f"{nom} avis sur la date : {envoi}")
+        page.locator("#grille .vignette").first.click()
+        page.wait_for_timeout(300)
+        verifier(page.locator("#fiche-rapide .avis-direct__doute[aria-pressed=true]").count() == 1, f"{nom} la fiche garde l'avis sur la date")
+        page.click("#fermer")
+        page.wait_for_timeout(400)
+
+        # Fiche ouverte depuis toutes les photos : ce qui manque se complète, un bouton par information
+        manque = page.evaluate("(PHOTOTHEQUE.photos.find(p => !p.retiree && !p.date.annee && !(p.lieu && p.lieu.ville)) || {}).numero")
+        verifier(bool(manque), f"{nom} il faut un exemple sans date ni lieu")
+        page.goto(base + "phototheque/index.html?tout#" + manque)
+        page.wait_for_timeout(600)
+        choix = page.locator("#fiche-rapide .rapide-choix")
+        verifier(choix.locator("[data-champ]").count() >= 2 and choix.locator("form").count() == 1, f"{nom} plusieurs informations, un seul champ")
+        choix.locator("[data-champ=date]").click()
+        choix.locator("input[type=text]").first.fill("été 1958")
+        choix.locator("[data-champ=lieu]").click()
+        choix.locator("input[type=text]").first.fill("Oran")
+        choix.get_by_role("button", name="Envoyer").click()
+        page.wait_for_timeout(300)
+        verifier(dernier()[2]["propose"]["lieu"] == "Oran" and not dernier()[2]["propose"]["date"], f"{nom} seule l'information choisie part : {dernier()}")
+        verifier("rapide-choix__fait" in choix.locator("[data-champ=lieu]").get_attribute("class"), f"{nom} l'information envoyée est cochée")
+        choix.locator("[data-champ=date]").click()
+        verifier(choix.locator("input[type=text]").first.input_value() == "été 1958", f"{nom} le texte commencé reste en changeant de bouton")
+        verifier(debordement(page) <= 1, f"{nom} la fiche déborde")
+
+        # Arbre : l'information se touche, s'écrit, s'envoie ; jamais de date demandée pour une personne vivante
+        page.goto(base + "arbre/index.html")
+        page.wait_for_timeout(400)
+        page.click("#onglet-fiche")
+        page.wait_for_timeout(300)
+        zone = page.locator("#completer-personne")
+        verifier(zone.locator("details, dialog").count() == 0 and zone.locator("form:visible").count() == 1, f"{nom} arbre : le champ est là, sans rien ouvrir")
+        zone.locator("[data-champ=naissance-lieu]").click()
+        zone.locator("input[type=text]").first.fill("Oran")
+        zone.get_by_role("button", name="Envoyer").click()
+        page.wait_for_timeout(300)
+        envoi = dernier()[2]
+        verifier(envoi["propose"] == {"champ": "Naissance", "remarque": "Lieu : Oran"} and envoi["personne"]["id"] and "photo" not in envoi, f"{nom} arbre : {envoi}")
+        verifier("Envoyé" in zone.inner_text() and "Oran" in zone.inner_text(), f"{nom} arbre : tuile verte")
+        zone.locator("[data-champ=autre]").click()
+        verifier(zone.locator("textarea:visible").count() == 1, f"{nom} arbre : place pour écrire plus long")
+        verifier(debordement(page) <= 1, f"{nom} l'arbre déborde")
+        vivante = page.evaluate("(ARBRE.personnes.find(p => p.vivant === true) || {}).id")
+        if vivante:
+            page.goto(base + "arbre/index.html?v#" + vivante)
+            page.wait_for_timeout(500)
+            verifier(page.locator("#completer-personne [data-champ$=-date]").count() == 0, f"{nom} arbre : pas de date demandée pour une personne vivante")
+        verifier(not erreurs, f"{nom} erreurs JavaScript : {erreurs}")
+        contexte.close()
+
+
+def controler_administration(navigateur, base):
+    """Administration : « Accepter » et « Refuser » sous chaque proposition, le reste dans un repli."""
+    nom, envois = "[administration, corrections]", []
+    html = subprocess.run(["node", "--input-type=module", "-e",
+        "import { page } from './functions/_lib/page-admin.js'; import { readFileSync } from 'node:fs';"
+        "const t = readFileSync('functions/administration/index.js', 'utf8');"
+        "const c = /const contenu = `([\\s\\S]*?)`;/.exec(t)[1].replace(/\\$\\{.*?\\}/g, ''), s = /const scripts = `([\\s\\S]*?)`;/.exec(t)[1];"
+        "console.log(page('Administration', c, s));"], cwd=RACINE, capture_output=True, text=True, check=True).stdout
+    for ecran, taille in (("téléphone", {"width": 390, "height": 844}), ("ordinateur", {"width": 1440, "height": 900})):
+        contexte = navigateur.new_context(viewport=taille)
+
+        def fiche(i, **plus):
+            return {"id": i, "cree_le": "2026-12-26T08:00:00Z", "photo": {"numero": "P0001", "id": ""}, "actuel": {"date": ""}, "propose": {"date": "été 1958"}, "certitude": "Je crois, à vérifier",
+                    "auteur": {"nom": "Alice ESSAI", "email": ""}, "statut": "proposée", "revision": 0, "avis": {"confirme": 1, "doute": 0}, "historique": [], **plus}
+        corrections = [fiche(1), fiche(2, statut="à vérifier", revision=1), fiche(3, verification="date", auteur={"nom": "", "email": ""}), fiche(4, statut="confirmée", revision=1)]
+
+        def api(route):
+            r = route.request
+            if r.method == "POST":
+                i, corps = int(r.url.split("/corrections/")[1].split("/")[0]), r.post_data_json
+                envois.append((i, corps))
+                if i == 2:
+                    return route.fulfill(status=409, json={"message": "La décision a changé."})
+                next(c for c in corrections if c["id"] == i).update(statut=corps["statut"], revision=corps["revision"] + 1)
+                return route.fulfill(json={"ok": True})
+            route.fulfill(json={"corrections": corrections})
+        contexte.route("**/api/**", api)
+        contexte.route("**/administration/", lambda route: route.fulfill(content_type="text/html", body=html))
+        page, erreurs, _ = ouvrir(contexte, base + "administration/", attente=500)
+        cartes = page.locator(".fiche-admin")
+        verifier(cartes.count() == 3 and page.locator(".decision-directe").count() == 3, f"{nom} deux boutons par proposition à examiner")
+        verifier("soumise à la famille" in cartes.nth(2).inner_text() and "Date approximative" in cartes.nth(2).inner_text(), f"{nom} date soumise à la famille : dite comme telle")
+        verifier(debordement(page) <= 1, f"{nom} {ecran} : la page déborde")
+        cartes.nth(1).get_by_role("button", name="Refuser").click()
+        page.wait_for_timeout(300)
+        verifier("La décision a changé" in cartes.nth(1).inner_text() and cartes.nth(1).get_by_role("button", name="Accepter").is_enabled(), f"{nom} refus du serveur montré, boutons rendus")
+        cartes.nth(0).get_by_role("button", name="Accepter").click()
+        page.wait_for_timeout(200)
+        verifier("Acceptée" in cartes.nth(0).inner_text() and envois[-1] == (1, {"statut": "confirmée", "revision": 0, "note": ""}), f"{nom} accepté en un toucher : {envois[-1]}")
+        page.wait_for_timeout(1000)
+        verifier(cartes.count() == 2, f"{nom} la proposition acceptée quitte « À examiner »")
+        page.select_option("#etat-admin", "confirmée")
+        verifier(page.locator(".decision-directe").count() == 0 and "Changer la décision" in cartes.first.inner_text(), f"{nom} une décision prise se change dans le repli")
+        verifier(not erreurs, f"{nom} erreurs JavaScript : {erreurs}")
+        contexte.close()
 
 
 def espace_avec_exemples(dossier, espace, site):
@@ -2168,6 +2288,8 @@ def main():
             print("Date, lieu et personne sous chaque photo…")
             controler_saisie_directe(navigateur, base)
             controler_a_confirmer(navigateur, base)
+            controler_sans_panneau(navigateur, base)
+            controler_administration(navigateur, base)
             print("Retour et repères…")
             for ecran in ("telephone", "tablette", "ordinateur"):
                 controler_retour(navigateur, base, ecran)

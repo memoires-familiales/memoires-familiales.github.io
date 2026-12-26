@@ -785,13 +785,6 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 }
 
 /* Choix en boutons (radios) dans les formulaires de proposition */
-.choix-radios { display: flex; flex-wrap: wrap; gap: 0.5rem; min-width: 0; margin: 0; padding: 0; border: 0; }
-.choix-radios legend { padding: 0 0 0.4rem; }
-.choix-radios label { position: relative; display: inline-flex; margin: 0; }
-.choix-radios input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.choix-radios span { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0.3rem 1rem; border: 1.5px solid var(--cafe); border-radius: 999px; background: var(--carton); font: 1rem/1.2 var(--sans); cursor: pointer; }
-.choix-radios input:checked + span { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); font-weight: 600; }
-.choix-radios input:focus-visible + span { outline: 3px solid var(--cafe-fonce); outline-offset: 3px; }
 
 /* L'année en haut à gauche, qui suit le défilement, et le choix d'une décennie */
 .repere-annee { position: fixed; top: calc(var(--sous-bandeau, 4rem) + 0.6rem); left: max(var(--marge), env(safe-area-inset-left)); z-index: 39; font-family: var(--sans); }
@@ -867,8 +860,8 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 .rapide form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; margin: 0; }
 .rapide form > * { min-width: 0; margin: 0; }
 .rapide form > [hidden] { display: none; }
-.rapide input[type="text"] { width: 100%; min-height: 3rem; padding: 0.5rem 0.8rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--creux); color: var(--encre); font: 1.0625rem/1.35 var(--sans); }
-.rapide input[type="text"]:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
+.rapide input[type="text"], .rapide textarea { width: 100%; min-height: 3rem; padding: 0.5rem 0.8rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--creux); color: var(--encre); font: 1.0625rem/1.35 var(--sans); }
+.rapide input[type="text"]:focus, .rapide textarea:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
 .rapide .certitude__choix span { background: var(--creux); color: var(--encre-douce); }
 .rapide .certitude__choix input:checked + span { background: var(--encre); color: var(--papier); }
 .rapide .bouton { width: 100%; min-height: 3rem; font-size: 1.0625rem; }
@@ -882,7 +875,20 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 .rapide__coche svg { display: block; width: 100%; height: 100%; }
 .rapide__coche path { fill: none; stroke: var(--fond-valide); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 22; }
 .rapide__autre { min-height: 2.75rem; margin-top: 0.4rem; padding: 0; border: 0; background: none; color: inherit; font: 1rem/1.3 var(--sans); text-align: left; text-decoration: underline; cursor: pointer; }
-.fiche__rapide, .fiche-film .rapide { max-width: 26rem; }
+.fiche__rapide, .fiche-film .rapide, .fiche-film .rapide-choix { max-width: 26rem; }
+
+/* Plusieurs informations possibles : un bouton par information, le champ juste dessous, au même endroit */
+.rapide-choix { min-width: 0; margin-top: 0.7rem; padding: 0.7rem; border: 1px solid var(--filet); border-radius: 0.8rem; background: var(--carton); font-family: var(--sans); }
+.rapide-choix__boutons { display: grid; grid-template-columns: repeat(auto-fit, minmax(6.2rem, 1fr)); gap: 0.4rem; margin-bottom: 0.7rem; }
+.rapide-choix__boutons button { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 2.75rem; padding: 0.3rem 0.5rem; border: 1.5px solid transparent; border-radius: 999px; background: var(--creux); color: var(--encre); font: 1rem/1.2 var(--sans); cursor: pointer; }
+.rapide-choix__boutons button[aria-pressed="true"] { border-color: var(--cafe-fonce); font-weight: 700; }
+.rapide-choix__coche { display: none; width: 1.2rem; height: 1.2rem; margin-right: 0.3rem; flex: none; }
+.rapide-choix__coche svg { display: block; width: 100%; height: 100%; }
+.rapide-choix__coche path { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rapide-choix__boutons .rapide-choix__fait { color: var(--valide); }
+.rapide-choix__fait .rapide-choix__coche { display: block; }
+.rapide-choix > .rapide { margin: 0; }
+.rapide-choix > .rapide:not(.rapide--envoye) { padding: 0; border: 0; background: none; }
 @media (prefers-reduced-motion: no-preference) {
   .rapide--anime { animation: rapide-tuile 0.45s ease-out; }
   .rapide--anime .rapide__coche { animation: rapide-coche 0.45s ease-out; }

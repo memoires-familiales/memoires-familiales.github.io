@@ -112,7 +112,11 @@
     if (v.date) {
       var d = lireDate(v.date), courant = texteDate(o.date);
       var e = etatChamp(courant, a.date, v.date, d.libelle);
-      if (e === "applique") o.date = d;
+      if (c.verification === "date") {
+        // Date approximative déjà affichée, jugée bonne : elle garde son texte, sans la mention « approximative »
+        if (e !== "deja") e = "conflit";
+        else if (o.date.approximative) { e = "applique"; o.date = Object.assign({}, o.date, { approximative: false }); }
+      } else if (e === "applique") o.date = d;
       noter("Date", e, courant);
     }
     if (v.lieu) {

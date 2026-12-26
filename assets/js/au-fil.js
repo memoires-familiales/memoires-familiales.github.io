@@ -1,8 +1,8 @@
 /* Au fil des souvenirs : un fil sans fin, tiré au hasard dans tout l'espace famille.
    Photos, films, recettes, extraits de la voix de Mamili, passages du livre et archives
    se suivent en alternant les genres ; de nouvelles cartes arrivent quand on approche du bas.
-   Une photo utile à compléter passe parfois devant (UTILES), avec un bouton pour donner sur place
-   l'information qui manque (contribution express, correction-photo.js).
+   Une photo utile à compléter passe parfois devant (UTILES), avec un champ pour donner sur place
+   l'information qui manque, ou deux boutons pour donner son avis (correction-photo.js).
    L'ordre dépend d'une graine : au retour d'une fiche (bouton Précédent) ou par la barre du bas, le même fil
    est reconstruit et la page revient où on l'avait laissée. « Mélanger » donne un nouveau fil. */
 (function () {
@@ -187,74 +187,37 @@
   /* ---------- Compléter une information ---------- */
 
   var C = window.CorrectionPhoto;
-  var contributions = !!(C && C.express && photos.mode !== "demo");
-  var CHAMPS = [
-    { id: "date", bouton: "Préciser la date", manque: function (o) { return !(o.date && o.date.annee); } },
-    { id: "lieu", bouton: "Préciser le lieu", manque: function (o) { return !lieuTexte(o.lieu); } },
-    { id: "personnes", bouton: "Identifier une personne", manque: function (o) { return o.inconnus > 0; } }
-  ];
+  var contributions = !!(C && C.completer && photos.mode !== "demo");
   // Rien n'est redemandé quand une proposition attend déjà : le serveur le dit pour toute la famille sans
   // révéler les propositions privées (C.enAttente). Une seule lecture de la base pour toute la page.
   var propositions = null;
   if (contributions) C.toutes().then(function (liste) { propositions = liste; document.dispatchEvent(new Event("propositions-pretes")); }, function () { /* base absente */ });
   function manques(o) {
-    return CHAMPS.filter(function (c) { return c.manque(o) && !(propositions && C.enAttente(o, c.id)); });
+    return [!(o.date && o.date.annee) && "date", !lieuTexte(o.lieu) && "lieu", o.inconnus > 0 && "personnes"]
+      .filter(function (champ) { return champ && !(propositions && C.enAttente(o, champ)); });
   }
 
-  // Sous une photo ou un film : ce que la famille propose déjà, et les boutons de ce qui manque
+  // Sous une photo ou un film : les avis attendus (une proposition d'un proche, une date approximative), puis ce qui
+  // manque, à écrire sur place. Rien ne s'ouvre.
   function participation(o, type) {
     if (!contributions) return null;
     var film = type === "film";
-    var zoneProp = el("div", { classe: "fil-carte__propositions" }), zoneBoutons = el("div", { classe: "fil-carte__completer" });
-    var message = el("p", { classe: "fil-carte__merci", role: "status", hidden: "" });
-    var bloc = el("div", { classe: "fil-carte__participation" }, [zoneProp, zoneBoutons, message]);
-
-    function rendreBoutons() {
-      zoneBoutons.textContent = "";
-      manques(o).forEach(function (c) {
-        var b = el("button", { type: "button", classe: "bouton bouton--discret", texte: c.bouton });
-        b.addEventListener("click", function () { ouvrir(c, b); });
-        zoneBoutons.appendChild(b);
-      });
+    var zoneAvis = el("div"), zoneSaisie = el("div");
+    function rendreSaisie() {
+      zoneSaisie.textContent = "";
+      var tuile = C.completer(o, manques(o), { type: type, collection: (photos.photos || []).concat(film ? sources.films : []) });
+      if (tuile) zoneSaisie.appendChild(tuile);
     }
-    function ouvrir(c) {
-      message.hidden = true;
-      zoneBoutons.textContent = "";
-      var formulaire = C.express(o, c.id, {
-        type: type, collection: (photos.photos || []).concat(film ? sources.films : []),
-        auRetour: function () {
-          rendreBoutons();
-          var premier = zoneBoutons.querySelector("button");
-          if (premier) premier.focus();
-        },
-        auSucces: function (privee) {
-          message.textContent = privee ? "Merci ! Votre proposition est enregistrée. Seuls vous et Samuel la voyez." : "Merci ! Votre proposition est enregistrée : la famille peut donner son avis, et Samuel la validera.";
-          message.hidden = false;
-          zoneBoutons.textContent = "";
-          C.toutes().then(function (liste) { propositions = liste; rendrePropositions(); rendreBoutons(); }, function () { /* relu à la prochaine visite */ });
-        }
-      });
-      zoneBoutons.appendChild(formulaire);
-      formulaire.entree.focus({ preventScroll: true });
-    }
-    // Une proposition visible, les autres à la demande
-    function rendrePropositions(toutes) {
-      if (!propositions) return;
-      var liste = C.enCours(propositions, o, film);
-      zoneProp.textContent = "";
-      if (!liste.length) return;
-      function rafraichir() { C.toutes().then(function (l) { propositions = l; rendrePropositions(true); }, function () { /* rien */ }); }
-      zoneProp.appendChild(el("ul", { classe: "propositions" }, (toutes ? liste : liste.slice(0, 1)).map(function (c) { return C.carteProposition(c, rafraichir); })));
-      if (!toutes && liste.length > 1) {
-        var plus = el("button", { type: "button", classe: "lien-filtre", texte: "Voir " + S.pluriel(liste.length - 1, "autre proposition", "autres propositions") });
-        plus.addEventListener("click", function () { rendrePropositions(true); });
-        zoneProp.appendChild(plus);
-      }
-    }
-    rendreBoutons();
-    if (propositions) rendrePropositions();
-    else document.addEventListener("propositions-pretes", function () { rendrePropositions(); if (!bloc.querySelector("form")) rendreBoutons(); }, { once: true });
-    return bloc;
+    rendreSaisie();
+    function rendreAvis() { C.confirmations(C.aConfirmer(propositions, o, film)).forEach(function (t) { zoneAvis.appendChild(t); }); }
+    if (propositions) rendreAvis();
+    else document.addEventListener("propositions-pretes", function () {
+      rendreAvis();
+      // Une réponse déjà commencée n'est jamais effacée
+      var commencee = zoneSaisie.contains(document.activeElement) || Array.prototype.some.call(zoneSaisie.querySelectorAll("input[type=text], textarea"), function (n) { return n.value && !n.hidden; });
+      if (!commencee && !zoneSaisie.querySelector(".rapide--envoye")) rendreSaisie();
+    }, { once: true });
+    return el("div", { classe: "fil-carte__participation" }, [zoneAvis, zoneSaisie]);
   }
 
   /* ---------- Les cartes ---------- */

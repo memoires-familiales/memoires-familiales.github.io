@@ -120,7 +120,7 @@
 
   function charger(apres) {
     C.api("").then(function (j) {
-      donnees = j.corrections || [];
+      donnees = (j.corrections || []).filter(function (c) { return !c.verification; });
       return donnees.some(function (c) { return c.film; }) ? chargerFilms().then(function () { return j; }) : j;
     }).then(function (j) {
       document.getElementById("outils").hidden = false;

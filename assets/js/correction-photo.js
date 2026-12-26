@@ -578,6 +578,7 @@
 
   function resume(c) {
     var p = c.propose || c.valeur || {}, a = c.actuel || {}, lignes = [];
+    if (c.verification) return ["Date à vérifier : " + p.date];
     if (c.personne) return [p.champ + " : " + p.remarque, p.source ? "Source : " + p.source : ""].filter(Boolean);
     if (p.date) lignes.push("Date : " + p.date + (a.date ? " (au lieu de « " + a.date + " »)" : ""));
     if (p.lieu) lignes.push("Lieu : " + p.lieu);
@@ -606,8 +607,9 @@
   // « Oui, c'est ça » ou « Je ne pense pas » : l'avis part aussitôt, sans « Envoyer ». Toucher l'autre bouton le change.
   // La même proposition peut être à l'écran deux fois (liste et fiche) : les deux suivent.
   var AVIS = [["confirme", "Oui, c'est ça"], ["doute", "Je ne pense pas"]];
-  var mesAvis = {};   // numéro de la proposition → avis donné pendant cette visite
-  function avisDe(c) { return mesAvis[c.id] || c.mon_avis || ""; }
+  var mesAvis = {};   // proposition (ou date à vérifier) → avis donné pendant cette visite
+  function cleAvis(c) { return c.verification ? "date|" + (c.photo.id || c.photo.numero) : c.id; }
+  function avisDe(c) { return mesAvis[cleAvis(c)] || c.mon_avis || ""; }
   function avisPossible(c) { return EN_COURS.indexOf(c.statut || "proposée") >= 0 && !c.mien && !c.privee && !c.validee; }
   function boutonsAvis(c, auChangement) {
     var etatAvis = el("p", { classe: "avis-direct__etat", role: "status" });
@@ -631,10 +633,11 @@
         var nom = a.nom || nomMemorise() || (a.email ? "" : (window.prompt("Votre prénom et votre nom :") || "").trim());
         if (!nom && !a.email) return;
         enCours = true;
-        mesAvis[c.id] = avis;
+        mesAvis[cleAvis(c)] = avis;
         etatAvis.textContent = "";
         relireAvis();   // le bouton répond tout de suite ; il revient en arrière si l'envoi échoue
-        api("/" + c.id + "/avis", { method: "POST", body: { avis: avis, nom: nom } }).then(function () {
+        (c.verification ? api("/verifier", { method: "POST", body: { photo: c.photo, date: c.propose.date, avis: avis, nom: nom } })
+          : api("/" + c.id + "/avis", { method: "POST", body: { avis: avis, nom: nom } })).then(function () {
           cache = null;
           enCours = false;
           if (!a.verrouille && nom) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (e) { /* rien */ }
@@ -642,7 +645,7 @@
           if (auChangement) auChangement(avis, avant);
         }, function (e) {
           enCours = false;
-          if (avant) mesAvis[c.id] = avant; else delete mesAvis[c.id];
+          if (avant) mesAvis[cleAvis(c)] = avant; else delete mesAvis[cleAvis(c)];
           relireAvis();
           etatAvis.textContent = e && e.refus ? e.message : "Pas enregistré. Réessayez dans un instant.";
         });
@@ -654,7 +657,19 @@
 
   // Propositions sur lesquelles la personne connectée n'a pas encore donné son avis (album « À confirmer »)
   function aConfirmer(liste, p, film) {
-    return window.CorrectionPhoto.enCours(liste, p, film).filter(function (c) { return avisPossible(c) && !c.mon_avis; });
+    return window.CorrectionPhoto.enCours(liste, p, film).concat(film ? [] : dateAVerifier(liste, p) || [])
+      .filter(function (c) { return avisPossible(c) && !c.mon_avis; });
+  }
+  // Date approximative d'une photo : « est-ce bien ça ? », sans que personne n'ait rien proposé. Le serveur ne garde
+  // la question qu'au premier avis. Rien quand Samuel a déjà tranché.
+  function dateAVerifier(liste, p) {
+    var d = p.date || {};
+    if (!d.approximative || !d.annee || !d.libelle) return null;
+    var posee = liste.filter(function (c) {
+      return c.verification === "date" && c.propose && c.propose.date === d.libelle && c.photo && (p.id ? c.photo.id === p.id : c.photo.numero === p.numero);
+    })[0];
+    if (posee) return avisPossible(posee) ? posee : null;
+    return { verification: "date", statut: "proposée", photo: { numero: p.numero || "", id: p.id || "" }, propose: { date: d.libelle } };
   }
   // Une tuile par proposition, sous la photo ou le film
   function confirmations(propositions) {
@@ -737,7 +752,7 @@
       var anciennes = dl.querySelectorAll(".bloc-propositions");
       Array.prototype.forEach.call(anciennes, function (n) { n.remove(); });
       var siennes = liste.filter(function (c) {
-        if (!visible(c)) return false;
+        if (!visible(c) || c.verification) return false;
         if (film) return c.film && c.film.id === p.id;
         if (c.film || c.personne) return false;
         return (p.numero && c.photo.numero === p.numero) || (p.id && c.photo.id === p.id);
@@ -792,84 +807,25 @@
     retour.focus();
   }
 
-  // ---------------------------------------------------------------- contribution express
+  // ---------------------------------------------------------------- une seule information
 
-  // Envoie une seule information (« date », « lieu » ou « personnes ») ; o : { film, certitude, nom, verrouille, position, remarque }
+  // Envoie une seule information (un champ de RAPIDES) ; o : { sorte, certitude, nom, verrouille }
   function envoyerUne(p, champ, valeur, o) {
-    var propose = { date: null, lieu: null, evenement: null, remplacer: [], retirer: [], ajouter: [], remarque: o.remarque || "" };
+    var propose = { date: null, lieu: null, evenement: null, remplacer: [], retirer: [], ajouter: [], remarque: "" }, film = o.sorte === "film";
     if (champ === "personnes") {
       var connue = ((listes && listes.personnes) || []).some(function (x) { return x.cle === normaliser(valeur); });
-      propose.ajouter.push({ nom: valeur, position: o.position || "", nouveau: !connue });
+      propose.ajouter.push({ nom: valeur, position: "", nouveau: !connue });
     } else propose[champ] = valeur;
     var corps = { propose: propose, certitude: o.certitude, auteur: { nom: o.nom },
       actuel: { date: p.date && p.date.libelle || "", lieu: texteLieu(p), evenement: p.evenement || "", personnes: p.personnes || [] } };
-    corps[o.film ? "film" : "photo"] = o.film ? { id: p.id, titre: p.titre || "" } : { numero: p.numero || "", id: p.id };
+    if (o.sorte === "personne") {
+      corps = { propose: { champ: RAPIDES[champ].fiche, remarque: (RAPIDES[champ].debut || "") + valeur }, certitude: o.certitude,
+        auteur: { nom: o.nom }, personne: { id: p.id, nom: p.nom } };
+    } else corps[film ? "film" : "photo"] = film ? { id: p.id, titre: p.titre || "" } : { numero: p.numero || "", id: p.id };
     return api("", { method: "POST", body: corps }).then(function () {
       if (!o.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: o.nom })); } catch (err) { /* rien */ }
       cache = null;
     });
-  }
-
-  // Une seule information à compléter, sur place (cartes d'« Au fil ») : « date », « lieu » ou « personnes ».
-  // Même circuit que la fenêtre : même envoi, mêmes certitudes, même nom, même validation par Samuel.
-  // o : { type, collection, auSucces(privee), auRetour() }
-  function express(p, champ, o) {
-    if (!listes) construireListes(o.collection || []);
-    var film = o.type === "film";
-    var REGLAGES = {
-      date: { titre: "Quand était-ce ?", exemple: "ex. : été 1958, 12 avril 1947, vers 1950", manque: "Indiquez une date, même approximative." },
-      lieu: { titre: "Où était-ce ?", exemple: "ex. : Casablanca, Maroc", liste: "lieux", libre: "nouveau lieu", manque: "Indiquez un lieu." },
-      personnes: { titre: "Qui reconnaissez-vous ?", exemple: "Tapez le début du nom…", liste: "personnes", libre: "nouveau nom", manque: "Indiquez une personne." }
-    }[champ];
-    var saisie = REGLAGES.liste
-      ? champSuggestions({ liste: function () { return listes[REGLAGES.liste]; }, exemple: REGLAGES.exemple, unite: ["photo", "photos"], libre: REGLAGES.libre })
-      : el("div", null, [el("input", { type: "text", id: "corr-" + (++compteur), autocomplete: "off", placeholder: REGLAGES.exemple })]);
-    var entree = saisie.querySelector("input");
-    var position = champ === "personnes" ? el("input", { type: "text", "aria-label": film ? "À quel moment ?" : "Où sur la photo ?", placeholder: MOTS[film ? "film" : "photo"].position }) : null;
-    var note = el("textarea", { rows: "2", "aria-label": "Précision", placeholder: "Un détail, un souvenir, une source…" });
-    var certitude = choixCertitude();
-    var nom = el("input", { type: "text", "aria-label": "Votre prénom et votre nom", placeholder: "Votre prénom et votre nom", value: nomMemorise(), hidden: "" });
-    var identite = el("p", { classe: "identite petit" });
-    var probleme = el("p", { classe: "correction__erreur", role: "alert", hidden: "" });
-    var envoi = el("button", { type: "submit", classe: "bouton", texte: "Envoyer" });
-    var formulaire = el("form", { classe: "express", novalidate: "" }, [
-      el("label", { "for": entree.id, classe: "express__titre", texte: REGLAGES.titre }), saisie,
-      el("details", null, [el("summary", { texte: "Ajouter une précision (facultatif)" }), position, note]),
-      certitude, nom, identite, probleme,
-      el("div", { classe: "correction__boutons" }, [envoi, el("button", { type: "button", classe: "bouton bouton--discret", texte: "Annuler", onclick: o.auRetour })])
-    ]);
-    var auteur = { nom: "" };
-    auteurConnecte().then(function (a) {
-      auteur = a;
-      nom.hidden = !!a.verrouille;
-      if (a.nom && !nom.value) nom.value = a.nom;
-      identite.textContent = a.verrouille ? "Proposition envoyée en votre nom : " + a.nom : "";
-    });
-    function dire(message, cible) {
-      probleme.textContent = message;
-      probleme.hidden = !message;
-      if (cible) cible.focus();
-    }
-    formulaire.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var valeur = entree.value.trim(), signature = auteur.verrouille ? auteur.nom : nom.value.trim();
-      if (!valeur) return dire(REGLAGES.manque, entree);
-      if (!signature) { nom.hidden = false; return dire("Indiquez votre prénom et votre nom, pour que Samuel sache qui propose.", nom); }
-      dire("");
-      envoi.disabled = true;
-      envoi.textContent = "Envoi en cours…";
-      envoyerUne(p, champ, valeur, { film: film, certitude: certitude.value, nom: signature, verrouille: auteur.verrouille,
-        position: position ? position.value.trim() : "", remarque: note.value.trim() }).then(function () {
-        o.auSucces(certitude.privee);
-      }, function () {
-        // Rien n'est annoncé comme fait : le texte reste là, et la fenêtre complète garde l'envoi par e-mail
-        envoi.disabled = false;
-        envoi.textContent = "Réessayer";
-        dire("Votre proposition n'a pas pu être enregistrée. Réessayez dans un instant.");
-      });
-    });
-    formulaire.entree = entree;
-    return formulaire;
   }
 
   // ---------------------------------------------------------------- saisie sous une photo ou un film
@@ -880,7 +836,14 @@
   var RAPIDES = {
     date: { etiquette: "Date", exemple: "Quand ? Ex. : été 1958", manque: "Écrivez une date, même approximative." },
     lieu: { etiquette: "Lieu", exemple: "Où ? Tapez un lieu", liste: "lieux", manque: "Écrivez un lieu." },
-    personnes: { etiquette: "Personne", exemple: "Qui ? Tapez un nom", liste: "personnes", manque: "Écrivez un nom." }
+    personnes: { etiquette: "Personne", exemple: "Qui ? Tapez un nom", liste: "personnes", manque: "Écrivez un nom.", autre: "Ajouter une autre personne" },
+    // Fiche de l'arbre : « fiche » est l'information corrigée, « debut » ce qui précède la réponse dans la proposition
+    "naissance-date": { etiquette: "Date de naissance", bouton: "Né(e) le", exemple: "Ex. : 12 avril 1910", manque: "Écrivez une date, même approximative.", fiche: "Naissance", debut: "Date : " },
+    "naissance-lieu": { etiquette: "Lieu de naissance", bouton: "Né(e) à", exemple: "Tapez un lieu", liste: "lieux", manque: "Écrivez un lieu.", fiche: "Naissance", debut: "Lieu : " },
+    "deces-date": { etiquette: "Date de décès", bouton: "Mort(e) le", exemple: "Ex. : mars 1985", manque: "Écrivez une date, même approximative.", fiche: "Décès", debut: "Date : " },
+    "deces-lieu": { etiquette: "Lieu de décès", bouton: "Mort(e) à", exemple: "Tapez un lieu", liste: "lieux", manque: "Écrivez un lieu.", fiche: "Décès", debut: "Lieu : " },
+    parente: { etiquette: "Famille", exemple: "Ex. : sœur de Rose", manque: "Écrivez le lien de famille.", fiche: "Lien de parenté", long: true, autre: "Ajouter un autre lien" },
+    autre: { etiquette: "Autre chose", exemple: "Son métier, un souvenir, un nom à corriger…", manque: "Écrivez votre précision.", fiche: "Autre précision", long: true, autre: "Ajouter autre chose" }
   };
   var envoyes = {};           // « photo:identifiant:date » → { textes, privee } : ce que la personne a déjà proposé
   var envoisLus = false;
@@ -890,17 +853,21 @@
   }
   function noterEnvoi(sorte, x, champ, texte, privee) {
     cles(sorte, x, champ).forEach(function (k) {
-      var deja = champ === "personnes" && envoyes[k] ? envoyes[k].textes : [];
+      var deja = RAPIDES[champ].autre && envoyes[k] ? envoyes[k].textes : [];
       envoyes[k] = { textes: deja.indexOf(texte) < 0 ? deja.concat(texte) : deja, privee: privee };
     });
   }
   function champsDe(c) {
     var p = c.propose || {};
+    if (c.personne) return Object.keys(RAPIDES).filter(function (k) {
+      return RAPIDES[k].fiche === p.champ && String(p.remarque || "").indexOf(RAPIDES[k].debut || "") === 0;
+    }).map(function (k) { return [k, p.remarque.slice((RAPIDES[k].debut || "").length)]; });
     return [["date", p.date], ["lieu", p.lieu]].concat((p.ajouter || []).map(function (x) { return ["personnes", x.nom]; }))
       .filter(function (x) { return x[1]; });
   }
+  function sorteDe(c) { return c.personne ? "personne" : c.film ? "film" : "photo"; }
   function relireTuiles() {
-    Array.prototype.forEach.call(document.querySelectorAll(".rapide"), function (n) { if (n.relire) n.relire(); });
+    Array.prototype.forEach.call(document.querySelectorAll(".rapide, .rapide-choix"), function (n) { if (n.relire) n.relire(); });
   }
   // Ses propositions encore en attente : leurs tuiles sont vertes dès l'arrivée sur la page
   function lireEnvois() {
@@ -908,8 +875,8 @@
     envoisLus = true;
     toutes().then(function (liste) {
       liste.slice().reverse().forEach(function (c) {
-        if (!c.mien || c.personne || c.validee || EN_COURS.indexOf(c.statut || "proposée") < 0) return;
-        champsDe(c).forEach(function (x) { noterEnvoi(c.film ? "film" : "photo", c.film || c.photo, x[0], x[1], !!c.privee); });
+        if (!c.mien || c.validee || EN_COURS.indexOf(c.statut || "proposée") < 0) return;
+        champsDe(c).forEach(function (x) { noterEnvoi(sorteDe(c), c.personne || c.film || c.photo, x[0], x[1], !!c.privee); });
       });
       relireTuiles();
     }, function () { envoisLus = false; });
@@ -917,7 +884,7 @@
   // Proposition retirée depuis la fiche : la tuile redevient à remplir
   function oublierEnvoi(c) {
     champsDe(c).forEach(function (x) {
-      cles(c.film ? "film" : "photo", c.film || c.photo || {}, x[0]).forEach(function (k) { delete envoyes[k]; });
+      cles(sorteDe(c), c.personne || c.film || c.photo || {}, x[0]).forEach(function (k) { delete envoyes[k]; });
     });
     envoisLus = false;
     lireEnvois();
@@ -934,7 +901,7 @@
   }
 
   function rapide(p, champ, o) {
-    var film = o.type === "film", sorte = film ? "film" : "photo", R = RAPIDES[champ];
+    var sorte = o.type || "photo", R = RAPIDES[champ];
     var bloc = el("div", { classe: "rapide", tabindex: "-1" });
     var entree = null, vert = false;
     if (o.collection && !listes) construireListes(o.collection);
@@ -950,7 +917,7 @@
         el("span", { classe: "rapide__coche" }, [coche()]),
         el("span", null, [el("strong", { texte: "Envoyé" }), el("span", { classe: "rapide__valeur", texte: e.textes.join(", ") })])
       ]));
-      if (champ === "personnes") bloc.appendChild(el("button", { type: "button", classe: "rapide__autre", texte: "Ajouter une autre personne", onclick: function () {
+      if (R.autre) bloc.appendChild(el("button", { type: "button", classe: "rapide__autre", texte: R.autre, onclick: function () {
         montrerSaisie();
         entree.focus({ preventScroll: true });
       } }));
@@ -962,8 +929,9 @@
       bloc.className = "rapide";
       var saisie = R.liste
         ? champSuggestions({ liste: function () { return listes ? listes[R.liste] : []; }, exemple: R.exemple, nombre: 4 })
-        : el("div", null, [el("input", { type: "text", autocomplete: "off", placeholder: R.exemple })]);
-      var champSaisi = entree = saisie.querySelector("input");
+        : el("div", null, [R.long ? el("textarea", { rows: "3", maxlength: "2900", placeholder: R.exemple })
+          : el("input", { type: "text", autocomplete: "off", placeholder: R.exemple })]);
+      var champSaisi = entree = saisie.querySelector("input, textarea");
       entree.setAttribute("aria-label", R.etiquette);
       entree.setAttribute("enterkeyhint", "send");
       if (o.charger && R.liste && !listes) entree.addEventListener("focus", function () {
@@ -982,7 +950,7 @@
         if (cible) cible.focus();
       }
       // Toucher un bouton ne quitte pas le champ : sinon la liste de noms se replierait, et le bouton bougerait sous le doigt
-      bloc.appendChild(el("form", { novalidate: "", onmousedown: function (e) { if (e.target.tagName !== "INPUT") e.preventDefault(); }, onsubmit: function (e) {
+      bloc.appendChild(el("form", { novalidate: "", onmousedown: function (e) { if (!/^(INPUT|TEXTAREA)$/.test(e.target.tagName)) e.preventDefault(); }, onsubmit: function (e) {
         e.preventDefault();
         if (bouton.disabled) return;
         var valeur = champSaisi.value.trim();
@@ -999,7 +967,7 @@
             return dire("Indiquez votre prénom et votre nom.", nom);
           }
           var privee = certitude.privee;
-          return envoyerUne(p, champ, valeur, { film: film, certitude: certitude.value, nom: signature, verrouille: a.verrouille }).then(function () {
+          return envoyerUne(p, champ, valeur, { sorte: sorte, certitude: certitude.value, nom: signature, verrouille: a.verrouille }).then(function () {
             var tenait = bloc.contains(document.activeElement);
             noterEnvoi(sorte, p, champ, valeur, privee);
             relireTuiles();
@@ -1029,6 +997,36 @@
     return bloc;
   }
 
+  // Plusieurs informations possibles, une seule tuile : on touche celle que l'on connaît (« Date », « Lieu »…), le champ
+  // suit au même endroit. Une seule information : la tuile seule. o : comme « rapide », et choisi (information montrée d'abord).
+  function completer(p, champs, o) {
+    if (!champs.length) return null;
+    if (champs.length === 1) return rapide(p, champs[0], o);
+    var sorte = o.type || "photo", tuilesFaites = {}, courant = null;
+    function fait(champ) { return cles(sorte, p, champ).some(function (k) { return envoyes[k]; }); }
+    var boutons = champs.map(function (champ) {
+      return el("button", { type: "button", "data-champ": champ, "aria-pressed": "false", onclick: function () { montrer(champ); } },
+        [el("span", { classe: "rapide-choix__coche" }, [coche()]), el("span", { texte: RAPIDES[champ].bouton || RAPIDES[champ].etiquette })]);
+    });
+    var bloc = el("div", { classe: "rapide-choix" }, [el("div", { classe: "rapide-choix__boutons", role: "group", "aria-label": "Que savez-vous ?" }, boutons)]);
+    function montrer(champ) {
+      if (courant) tuilesFaites[courant].remove();
+      courant = champ;
+      if (!tuilesFaites[champ]) tuilesFaites[champ] = rapide(p, champ, o);   // un texte commencé reste quand on change de bouton
+      bloc.appendChild(tuilesFaites[champ]);
+      tuilesFaites[champ].relire();
+      bloc.relire();
+    }
+    bloc.relire = function () {
+      boutons.forEach(function (b, i) {
+        b.setAttribute("aria-pressed", String(champs[i] === courant));
+        b.classList.toggle("rapide-choix__fait", fait(champs[i]));
+      });
+    };
+    montrer(o.choisi && champs.indexOf(o.choisi) >= 0 ? o.choisi : champs.filter(function (c) { return !fait(c); })[0] || champs[0]);
+    return bloc;
+  }
+
   // Annonce pour les lecteurs d'écran
   var annonce = null;
   function annoncer(texte) {
@@ -1047,14 +1045,15 @@
     choixCertitude: choixCertitude,
     enAttente: enAttente,
     toutes: toutes,
-    express: express,
     rapide: rapide,
+    completer: completer,
+    dateAVerifier: dateAVerifier,
     aConfirmer: aConfirmer,
     confirmations: confirmations,
     // Propositions en cours pour une photo ou un film, dans la liste de « toutes » (déjà filtrée par le serveur)
     enCours: function (liste, p, film) {
       return liste.filter(function (c) {
-        if (c.validee || c.personne || EN_COURS.indexOf(c.statut || "proposée") < 0) return false;
+        if (c.validee || c.personne || c.verification || EN_COURS.indexOf(c.statut || "proposée") < 0) return false;
         if (film) return c.film && c.film.id === p.id;
         return !c.film && c.photo && ((p.numero && c.photo.numero === p.numero) || (p.id && c.photo.id === p.id));
       });
