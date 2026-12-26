@@ -80,14 +80,19 @@
     fiches.push({ f: f, article: article, noms: noms });
   });
 
-  // Dans « Films à préciser », la réponse s'écrit sous le film, dans la liste comme dans la visionneuse
+  // Dans « Films à préciser », la réponse s'écrit sous le film ; dans la visionneuse, tout ce qui manque se complète
   var saisieDirecte = !!(C && C.rapide && films.mode !== "demo");
-  function tuile(f, auSucces) {
+  function tuileFiche(f, auSucces) {
+    if (!saisieDirecte) return null;
+    var manque = [!(f.date && f.date.annee) && "date", !f.lieu && "lieu", (!nomsAffiches(f).length || f.inconnus > 0) && "personnes"].filter(Boolean);
+    return C.completer(f, manque, { type: "film", charger: chargerPhotos, choisi: filtre && filtre.type === "preciser" ? filtre.valeur : null, auSucces: auSucces });
+  }
+  function tuile(f) {
     if (saisieDirecte && filtre && filtre.type === "preciser" && filtre.valeur === "confirmer") {
       return el("div", { classe: "a-confirmer" }, C.confirmations(f._aConfirmer || []));
     }
     return saisieDirecte && filtre && filtre.type === "preciser" && A_PRECISER[filtre.valeur]
-      ? C.rapide(f, filtre.valeur, { type: "film", charger: chargerPhotos, auSucces: auSucces }) : null;
+      ? C.rapide(f, filtre.valeur, { type: "film", charger: chargerPhotos }) : null;
   }
 
   // ---------------------------------------------------------------- la visionneuse
@@ -134,7 +139,7 @@
     corps.appendChild(el("div", { classe: "film__media" }, [ecran]));   // « Regarder sur la télé » se place sous l'écran
     corps.appendChild(el("div", { classe: "fiche__texte" }, [
       el("div", { classe: "tete-info" }, [el("h2", { id: "fiche-film-titre", texte: f.titre }), window.FAVORIS ? window.FAVORIS.bouton("film", f.id, f.titre) : null]),
-      tuile(f, function () { C.propositions(f, corrections, "film"); }),
+      tuileFiche(f, function () { C.propositions(f, corrections, "film"); }),
       dl, corrections
     ]));
     var liste = visibles(), rang = liste.indexOf(f);

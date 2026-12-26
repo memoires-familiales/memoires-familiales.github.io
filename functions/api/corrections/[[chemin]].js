@@ -92,7 +92,7 @@ function validee(c) {
     remplacer: listeValeurs(v.remplacer).map(r => ({ avant: r.avant, apres: r.apres })),
     ajouter: listeValeurs(v.ajouter).map(x => ({ nom: x.nom }))
   };
-  return { id: c.id, statut: c.statut, photo: c.photo, film: c.film, personne: c.personne, validee: true,
+  return { id: c.id, statut: c.statut, photo: c.photo, film: c.film, personne: c.personne, verification: c.verification, validee: true,
     actuel: c.personne ? {} : { date: a.date, lieu: a.lieu, evenement: a.evenement }, valeur };
 }
 
@@ -136,6 +136,8 @@ async function lister(db, photo, personne, admin, film, email, privees) {
     const correction = {
       personne: actuel.personne || null,
       film: actuel.film || null,
+      // Question posée par le site sur une date déjà affichée (voir « verifier ») : personne n'a rien proposé
+      verification: actuel.verification || undefined,
       id: l.id, cree_le: l.cree_le, photo: { numero: l.photo_numero || "", id: l.photo_id || "" },
       actuel, propose: lireJSON(l.propose, {}), certitude: l.certitude || "",
       // Qui propose et qui donne son avis ne se lit que dans l'administration (Samuel, 26/12/2026)
@@ -172,6 +174,20 @@ async function lister(db, photo, personne, admin, film, email, privees) {
   }).filter(c => admin || privees || c.mien || !c.privee || ACCEPTEES.includes(c.statut));
 }
 
+async function lireAvis(db, corps, email) {
+  const avis = ["confirme", "doute"].includes(corps.avis) ? corps.avis : "";
+  const nom = await nomMembre(db, email) || String(corps.nom || "").trim().slice(0, 120);
+  if (!avis) return { refus: erreur(400, "avis", "Avis inconnu.") };
+  if (!nom && !email) return { refus: erreur(400, "nom", "Indiquez votre nom.") };
+  return { avis, nom };
+}
+// Une voix par personne et par proposition : la dernière compte
+function enregistrerAvis(db, id, { avis, nom }, email, maintenant) {
+  return db.prepare(`INSERT INTO avis (correction_id, cree_le, avis, nom, email, personne) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+    ON CONFLICT (correction_id, personne) DO UPDATE SET avis = excluded.avis, cree_le = excluded.cree_le, nom = excluded.nom`)
+    .bind(id, maintenant, avis, nom, email, email || "nom:" + nom.toLowerCase()).run();
+}
+
 function enCSV(corrections) {
   const champ = v => {
     let s = v == null ? "" : String(v);
@@ -202,7 +218,7 @@ async function enAttente(db, env) {
   const cles = lignes.flatMap(l => {
     const actuel = lireJSON(l.actuel, {}) || {};
     const id = actuel.film?.id || l.photo_id || l.photo_numero;
-    return id && !actuel.personne ? champsProposes(lireJSON(l.propose, {})).map(champ => [id, champ]) : [];
+    return id && !actuel.personne && !actuel.verification ? champsProposes(lireJSON(l.propose, {})).map(champ => [id, champ]) : [];
   });
   return tableauAttente(cles, String(env.CLE_TELE || ""));
 }
@@ -310,6 +326,32 @@ export async function onRequest(contexte) {
     return reponse({ ok: true, id: r.meta && r.meta.last_row_id }, 201);
   }
 
+  // ---- avis sur une date approximative déjà affichée. La question n'a pas d'auteur : elle entre dans la base
+  // au premier avis, puis suit le chemin d'une proposition (avis, décision de l'administrateur).
+  if (chemin.length === 1 && chemin[0] === "verifier") {
+    const photo = corps.photo || {};
+    const numero = texte(photo.numero, 40), idPhoto = texte(photo.id, 80), date = texte(corps.date, 200);
+    if (!numero && !idPhoto) return erreur(400, "photo", "Photo non précisée.");
+    if (!date) return erreur(400, "date", "Date non précisée.");
+    const chercher = () => db.prepare(`SELECT id, statut FROM corrections WHERE photo_numero = ?1 AND photo_id = ?2
+      AND json_extract(actuel, '$.verification') = 'date' AND json_extract(propose, '$.date') = ?3 ORDER BY id LIMIT 1`)
+      .bind(numero, idPhoto, date).first();
+    let question = await chercher();
+    if (question && !RETIRABLES.includes(question.statut)) return erreur(409, "decidee", "Samuel a déjà vérifié cette date.");
+    // L'avis est contrôlé avant de créer la question : un avis refusé ne laisse rien derrière lui
+    const vote = await lireAvis(db, corps, email);
+    if (vote.refus) return vote.refus;
+    if (!question) {
+      await db.prepare(`INSERT INTO corrections (cree_le, photo_numero, photo_id, actuel, propose, certitude, auteur_nom, auteur_email)
+        SELECT ?4, ?1, ?2, ?5, ?6, 'Je crois, à vérifier', '', '' WHERE NOT EXISTS (SELECT 1 FROM corrections WHERE photo_numero = ?1
+          AND photo_id = ?2 AND json_extract(actuel, '$.verification') = 'date' AND json_extract(propose, '$.date') = ?3)`)
+        .bind(numero, idPhoto, date, maintenant, JSON.stringify({ date, verification: "date" }), JSON.stringify(propositionRetenue({ date }))).run();
+      question = await chercher();
+    }
+    await enregistrerAvis(db, question.id, vote, email, maintenant);
+    return reponse({ ok: true, id: question.id });
+  }
+
   const id = Number(chemin[0]);
   if (chemin.length !== 2 || !Number.isSafeInteger(id) || id < 1) return erreur(404, "introuvable", "Proposition introuvable.");
   const existe = await db.prepare("SELECT id, actuel, propose, certitude, statut, auteur_email FROM corrections WHERE id = ?1").bind(id).first();
@@ -339,14 +381,9 @@ export async function onRequest(contexte) {
   if (chemin[1] === "avis") {
     if (privee) return erreur(409, "privee", "Cette proposition est privée : elle n’est pas soumise aux avis de la famille.");
     if (existe.statut === RETIREE) return erreur(409, "retiree", "Cette proposition a été retirée par son auteur.");
-    const avis = corps.avis === "confirme" ? "confirme" : corps.avis === "doute" ? "doute" : "";
-    const nom = await nomMembre(db, email) || String(corps.nom || "").trim().slice(0, 120);
-    if (!avis) return erreur(400, "avis", "Avis inconnu.");
-    if (!nom && !email) return erreur(400, "nom", "Indiquez votre nom.");
-    const personne = email || "nom:" + nom.toLowerCase();
-    await db.prepare(`INSERT INTO avis (correction_id, cree_le, avis, nom, email, personne) VALUES (?1, ?2, ?3, ?4, ?5, ?6)
-      ON CONFLICT (correction_id, personne) DO UPDATE SET avis = excluded.avis, cree_le = excluded.cree_le, nom = excluded.nom`)
-      .bind(id, maintenant, avis, nom, email, personne).run();
+    const vote = await lireAvis(db, corps, email);
+    if (vote.refus) return vote.refus;
+    await enregistrerAvis(db, id, vote, email, maintenant);
     return reponse({ ok: true });
   }
 

@@ -326,10 +326,23 @@
     if (!saisieDirecte) return [];
     return [etat.sansDate && "date", etat.sansLieu && "lieu", etat.identifier && "personnes"].filter(Boolean);
   }
-  // La fiche montre déjà les propositions, avec leurs deux boutons : pas de seconde tuile là
-  function tuiles(p, auSucces) {
-    return aDemander().map(function (champ) { return window.CorrectionPhoto.rapide(p, champ, { type: "photo", collection: photos, auSucces: auSucces }); })
-      .concat(etat.aConfirmer && !auSucces ? window.CorrectionPhoto.confirmations(p._aConfirmer || []) : []);
+  function tuiles(p) {
+    return aDemander().map(function (champ) { return window.CorrectionPhoto.rapide(p, champ, { type: "photo", collection: photos }); })
+      .concat(etat.aConfirmer ? window.CorrectionPhoto.confirmations(p._aConfirmer || []) : []);
+  }
+
+  // La fiche demande tout ce qui manque, d'où que l'on vienne ; une date approximative s'y confirme aussi
+  function tuilesFiche(p, zone, dl) {
+    zone.textContent = "";
+    if (!saisieDirecte) return;
+    var C = window.CorrectionPhoto;
+    var manque = [!(p.date && p.date.annee) && "date", !aLieu(p) && "lieu", (p.a_identifier || p.inconnus > 0) && "personnes"].filter(Boolean);
+    var tuile = C.completer(p, manque, { type: "photo", collection: photos, choisi: aDemander()[0], auSucces: function () { C.propositions(p, dl); } });
+    if (tuile) zone.appendChild(tuile);
+    C.toutes().then(function (liste) {
+      var question = p === resultats[courante] && !zone.querySelector(".rapide--avis") && C.dateAVerifier(liste, p);
+      if (question) zone.insertBefore(C.confirmations([question])[0], zone.firstChild);
+    }, function () { /* base absente */ });
   }
 
   function vignette(p, index) {
@@ -458,8 +471,7 @@
 
     var dl = $("fiche-details"), rapides = $("fiche-rapide");
     dl.textContent = "";
-    rapides.textContent = "";
-    tuiles(p, function () { window.CorrectionPhoto.propositions(p, dl); }).forEach(function (t) { rapides.appendChild(t); });
+    tuilesFiche(p, rapides, dl);
 
     var personnes = p._personnes.map(function (n) {
       if (I && I.fiche(n)) return S.personne(n, true, "lien-filtre");   // sa fiche, qui donne aussi toutes ses photos
@@ -719,7 +731,7 @@
       // Toujours là, même vide : on sait ainsi où regarder quand la famille propose quelque chose
       if (saisieDirecte) {
         var proposees = photos.filter(function (p) { return p._aConfirmer && p._aConfirmer.length; });
-        albums.push({ titre: "À confirmer", detail: proposees.length ? nb(proposees.length, "photo", "photos") : "Rien pour l'instant", question: "Un proche a proposé une réponse",
+        albums.push({ titre: "À confirmer", detail: proposees.length ? nb(proposees.length, "photo", "photos") : "Rien pour l'instant", question: "Est-ce bien ça ?",
           photo: couverture(proposees, noteDefaut), vide: !proposees.length, etat: etatSeul(function (e) { e.aConfirmer = true; }) });
       }
     }

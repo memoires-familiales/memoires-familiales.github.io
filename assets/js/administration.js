@@ -243,10 +243,38 @@
     };
   }
 
+  // Accepter ou refuser en un toucher. La décision reste modifiable ensuite, par « Modifier, préciser… ».
+  function decisions(c) {
+    if (!["proposée", "à vérifier"].includes(c.statut)) return null;
+    var retour = el("p", { classe: "meta-admin", role: "status" });
+    var boutons = [["confirmée", "Accepter"], ["rejetée", "Refuser"]].map(function ([statut, texte]) {
+      var b = el("button", { type: "button", classe: "decision-directe__" + (statut === "confirmée" ? "oui" : "non"), texte: texte });
+      b.addEventListener("click", async function () {
+        if (boutons[0].disabled) return;
+        boutons.forEach(function (x) { x.disabled = true; });
+        b.classList.add("decision-directe--choisie");
+        retour.textContent = "";
+        try {
+          await api("/" + c.id + "/statut", { statut: statut, revision: c.revision, note: "" });
+          b.textContent = statut === "confirmée" ? "✓ Acceptée" : "✓ Refusée";
+          // Le temps de voir la réponse, puis la carte quitte la liste « À examiner » ; on reste à la même hauteur
+          setTimeout(function () { charger(b.textContent.slice(2) + "."); }, 700);
+        } catch (e) {
+          boutons.forEach(function (x) { x.disabled = false; });
+          b.classList.remove("decision-directe--choisie");
+          retour.textContent = e.message;
+        }
+      });
+      return b;
+    });
+    return el("div", { classe: "decision-directe" }, [el("div", { classe: "decision-directe__choix" }, boutons), retour]);
+  }
+
   function formulaire(c) {
+    var directes = ["proposée", "à vérifier"].includes(c.statut);   // « Accepter » et « Refuser » ont leurs boutons
     var modif = editeur(c);
     var options = [["", "Choisir une décision"], ["confirmée", "Accepter"], ["modifier", "Modifier et accepter"],
-      ["à vérifier", "Demander une précision"], ["rejetée", "Refuser"]];
+      ["à vérifier", "Demander une précision"], ["rejetée", "Refuser"]].filter(function (o) { return !directes || !["confirmée", "rejetée"].includes(o[0]); });
     if (c.statut === "confirmée") options.push(["appliquée", "Marquer comme intégrée"]);
     var choix = el("select", { required: "" }, options.map(function ([v, t]) { return el("option", { value: v, texte: t }); }));
     var note = champTexte("Motif ou précision à demander", "", 2000, true);
@@ -278,7 +306,7 @@
         bouton.disabled = false;
       }
     });
-    return el("details", { classe: "repli-admin" }, [el("summary", { texte: "Modérer" }), form]);
+    return el("details", { classe: "repli-admin" }, [el("summary", { texte: directes ? "Modifier ou demander une précision" : "Changer la décision" }), form]);
   }
 
   function carte(c) {
@@ -318,6 +346,8 @@
       ligneSurLeSite(c),
       mention(joindre([(avis.confirme || 0) + " confirmation(s)", (avis.doute || 0) + " doute(s)"])),
       ...complements,
+      c.verification ? mention("« Accepter » enlève la mention « Date approximative ». « Refuser » la garde. Dans les deux cas, la question n'est plus posée à la famille.") : null,
+      decisions(c),
       // Plus de décision possible sur une proposition intégrée ou retirée par son auteur
       c.statut !== "appliquée" && c.statut !== "retirée" ? formulaire(c) : null
     ];
@@ -326,7 +356,7 @@
         el("h2", null, [el("a", { href: lien, texte: titre })]),
         el("span", { classe: "statut-admin", "data-statut": c.statut, texte: infos[c.statut] || c.statut })
       ]),
-      mention(joindre(["Proposition " + c.id, date(c.cree_le), c.auteur?.nom || c.auteur?.email, c.certitude && (c.privee ? "Certain" : "Pas certain")])),
+      mention(joindre(["Proposition " + c.id, date(c.cree_le), c.verification ? "Date approximative déjà affichée, soumise à la famille" : c.auteur?.nom || c.auteur?.email, !c.verification && c.certitude && (c.privee ? "Certain" : "Pas certain")])),
     ].concat(c.personne || c.film ? contenu : [el("div", { classe: "fiche-admin__photo" }, [
       vignettePhoto(photoCatalogue, titre, lien), el("div", null, contenu)
     ])]));
