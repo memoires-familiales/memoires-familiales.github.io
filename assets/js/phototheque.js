@@ -101,7 +101,7 @@
   var periodes = [], reperePret = false;
 
   function etatVide() {
-    return { q: "", personnes: [], lieu: "", evenement: "", chapitre: "", dec: "", identifier: false, sansDate: false, sansLieu: false, tri: "chrono" };
+    return { q: "", personnes: [], lieu: "", evenement: "", chapitre: "", dec: "", identifier: false, sansDate: false, sansLieu: false, aConfirmer: false, tri: "chrono" };
   }
 
   function lireEtat() {
@@ -116,6 +116,7 @@
     e.identifier = u.get("id") === "1";
     e.sansDate = u.get("sans-date") === "1";
     e.sansLieu = u.get("sans-lieu") === "1";
+    e.aConfirmer = u.get("a-confirmer") === "1";
     e.tri = u.get("tri") === "numero" ? "numero" : "chrono";
     return e;
   }
@@ -131,6 +132,7 @@
     if (etat.identifier) u.set("id", "1");
     if (etat.sansDate) u.set("sans-date", "1");
     if (etat.sansLieu) u.set("sans-lieu", "1");
+    if (etat.aConfirmer) u.set("a-confirmer", "1");
     if (etat.tri !== "chrono") u.set("tri", etat.tri);
     var s = u.toString();
     remplacerAdresse(location.pathname + (s ? "?" + s : "") + location.hash);
@@ -155,6 +157,7 @@
     if (sauf !== "dec" && etat.dec && p._dec !== etat.dec) return false;
     if (sauf !== "identifier" && etat.identifier && !p.a_identifier) return false;
     if (etat.sansDate && p._dec !== "sans") return false;
+    if (etat.aConfirmer && !(p._aConfirmer && p._aConfirmer.length)) return false;
     if (etat.sansLieu && p.lieu && [p.lieu.pays, p.lieu.ville, p.lieu.precis].some(function (v) { return String(v || "").trim(); })) return false;
     return true;
   }
@@ -299,6 +302,7 @@
     if (etat.identifier) filtres.push(["Visages à identifier", function () { etat.identifier = false; }]);
     if (etat.sansDate) filtres.push(["Date manquante", function () { etat.sansDate = false; }]);
     if (etat.sansLieu) filtres.push(["Lieu manquant", function () { etat.sansLieu = false; }]);
+    if (etat.aConfirmer) filtres.push(["À confirmer", function () { etat.aConfirmer = false; }]);
 
     filtres.forEach(function (f) {
       var b = el("button", { type: "button", classe: "pastille", "aria-label": "Retirer le filtre " + f[0], texte: f[0] });
@@ -322,8 +326,10 @@
     if (!saisieDirecte) return [];
     return [etat.sansDate && "date", etat.sansLieu && "lieu", etat.identifier && "personnes"].filter(Boolean);
   }
+  // La fiche montre déjà les propositions, avec leurs deux boutons : pas de seconde tuile là
   function tuiles(p, auSucces) {
-    return aDemander().map(function (champ) { return window.CorrectionPhoto.rapide(p, champ, { type: "photo", collection: photos, auSucces: auSucces }); });
+    return aDemander().map(function (champ) { return window.CorrectionPhoto.rapide(p, champ, { type: "photo", collection: photos, auSucces: auSucces }); })
+      .concat(etat.aConfirmer && !auSucces ? window.CorrectionPhoto.confirmations(p._aConfirmer || []) : []);
   }
 
   function vignette(p, index) {
@@ -383,7 +389,7 @@
     affichees = 0;
     calculerPeriodes();
     $("grille").textContent = "";
-    $("grille").classList.toggle("grille--preciser", aDemander().length > 0);
+    $("grille").classList.toggle("grille--preciser", aDemander().length > 0 || etat.aConfirmer);
     afficherSuite();
     var filtre = resultats.length !== photos.length;
     $("compte").textContent = filtre
@@ -632,7 +638,7 @@
     if (e.personnes.length) parts.push(e.personnes.length === 1 ? "personne" : "recherche");
     if (e.lieu) parts.push(e.lieu.indexOf("pays:") === 0 ? "lieu" : "recherche");
     if (e.dec) parts.push(e.dec === "sans" ? "recherche" : "annee");
-    var aPreciser = (e.identifier ? 1 : 0) + (e.sansDate ? 1 : 0) + (e.sansLieu ? 1 : 0);
+    var aPreciser = (e.identifier ? 1 : 0) + (e.sansDate ? 1 : 0) + (e.sansLieu ? 1 : 0) + (e.aConfirmer ? 1 : 0);
     if (aPreciser) parts.push(aPreciser === 1 ? "preciser" : "recherche");
     if (!parts.length) return null;
     return parts.length === 1 ? parts[0] : "recherche";
@@ -666,7 +672,7 @@
   function etatSeul(modif) { var e = etatVide(); modif(e); return e; }
   function memeFiltre(a, b) {
     return a.q === b.q && a.personnes.join("|") === b.personnes.join("|") && a.lieu === b.lieu && a.evenement === b.evenement
-      && a.chapitre === b.chapitre && a.dec === b.dec && a.identifier === b.identifier && a.sansDate === b.sansDate && a.sansLieu === b.sansLieu;
+      && a.chapitre === b.chapitre && a.dec === b.dec && a.identifier === b.identifier && a.sansDate === b.sansDate && a.sansLieu === b.sansLieu && a.aConfirmer === b.aConfirmer;
   }
 
   function albumsDuTri() {
@@ -710,6 +716,12 @@
        ["Lieu à retrouver", photos.filter(function (p) { return !aLieu(p); }), "Où a-t-elle été prise ?", function (e) { e.sansLieu = true; }]].forEach(function (a) {
         if (a[1].length) albums.push({ titre: a[0], detail: nb(a[1].length, "photo", "photos"), question: a[2], photo: couverture(a[1], noteDefaut), etat: etatSeul(a[3]) });
       });
+      // Toujours là, même vide : on sait ainsi où regarder quand la famille propose quelque chose
+      if (saisieDirecte) {
+        var proposees = photos.filter(function (p) { return p._aConfirmer && p._aConfirmer.length; });
+        albums.push({ titre: "À confirmer", detail: proposees.length ? nb(proposees.length, "photo", "photos") : "Rien pour l'instant", question: "Un proche a proposé une réponse",
+          photo: couverture(proposees, noteDefaut), vide: !proposees.length, etat: etatSeul(function (e) { e.aConfirmer = true; }) });
+      }
     }
     return albums;
   }
@@ -761,6 +773,7 @@
         el("strong", { texte: a.titre }),
         el("small", null, [a.detail, a.question ? el("b", { texte: a.question }) : null])
       ]);
+      if (a.vide && !actif) bouton.disabled = true;
       bouton.addEventListener("click", function () {
         var tri = etat.tri;
         etat = actif ? etatVide() : JSON.parse(JSON.stringify(a.etat));
@@ -847,6 +860,12 @@
     }
     $("compte").setAttribute("tabindex", "-1");
   })();
+
+  // Propositions de la famille : lues une fois, sans retarder la page
+  if (saisieDirecte) window.CorrectionPhoto.toutes().then(function (liste) {
+    photos.forEach(function (p) { p._aConfirmer = window.CorrectionPhoto.aConfirmer(liste, p, false); });
+    if (etat.aConfirmer) miseAJour(); else rendreAlbums();
+  }, function () { /* base absente : l'album reste vide */ });
 
   // Position et filtres retrouvés (Retour, ou retour par le menu) ; les filtres, eux, sont dans l'adresse
   var garde = S.repere();

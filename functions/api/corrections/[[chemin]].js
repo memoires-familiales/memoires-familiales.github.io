@@ -138,15 +138,17 @@ async function lister(db, photo, personne, admin, film, email, privees) {
       film: actuel.film || null,
       id: l.id, cree_le: l.cree_le, photo: { numero: l.photo_numero || "", id: l.photo_id || "" },
       actuel, propose: lireJSON(l.propose, {}), certitude: l.certitude || "",
-      auteur: { nom: l.auteur_nom || "", email: admin ? l.auteur_email || "" : (l.auteur_email ? "connecté(e)" : "") },
+      // Qui propose et qui donne son avis ne se lit que dans l'administration (Samuel, 26/12/2026)
+      auteur: { nom: admin || mien ? l.auteur_nom || "" : "", email: admin ? l.auteur_email || "" : (l.auteur_email ? "connecté(e)" : "") },
       statut: l.statut,
       mien,
       privee: estPrivee(l.certitude),
       avis: {
         confirme: siens.filter(a => a.avis === "confirme").length,
         doute: siens.filter(a => a.avis === "doute").length,
-        liste: siens.map(a => ({ avis: a.avis, nom: a.nom || (admin ? a.email || "" : ""), cree_le: a.cree_le }))
-      }
+        ...(admin ? { liste: siens.map(a => ({ avis: a.avis, nom: a.nom || a.email || "", cree_le: a.cree_le })) } : {})
+      },
+      mon_avis: (moi && siens.find(a => String(a.email || "").toLowerCase() === moi)?.avis) || ""
     };
     // Ce qui s'affiche sur le site : la valeur retenue par la modération, sinon la proposition
     if (ACCEPTEES.includes(l.statut)) correction.valeur = retenue || correction.propose;

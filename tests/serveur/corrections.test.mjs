@@ -42,7 +42,7 @@ test("proposition sur une photo : enregistrée, signée du nom de membre quel qu
   const r = await proposer(MARIE, { ...photo("P0001"), auteur: { nom: "Quelqu'un d'autre" }, propose: { date: "été 1949", remarque: "Au dos" } });
   assert.equal(r.statut, 201);
   idMarie = r.json.id;
-  const liste = await api("", { email: JEAN, query: "?photo=P0001" });
+  const liste = await api("", { email: ADMIN, query: "?photo=P0001&moderation=1" });
   assert.equal(liste.json.corrections.length, 1);
   assert.equal(liste.json.corrections[0].auteur.nom, "Marie Essai");
 });
@@ -63,6 +63,7 @@ test("envoi depuis un autre site refusé", async () => {
 test("adresse de l'auteur : visible du seul administrateur", async () => {
   const pourJean = await api("", { email: JEAN, query: "?photo=P0001" });
   assert.equal(pourJean.json.corrections[0].auteur.email, "connecté(e)");
+  assert.equal(JSON.stringify(pourJean.json).includes("Marie Essai"), false, "le nom de l'auteur ne sort que dans l'administration");
   const pourAdmin = await api("", { email: ADMIN, query: "?moderation=1" });
   assert.equal(pourAdmin.json.corrections.find(c => c.id === idMarie).auteur.email, MARIE);
 });
@@ -86,6 +87,10 @@ test("avis des proches : une voix par personne, la dernière compte", async () =
   c = (await api("", { email: JEAN, query: "?photo=P0001" })).json.corrections[0];
   assert.deepEqual([c.avis.confirme, c.avis.doute], [0, 1]);
   assert.equal((await api(idMarie + "/avis", { methode: "POST", email: JEAN, corps: { avis: "peut-être" } })).statut, 400);
+  // chacun retrouve son avis ; qui a donné le sien ne se lit que dans l'administration
+  const vuPar = async email => (await api("", { email })).json.corrections.find(x => x.id === idMarie);
+  assert.equal((await vuPar(JEAN)).mon_avis, "doute");
+  for (const email of [MARIE, ADMIN]) assert.deepEqual([(await vuPar(email)).mon_avis, (await vuPar(email)).avis.liste], ["", undefined]);
 });
 
 test("décision : réservée à l'administrateur, depuis l'administration, sur la bonne révision", async () => {
