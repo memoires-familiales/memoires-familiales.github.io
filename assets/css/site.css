@@ -70,7 +70,7 @@ html.lecture-contraste[data-theme="clair"] {
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; touch-action: pan-x pan-y; }
 
 body {
   margin: 0;
@@ -408,7 +408,7 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
 
 .bouton--discret:hover { background: var(--carton); color: var(--encre); border-color: var(--encre); }
 
-/* Repères flottants : « Retour au fil » à gauche, « Revenir en haut » à droite, au-dessus de la barre du bas */
+/* Repère flottant : « Retour au fil », à gauche, au-dessus de la barre du bas */
 .repere {
   position: fixed;
   bottom: calc(1.2rem + env(safe-area-inset-bottom));
@@ -429,7 +429,6 @@ html { scroll-padding-top: 7.5rem; scrollbar-color: var(--filet) transparent; }
 .repere[hidden] { display: none; }
 .repere .icone { width: 1.5rem; height: 1.5rem; color: var(--cafe-fonce); }
 .repere--fil { left: max(var(--marge), env(safe-area-inset-left)); }
-.repere--haut { right: max(var(--marge), env(safe-area-inset-right)); }
 @media (max-width: 74.99rem) {
   .repere { bottom: calc(max(6.8rem, 109px) + env(safe-area-inset-bottom)); }
   body.avec-barre.avec-repere { padding-bottom: calc(max(10.5rem, 168px) + env(safe-area-inset-bottom)); }
@@ -856,6 +855,16 @@ body input.champ-verrouille, body .correction input[type="text"].champ-verrouill
 .document-ouvert__corps { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; padding: 1rem 1rem calc(1rem + env(safe-area-inset-bottom)); text-align: center; }
 .document-ouvert__corps img { max-width: 100%; height: auto; }
 .document-ouvert__corps p { max-width: 32rem; margin: 2rem auto 1.5rem; font-size: 1.25rem; }
+
+/* Photo agrandie à deux doigts, par-dessus tout le reste (zoom.js) */
+.zoom-photo { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2000; overflow: hidden; background: transparent; transition: background-color 0.2s ease; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.zoom-photo--visible { background: #080a09; }
+.zoom-photo--sortie { pointer-events: none; }
+.zoom-photo > img { position: absolute; top: 0; left: 0; max-width: none; max-height: none; margin: 0; border-radius: 0; box-shadow: none; transform-origin: 0 0; cursor: grab; }
+.zoom-photo > img.doux { transition: transform 0.2s ease-out; }
+.zoom-photo__fermer { position: absolute; top: max(0.8rem, env(safe-area-inset-top)); right: max(0.8rem, env(safe-area-inset-right)); min-height: 3rem; visibility: hidden; }
+.zoom-photo--posee .zoom-photo__fermer { visibility: visible; }
+@media (prefers-reduced-motion: reduce) { .zoom-photo, .zoom-photo > img.doux { transition: none; } }
 
 /* Avant iOS et iPadOS 15, « aspect-ratio » est ignoré : ces cadres, dont l'image est hors du flux, auraient une hauteur
    nulle et la miniature disparaîtrait. La hauteur vient alors d'une marge en pourcentage de la largeur. */

@@ -108,7 +108,7 @@ Socle commun dans `assets/js/site.js` ; tout reste dans l'onglet (`sessionStorag
 - **Retour referme d'abord ce qui est ouvert** : photo, film, recette, correction, « Tout le site ». `SITE.fenetre(id, { ouverte, fermer, bouton, rouvrir })` : appeler `ouvrir(adresse)` juste avant d'ouvrir et à chaque changement de contenu, `fermee()` dans l'événement `close`. Une fenêtre ouverte par un lien d'une autre page ne compte pas pour une étape : Retour ramène à cette autre page.
 - **Position et filtres** : `SITE.repere()` donne ce qui avait été retenu, `SITE.suivrePage({ cartes, lire, revenir })` retient la suite. La position se retrouve par la carte qui était en haut de l'écran, pas par une hauteur. Utiliser `SITE.noterEtape({}, adresse)` et jamais `history.replaceState(null, …)`, qui effacerait la clé de l'étape.
 - **Par le menu ou la barre du bas** : une rubrique se rouvre où on l'avait laissée ; toucher la rubrique où l'on est la reprend du début (le fil remonte seulement en haut). Les films s'ouvrent toujours sur « Tous les films ». Une photo ouverte depuis le fil ne remplace pas la place retenue dans la galerie.
-- **Fil** : sur une page ouverte depuis le fil, « Retour au fil » remplace « Fermer » et flotte au-dessus de la barre. « Mélanger » est le seul moyen d'avoir un nouveau fil pendant la visite. « Revenir en haut » apparaît après trois hauteurs d'écran, dans le fil et dans la galerie.
+- **Fil** : sur une page ouverte depuis le fil, « Retour au fil » remplace « Fermer » et flotte au-dessus de la barre. « Mélanger » est le seul moyen d'avoir un nouveau fil pendant la visite. Pas de bouton « Revenir en haut » (retiré le 26/12/2026 à la demande de Samuel : il chargeait l'écran et se touchait par erreur) ; toucher la rubrique où l'on est ramène au début.
 - **Photos** : toucher un nom, un événement ou un chapitre ajoute une étape ; Retour rouvre la photo de départ. Deux photos par ligne sur téléphone.
 - **Arbre** : une étape par personne ; Retour ramène à la précédente.
 - Safari garde parfois la page entière en mémoire et la rend tout en haut : `pageshow` y remet la position. Contrôler tout changement dans WebKit.
@@ -154,3 +154,13 @@ Demande de Samuel : « il faut que ce soit simple ».
 - Une question n'est posée qu'après l'accord de l'administrateur (Administration, onglet « Questions » : « Poser à la famille » ou « Écarter »). Posée, ses mots ne changent plus : il faut la retirer pour la modifier.
 - Même tuile sur la page `questions/` et dans « Au fil » (en deuxième place, puis toutes les huit cartes, dans « Tout » seulement) : une réponse proposée part au premier toucher ; sinon un champ et « Envoyer » ; « Je ne sais pas » toujours possible. La tuile devient verte, rien ne s'ouvre, « Changer ma réponse » reste sous la réponse.
 - Une question déjà répondue ne revient pas dans le fil. Chacun ne voit que sa réponse ; l'administrateur les lit toutes, avec les noms. Aucune réponse ne modifie le site d'elle-même.
+
+## Zoom à deux doigts (26/12/2026, `assets/js/zoom.js`)
+
+Demande de Samuel : pincer l'interface n'agrandit rien ; pincer une photo n'agrandit que la photo.
+
+- `theme.js` fixe l'échelle de la page et charge `zoom.js` partout, administration comprise. Safari ignore `user-scalable=no` : le blocage y passe par `gesturestart`. Pour les textes, il reste A− et A+ (jusqu'à 160 %).
+- La photo s'agrandit par-dessus la page et y reste : un doigt la déplace, deux touchers rapides l'agrandissent ou la remettent entière. La pincer, « Fermer », Retour ou Échap la referment, sans refermer la fiche dessous. Le diaporama attend.
+- Valable pour toute image d'au moins 40 px : fiche, miniatures (la grande version la remplace), fil, livre, recettes, archives. Rien à déclarer sur une nouvelle page.
+- Pavé tactile d'un ordinateur : même règle. Ctrl ou Cmd avec + et −, et Ctrl avec la molette, restent au navigateur.
+- Contrôles : `controler_zoom` (`tests/navigateur/test_pages.py`).

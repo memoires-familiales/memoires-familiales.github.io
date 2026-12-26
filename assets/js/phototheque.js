@@ -547,7 +547,9 @@
   // Diaporama : les photos de la liste en cours (album, recherche…) défilent, en grand, sans la fiche.
   // Rien d'automatique : il commence et s'arrête à la demande, et s'arrête à la fin ou à la fermeture.
   var PAUSE = 6000, defilement = null;
-  function relancer() { clearTimeout(defilement); defilement = setTimeout(function () { naviguer(1); }, PAUSE); }
+  function relancer() { clearTimeout(defilement); defilement = setTimeout(function () {
+    if (window.ZOOM_PHOTO && window.ZOOM_PHOTO.ouvert()) relancer(); else naviguer(1);   // on ne change pas la photo qu'on regarde de près
+  }, PAUSE); }
   function diaporama(oui) {
     clearTimeout(defilement);
     defilement = null;
@@ -904,7 +906,6 @@
       return true;
     }
   });
-  S.revenirEnHaut();
 
   // ---------------------------------------------------------------- l'année en haut à gauche
 
