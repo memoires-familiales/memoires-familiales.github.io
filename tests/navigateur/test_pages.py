@@ -1534,9 +1534,16 @@ def controler_retour(navigateur, base, ecran):
         page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
         page.wait_for_timeout(150)
     lien = page.locator("#fil a[href*='phototheque/index.html#']").nth(3)
+    # La place se juge sur la carte à l'écran, pas sur la hauteur de défilement : au retour, une image du haut du fil
+    # pas encore rechargée raccourcit la page sans que la carte bouge. Images chargées d'abord, pour partir d'une page stable.
+    page.evaluate("""() => Promise.race([new Promise(r => setTimeout(r, 5000)), Promise.all([...document.querySelectorAll('#fil img')].map(i => {
+      i.loading = 'eager'; return i.complete ? 0 : new Promise(r => { i.onload = i.onerror = r; }); }))])""")
     lien.evaluate("n => n.scrollIntoView({ block: 'center' })")
     page.wait_for_timeout(400)
-    cartes, avant = page.locator("#fil").inner_text()[:300], hauteur()
+
+    def place():
+        return lien.evaluate("n => Math.round(n.getBoundingClientRect().top)")
+    cartes, avant = page.locator("#fil").inner_text()[:300], place()
     lien.click()
     page.wait_for_load_state("load")
     page.wait_for_timeout(500)
@@ -1545,12 +1552,12 @@ def controler_retour(navigateur, base, ecran):
     page.click("#fermer")
     page.wait_for_load_state("load")
     page.wait_for_timeout(600)
-    verifier("au-fil" in page.url and page.locator("#fil").inner_text()[:300] == cartes and abs(hauteur() - avant) < 60,
-             f"{nom} le même fil, à la même place : {avant} puis {hauteur()}")
+    verifier("au-fil" in page.url and page.locator("#fil").inner_text()[:300] == cartes and abs(place() - avant) < 60,
+             f"{nom} le même fil, à la même place : {avant} puis {place()}")
     menu("films")
     verifier(not page.locator(".repere--fil").count(), f"{nom} pas de « Retour au fil » quand on vient du menu")
     menu("au-fil")
-    verifier(page.locator("#fil").inner_text()[:300] == cartes and abs(hauteur() - avant) < 60, f"{nom} la barre rouvre le même fil : {avant} puis {hauteur()}")
+    verifier(page.locator("#fil").inner_text()[:300] == cartes and abs(place() - avant) < 60, f"{nom} la barre rouvre le même fil : {avant} puis {place()}")
     page.evaluate("document.getElementById('fil-melanger').click()")
     page.wait_for_timeout(300)
     verifier(page.locator("#fil").inner_text()[:300] != cartes, f"{nom} « Mélanger » donne un nouveau fil")
