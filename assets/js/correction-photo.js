@@ -601,6 +601,68 @@
     try { return (JSON.parse(localStorage.getItem(MEMOIRE) || "{}").nom || ""); } catch (e) { return ""; }
   }
 
+  // ---------------------------------------------------------------- avis en un toucher
+
+  // « Oui, c'est ça » ou « Je ne pense pas » : l'avis part aussitôt, sans « Envoyer ». Toucher l'autre bouton le change.
+  // La même proposition peut être à l'écran deux fois (liste et fiche) : les deux suivent.
+  var AVIS = [["confirme", "Oui, c'est ça"], ["doute", "Je ne pense pas"]];
+  var mesAvis = {};   // numéro de la proposition → avis donné pendant cette visite
+  function avisDe(c) { return mesAvis[c.id] || c.mon_avis || ""; }
+  function avisPossible(c) { return EN_COURS.indexOf(c.statut || "proposée") >= 0 && !c.mien && !c.privee && !c.validee; }
+  function boutonsAvis(c, auChangement) {
+    var etatAvis = el("p", { classe: "avis-direct__etat", role: "status" });
+    var boutons = AVIS.map(function (x) {
+      return el("button", { type: "button", classe: "avis-direct__" + x[0], "aria-pressed": "false", onclick: function () { donner(x[0]); } },
+        [el("span", { classe: "avis-direct__coche" }, [coche()]), el("span", { texte: x[1] })]);
+    });
+    var bloc = el("div", { classe: "avis-direct" }, [el("div", { classe: "avis-direct__choix", role: "group", "aria-label": "Votre avis" }, boutons), etatAvis]);
+    var enCours = false;
+    bloc.relire = function () {
+      var avis = avisDe(c);
+      boutons.forEach(function (b, i) { b.setAttribute("aria-pressed", String(AVIS[i][0] === avis)); });
+      bloc.classList.toggle("avis-direct--donne", !!avis);
+      if (!enCours) etatAvis.textContent = avis ? "Merci, c'est noté." : "";
+    };
+    function relireAvis() { Array.prototype.forEach.call(document.querySelectorAll(".avis-direct"), function (n) { n.relire(); }); }
+    function donner(avis) {
+      var avant = avisDe(c);
+      if (enCours || avis === avant) return;
+      auteurConnecte().then(function (a) {
+        var nom = a.nom || nomMemorise() || (a.email ? "" : (window.prompt("Votre prénom et votre nom :") || "").trim());
+        if (!nom && !a.email) return;
+        enCours = true;
+        mesAvis[c.id] = avis;
+        etatAvis.textContent = "";
+        relireAvis();   // le bouton répond tout de suite ; il revient en arrière si l'envoi échoue
+        api("/" + c.id + "/avis", { method: "POST", body: { avis: avis, nom: nom } }).then(function () {
+          cache = null;
+          enCours = false;
+          if (!a.verrouille && nom) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (e) { /* rien */ }
+          relireAvis();
+          if (auChangement) auChangement(avis, avant);
+        }, function (e) {
+          enCours = false;
+          if (avant) mesAvis[c.id] = avant; else delete mesAvis[c.id];
+          relireAvis();
+          etatAvis.textContent = e && e.refus ? e.message : "Pas enregistré. Réessayez dans un instant.";
+        });
+      });
+    }
+    bloc.relire();
+    return bloc;
+  }
+
+  // Propositions sur lesquelles la personne connectée n'a pas encore donné son avis (album « À confirmer »)
+  function aConfirmer(liste, p, film) {
+    return window.CorrectionPhoto.enCours(liste, p, film).filter(function (c) { return avisPossible(c) && !c.mon_avis; });
+  }
+  // Une tuile par proposition, sous la photo ou le film
+  function confirmations(propositions) {
+    return propositions.map(function (c) {
+      return el("div", { classe: "rapide rapide--avis" }, resume(c).map(function (l) { return el("p", { classe: "rapide__question", texte: l }); }).concat(boutonsAvis(c)));
+    });
+  }
+
   function carteProposition(c, apres) {
     var douteuse = c.certitude && c.certitude !== CERTITUDES[0].valeur;
     var date = c.cree_le ? new Date(c.cree_le).toLocaleDateString("fr-FR", { day: "numeric", month: "long" }) : "";
@@ -612,24 +674,11 @@
     }
     majCompte();
     var message = el("span", { classe: "petit", role: "status" });
-    function donnerAvis(avis) {
-      auteurConnecte().then(function (a) {
-        var nom = a.nom || nomMemorise() || (window.prompt("Votre prénom et votre nom :") || "").trim();
-        if (!nom) return;
-        if (!a.verrouille) try { localStorage.setItem(MEMOIRE, JSON.stringify({ nom: nom })); } catch (e) { /* rien */ }
-        message.textContent = "Envoi…";
-        api("/" + c.id + "/avis", { method: "POST", body: { avis: avis, nom: nom } }).then(function () {
-          cache = null;
-          message.textContent = avis === "confirme" ? "Merci, c'est noté." : "Noté : vous n'êtes pas d'accord.";
-          if (apres) apres();
-        }).catch(function () { message.textContent = "L'avis n'a pas pu être enregistré."; });
-      });
-    }
     var statut = c.statut && c.statut !== "proposée" ? el("span", { classe: "etiquette", "data-statut": c.statut, texte: libelleStatut(c.statut) }) : null;
     // Les avis n'ont de sens que tant que la proposition n'est pas tranchée, et pas sur ses propres propositions
     var enCours = !c.statut || EN_COURS.indexOf(c.statut) >= 0;
     // … ni sur une proposition privée, que seuls son auteur et l'administrateur voient
-    var avisPossibles = enCours && !c.mien && !c.privee && !c.validee;
+    var avisPossibles = avisPossible(c);
     // Son auteur peut la retirer tant que Samuel ne l'a pas tranchée (le serveur le vérifie aussi)
     var retrait = null;
     if (enCours && c.mien) {
@@ -660,15 +709,19 @@
     return el("li", { classe: "proposition" + (douteuse ? " proposition--douteuse" : "") }, [
       el("p", { classe: "proposition__tete petit" }, [
         // Information validée, proposée à titre privé : ni l'auteur ni la date de la proposition ne sont donnés
-        document.createTextNode(c.validee ? "Information validée par Samuel" : (c.auteur && c.auteur.nom ? c.auteur.nom : "Un proche") + (date ? ", le " + date : "")),
+        document.createTextNode(c.validee ? "Information validée par Samuel" : (c.mien ? "Vous" : "Un proche") + (date ? ", le " + date : "")),
         douteuse ? el("span", { classe: "proposition__doute", texte: " — pas certain" }) : null,
-        c.privee ? el("span", { classe: "etiquette proposition__privee", texte: c.mien ? "Privé : vous et Samuel" : "Privé : " + (c.auteur && c.auteur.nom || "son auteur") + " et vous" }) : null,
+        c.privee ? el("span", { classe: "etiquette proposition__privee", texte: c.mien ? "Privé : vous et Samuel" : "Privé : son auteur et vous" }) : null,
         statut ? document.createTextNode(" ") : null, statut
       ]),
       el("ul", { classe: "proposition__lignes" }, resume(c).map(function (l) { return el("li", { texte: l }); })),
       el("div", { classe: "proposition__actions" }, [
-        avisPossibles ? el("button", { type: "button", classe: "lien-filtre", texte: "Je confirme", onclick: function () { donnerAvis("confirme"); } }) : null,
-        avisPossibles ? el("button", { type: "button", classe: "lien-filtre", texte: "Je ne pense pas", onclick: function () { donnerAvis("doute"); } }) : null,
+        avisPossibles ? boutonsAvis(c, function (avis, avant) {
+          c.avis = c.avis || { confirme: 0, doute: 0 };
+          c.avis[avis]++;
+          if (avant) c.avis[avant]--;
+          majCompte();
+        }) : null,
         retrait, compte, message
       ])
     ]);
@@ -847,7 +900,7 @@
       .filter(function (x) { return x[1]; });
   }
   function relireTuiles() {
-    Array.prototype.forEach.call(document.querySelectorAll(".rapide"), function (n) { n.relire(); });
+    Array.prototype.forEach.call(document.querySelectorAll(".rapide"), function (n) { if (n.relire) n.relire(); });
   }
   // Ses propositions encore en attente : leurs tuiles sont vertes dès l'arrivée sur la page
   function lireEnvois() {
@@ -996,6 +1049,8 @@
     toutes: toutes,
     express: express,
     rapide: rapide,
+    aConfirmer: aConfirmer,
+    confirmations: confirmations,
     // Propositions en cours pour une photo ou un film, dans la liste de « toutes » (déjà filtrée par le serveur)
     enCours: function (liste, p, film) {
       return liste.filter(function (c) {

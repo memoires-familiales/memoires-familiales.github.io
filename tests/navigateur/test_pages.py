@@ -2041,6 +2041,64 @@ def controler_saisie_directe(navigateur, base):
     contexte.close()
 
 
+def controler_a_confirmer(navigateur, base):
+    """Album « À confirmer » : deux boutons sous la proposition d'un proche, sans « Envoyer » ni nom d'auteur."""
+    for ecran, taille in (("téléphone", {"width": 390, "height": 844}), ("ordinateur", {"width": 1440, "height": 900})):
+        nom, envois = f"[à confirmer, {ecran}]", []
+        contexte = navigateur.new_context(viewport=taille)
+        simuler_api(contexte, envois)
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
+        page.click("[data-tri-albums=preciser]")
+        carre = page.locator(".album", has_text="À confirmer")
+        verifier(carre.count() == 1 and carre.is_disabled() and "Rien pour l'instant" in carre.inner_text(), f"{nom} le carré reste visible quand il est vide")
+        photos = page.evaluate("window.PHOTOTHEQUE.photos.slice(0, 4).map(p => ({ id: p.id, numero: p.numero || '' }))")
+        film = page.evaluate("fetch('../prive/films.js').then(r => r.text()).then(t => /\"id\":\\s*\"([^\"]+)\"/.exec(t)[1])")
+        contexte.close()
+
+        def fiche(i, cible, propose, **plus):
+            return {"id": i, "photo": {"numero": "", "id": ""}, "actuel": {}, "propose": propose, "certitude": "Je crois, à vérifier", "statut": "proposée",
+                    "auteur": {"nom": "", "email": "connecté(e)"}, "mien": False, "privee": False, "avis": {"confirme": 0, "doute": 0}, "mon_avis": "", **cible, **plus}
+        corrections = [fiche(1, {"photo": photos[0]}, {"date": "été 1958"}), fiche(2, {"photo": photos[1]}, {"lieu": "Oran"}, mon_avis="confirme"),
+                       fiche(3, {"photo": photos[2]}, {"date": "1950"}, mien=True), fiche(4, {"photo": photos[3]}, {"date": "1951"}, statut="confirmée"),
+                       fiche(5, {"film": {"id": film}}, {"lieu": "Oran"})]
+        contexte = navigateur.new_context(viewport=taille)
+        simuler_api(contexte, envois, corrections=corrections)
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html", attente=500)
+        page.click("[data-tri-albums=preciser]")
+        carre = page.locator(".album", has_text="À confirmer")
+        verifier("1 photo" in carre.inner_text(), f"{nom} seulement ce qui attend un avis : {carre.inner_text()}")
+        carre.click()
+        page.wait_for_timeout(300)
+        tuile = page.locator("#grille .rapide--avis")
+        verifier(tuile.count() == 1 and "été 1958" in tuile.inner_text() and tuile.locator("button").count() == 2, f"{nom} une proposition, deux boutons")
+        tuile.get_by_role("button", name="Oui, c'est ça").click()
+        page.wait_for_timeout(300)
+        dernier = [e for e in envois if e[0] == "POST"][-1]
+        verifier(dernier[1] == "corrections/1/avis" and dernier[2]["avis"] == "confirme", f"{nom} l'avis part au premier toucher : {dernier}")
+        verifier(tuile.locator("[aria-pressed=true]").inner_text().strip() == "Oui, c'est ça" and "Merci" in tuile.inner_text(), f"{nom} le bouton touché doit s'allumer")
+        tuile.get_by_role("button", name="Je ne pense pas").click()
+        page.wait_for_timeout(300)
+        verifier([e for e in envois if e[0] == "POST"][-1][2]["avis"] == "doute" and tuile.locator("[aria-pressed=true]").count() == 1, f"{nom} toucher l'autre bouton change l'avis")
+        # la même proposition dans la fiche garde l'avis donné
+        page.locator("#grille .vignette").first.click()
+        page.wait_for_timeout(300)
+        verifier(page.locator("#fiche .avis-direct__doute[aria-pressed=true]").count() == 1, f"{nom} la fiche garde l'avis donné dans la liste")
+        verifier(debordement(page) <= 1, f"{nom} la page déborde")
+        page.goto(base + "films/index.html?preciser=confirmer")
+        page.wait_for_timeout(600)
+        verifier(page.locator("article.film:not([hidden]) .rapide--avis").count() == 1, f"{nom} films : la proposition est sous le film")
+        verifier(not erreurs, f"{nom} erreurs JavaScript : {erreurs}")
+        contexte.close()
+    # Avis refusé : le bouton revient comme avant
+    contexte = navigateur.new_context(viewport=TABLETTE)
+    simuler_api(contexte, envois, corrections=corrections, panne=True)
+    page, _, _ = ouvrir(contexte, base + "phototheque/index.html?a-confirmer=1", attente=600)
+    page.get_by_role("button", name="Oui, c'est ça").click()
+    page.wait_for_timeout(300)
+    verifier(page.locator("#grille [aria-pressed=true]").count() == 0 and "Pas enregistré" in page.inner_text("#grille"), "[à confirmer] panne : l'avis ne doit pas paraître donné")
+    contexte.close()
+
+
 def espace_avec_exemples(dossier, espace, site):
     """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
     sortie = dossier / "espace-exemples"
@@ -2102,6 +2160,7 @@ def main():
             controler_v2(navigateur, base)
             print("Date, lieu et personne sous chaque photo…")
             controler_saisie_directe(navigateur, base)
+            controler_a_confirmer(navigateur, base)
             print("Retour et repères…")
             for ecran in ("telephone", "tablette", "ordinateur"):
                 controler_retour(navigateur, base, ecran)

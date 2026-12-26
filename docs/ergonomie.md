@@ -144,3 +144,4 @@ Demande de Samuel : « il faut que ce soit simple ».
 - Partout, deux réponses seulement : « Certain » (privé, Samuel et l'auteur) et « Pas certain » (par défaut, ouvert aux avis). Ne pas en remettre une troisième.
 - Les propositions suivent le circuit habituel : rien ne change sur le site avant l'accord de Samuel.
 - Sur téléphone, ces trois albums sont sur une colonne, pour écrire à l'aise ; le reste de la photothèque garde ses deux colonnes.
+- **« À confirmer »** (26/12/2026) : quatrième album de « Photos à préciser » (et de « Films à préciser »), avec les propositions en attente des autres. Deux boutons, « Oui, c'est ça » et « Je ne pense pas », enregistrent l'avis dès qu'on les touche ; toucher l'autre le change. L'album ne garde, à la visite suivante, que ce qui attend encore un avis. Ni les propositions « Certain » (privées), ni les siennes, ni le nom de l'auteur n'y figurent. Il reste visible quand il est vide.

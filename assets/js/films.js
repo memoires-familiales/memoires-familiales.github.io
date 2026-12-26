@@ -83,6 +83,9 @@
   // Dans « Films à préciser », la réponse s'écrit sous le film, dans la liste comme dans la visionneuse
   var saisieDirecte = !!(C && C.rapide && films.mode !== "demo");
   function tuile(f, auSucces) {
+    if (saisieDirecte && filtre && filtre.type === "preciser" && filtre.valeur === "confirmer") {
+      return el("div", { classe: "a-confirmer" }, C.confirmations(f._aConfirmer || []));
+    }
     return saisieDirecte && filtre && filtre.type === "preciser" && A_PRECISER[filtre.valeur]
       ? C.rapide(f, filtre.valeur, { type: "film", charger: chargerPhotos, auSucces: auSucces }) : null;
   }
@@ -180,7 +183,8 @@
   var A_PRECISER = {
     personnes: { titre: "Personnes à identifier", question: "Qui est dans le film ?", test: function (x) { return !x.noms.length; } },
     date: { titre: "Date à retrouver", question: "Quand a-t-il été tourné ?", test: function (x) { return !(x.f.date && x.f.date.annee); } },
-    lieu: { titre: "Lieu à retrouver", question: "Où a-t-il été tourné ?", test: function (x) { return !x.f.lieu; } }
+    lieu: { titre: "Lieu à retrouver", question: "Où a-t-il été tourné ?", test: function (x) { return !x.f.lieu; } },
+    confirmer: { titre: "À confirmer", question: "Un proche a proposé une réponse", test: function (x) { return !!(x.f._aConfirmer && x.f._aConfirmer.length); } }
   };
   // Un même lieu écrit avec ou sans son pays (« Fonsorbes », « Fonsorbes, France ») ne fait qu'un album ;
   // l'album prend l'écriture la plus fréquente (à égalité, la plus courte).
@@ -282,7 +286,7 @@
     fiches.forEach(function (x) {
       var ok = correspond(x, filtre);
       x.article.hidden = !ok;
-      var ancienne = x.article.querySelector(".rapide"), nouvelle = ok ? tuile(x.f) : null;
+      var ancienne = x.article.querySelector(".a-confirmer, .rapide"), nouvelle = ok ? tuile(x.f) : null;
       if (ancienne) ancienne.remove();
       if (nouvelle) x.article.appendChild(nouvelle);
       if (ok) visibles++;
@@ -352,6 +356,10 @@
       appliquer();
       document.getElementById("films-titre").focus({ preventScroll: true });
     });
+    if (saisieDirecte) C.toutes().then(function (liste) {
+      fiches.forEach(function (x) { x.f._aConfirmer = C.aConfirmer(liste, x.f, true); });
+      if (filtre && filtre.valeur === "confirmer") appliquer(); else rendreAlbums();
+    }, function () { /* base absente */ });
     filtre = lireAdresse();
     if (filtre) ongletFilms = filtre.type;
     appliquer();
