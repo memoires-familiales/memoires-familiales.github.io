@@ -66,6 +66,7 @@
     administration: '<path d="M12 3.5c-2 1.5-4.4 2.5-7 3v5c0 4.4 2.7 7.7 7 9.5 4.3-1.8 7-5.1 7-9.5v-5c-2.6-.5-5-1.5-7-3Z"/><path d="m9 12 2 2 4-4"/>',
     famille: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3"/><path d="M12 14.5v2.5"/>',
     participer: '<path d="M4.5 19.5 5.6 15 15.8 4.8a2 2 0 0 1 2.9 2.9L8.5 17.9Z"/><path d="m14.2 6.4 2.9 2.9"/><path d="M12 19.5h7.5"/>',
+    question: '<path d="M5 5h14a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 17h-6l-4.5 3.5V17H5a1.5 1.5 0 0 1-1.5-1.5v-9A1.5 1.5 0 0 1 5 5Z"/><path d="M10 9.2a2 2 0 1 1 2.9 1.8c-.6.3-.9.7-.9 1.3M12 14.3v.1"/>',
     propositions: '<path d="M6.5 3.5h7.5l4 4v13h-11.5Z"/><path d="M14 3.5v4h4"/><path d="m9.5 14.2 2 2 3.6-4"/>',
     // « Les fils tissés », choisie par Samuel (23/12/2026) : deux fils croisés, flèches vers le haut. Pas de cœur, réservé aux favoris.
     "au-fil": { boite: "0 0 24 24", trait: 1.6, dessin: '<g transform="rotate(-90 12 12)"><path d="M3 7h2c6 0 6 10 12 10h4M3 17h2c2.3 0 3.6-1.2 4.6-2.7M12.4 9.7c1-1.5 2.3-2.7 4.6-2.7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></g>' },
@@ -344,6 +345,7 @@
   // Outils : participer, ses propositions, la recherche, puis la sortie (déconnexion ou espace famille)
   var OUTILS = [{ id: "participer", titre: "Participer", chemin: "participer/index.html" }];
   if (RECHERCHE_DISPONIBLE) OUTILS.unshift({ id: "favoris", icone: "favori", titre: "Favoris", chemin: "favoris/index.html" });
+  if (ESPACE_FAMILLE) OUTILS.push({ id: "questions", icone: "question", titre: "Questions à la famille", chemin: "questions/index.html" });
   if (ESPACE_FAMILLE) OUTILS.push({ id: "propositions", titre: "Mes propositions", chemin: "participer/corrections.html#miennes" });
   if (ESPACE_FAMILLE) OUTILS.push({ id: "connecter", icone: "tele", titre: "Sur la télé", chemin: "connecter/index.html" });
   var SORTIE = ESPACE_FAMILLE ? { id: "deconnexion", icone: "famille", titre: "Se déconnecter", chemin: "/cdn-cgi/access/logout" }
@@ -1174,12 +1176,16 @@
    });
   }
 
+  // « né ? » : le signe ne passe jamais seul à la ligne
+  function insecables(t) { return String(t || "").replace(/ ([?!:;»])/g, "\u00a0$1").replace(/« /g, "«\u00a0"); }
+
   function el(tag, attrs, enfants) {
     var n = document.createElement(tag);
     Object.keys(attrs || {}).forEach(function (k) {
       if (attrs[k] == null || attrs[k] === false) return;
       if (k === "texte") n.textContent = attrs[k];
       else if (k === "classe") n.className = attrs[k];
+      else if (typeof attrs[k] === "function") n.addEventListener(k.slice(2), attrs[k]);   // onclick, onsubmit…
       else n.setAttribute(k, attrs[k]);
     });
     (enfants || []).forEach(function (e) {
@@ -1444,7 +1450,7 @@
     normaliser: function (s) {
       return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
     },
-    el: el,
+    el: el, insecables: insecables,
     // Avis en tête de page : exemples fictifs en ligne, données privées en local
     avis: function (donnees, texteDemo) {
       var avis = document.getElementById("avis");

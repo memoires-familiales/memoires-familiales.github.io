@@ -148,3 +148,9 @@ Demande de Samuel : « il faut que ce soit simple ».
 - **Dates approximatives** (26/12/2026) : « Date à vérifier : … », avec les deux boutons d'avis, dans la fiche, « À confirmer » et « Au fil ». Le serveur ne crée la question qu'au premier avis, sans auteur. Samuel tranche dans l'administration : « Accepter » enlève la mention « Date approximative », « Refuser » la garde ; la question n'est plus posée.
 - **Administration** (26/12/2026) : « Accepter » et « Refuser » directement sous chaque proposition ; modifier, demander une précision ou changer une décision restent dans le repli.
 - **« À confirmer »** (26/12/2026) : quatrième album de « Photos à préciser » (et de « Films à préciser »), avec les propositions en attente des autres. Deux boutons, « Oui, c'est ça » et « Je ne pense pas », enregistrent l'avis dès qu'on les touche ; toucher l'autre le change. L'album ne garde, à la visite suivante, que ce qui attend encore un avis. Ni les propositions « Certain » (privées), ni les siennes, ni le nom de l'auteur n'y figurent. Il reste visible quand il est vide.
+
+## Questions à la famille (26/12/2026)
+
+- Une question n'est posée qu'après l'accord de l'administrateur (Administration, onglet « Questions » : « Poser à la famille » ou « Écarter »). Posée, ses mots ne changent plus : il faut la retirer pour la modifier.
+- Même tuile sur la page `questions/` et dans « Au fil » (en deuxième place, puis toutes les huit cartes, dans « Tout » seulement) : une réponse proposée part au premier toucher ; sinon un champ et « Envoyer » ; « Je ne sais pas » toujours possible. La tuile devient verte, rien ne s'ouvre, « Changer ma réponse » reste sous la réponse.
+- Une question déjà répondue ne revient pas dans le fil. Chacun ne voit que sa réponse ; l'administrateur les lit toutes, avec les noms. Aucune réponse ne modifie le site d'elle-même.

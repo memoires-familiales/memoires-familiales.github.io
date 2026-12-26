@@ -167,6 +167,7 @@
     ["recettes/index.html", "recettes", "Recettes de famille", compte(recettes.length, "recette", "recettes", "Les carnets de recettes")],
     ["arbre/index.html", "arbre", "Arbre généalogique", "Toute la famille"],
     ["archives/index.html", "archives", "Archives familiales", "Documents et lettres"],
+    ["questions/index.html", "question", "Questions à la famille", "Vos réponses nous aident"],
     ["favoris/index.html", "favori", "Mes favoris", "Vos contenus préférés"],
     ["participer/index.html", "participer", "Participer", "Envoyer un souvenir, une photo"]
   ].forEach(function (t) {
