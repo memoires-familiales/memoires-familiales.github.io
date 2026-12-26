@@ -169,7 +169,7 @@
   var sources = {
     photos: listePhotos,
     films: ((window.FILMS || {}).films || []).filter(function (f) { return f.fichier || f.affiche; }),
-    recettes: ((window.RECETTES || {}).recettes || []),
+    recettes: S.recettesRemplies((window.RECETTES || {}).recettes),
     voix: voix.filter(function (v) { return v.audio || v.resume; }),
     // Des passages du livre quand ils sont publiés (prive/livre-extraits.js), sinon ses chapitres
     livre: extraitsLivre.length ? extraitsLivre : Object.keys(chapitres).map(function (k) { return chapitres[k]; }),

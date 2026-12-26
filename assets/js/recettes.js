@@ -10,7 +10,7 @@
   var choix = { etat: "cuisiner", type: "", personne: "" };
   var compteur = document.getElementById("compte-recettes");
   var liste = document.getElementById("liste-recettes");
-  var fiches = carnet.recettes.map(function (r) {
+  var fiches = S.recettesRemplies(carnet.recettes).map(function (r) {
     var noms = I.noms(r.personnes || [r.personne]);
     return {
       noms: noms.length ? noms : [sansAttribution],
@@ -42,7 +42,7 @@
   function combien(test) { return fiches.filter(test).length; }
   var completes = combien(function (f) { return f.complete; });
   boutons("etat-recettes", "etat", [["cuisiner", "À cuisiner", completes], ["tout", "Toutes", fiches.length], ["completer", "À compléter", fiches.length - completes]]);
-  boutons("type-recettes", "type", [["", "Toutes les catégories"]].concat(carnet.categories.map(function (c) { return [c, c]; })));
+  boutons("type-recettes", "type", [["", "Toutes les catégories"]].concat(carnet.categories.filter(function (c) { return combien(function (f) { return f.recette.categorie === c; }); }).map(function (c) { return [c, c]; })));
   var noms = Array.from(new Set(fiches.flatMap(function (f) { return f.noms; })))
     .filter(function (nom) { return nom !== sansAttribution; }).sort(function (a, b) { return a.localeCompare(b, "fr"); });
   boutons("personne-recettes", "personne", [["", "Tout le monde"]].concat(noms.concat(combien(function (f) { return f.noms.includes(sansAttribution); }) ? [sansAttribution] : []).map(function (n) {
@@ -117,7 +117,6 @@
         aCocher("Préparation", "ol", r.preparation, "p", r)
       ]),
       r.note ? el("p", { texte: r.note }) : null,
-      !fiche.complete && !r.note ? el("p", { texte: "Recette repérée dans le répertoire. La fiche détaillée reste à transcrire ou à retrouver." }) : null,
       scan ? el("section", { classe: "recette__scan" }, [el("h3", { texte: "La fiche manuscrite" }), el("a", { href: scan, target: "_blank", rel: "noopener", title: "Agrandir la fiche manuscrite" }, [el("img", { src: scan, alt: "Fiche manuscrite : " + r.titre, loading: "lazy" })])]) : null,
       !fiche.complete ? el("p", null, [el("a", { classe: "bouton bouton--discret", href: S.racine + "participer/index.html?type=recette", texte: "Compléter cette recette" })]) : null
     ]));

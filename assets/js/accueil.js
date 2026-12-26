@@ -13,7 +13,7 @@
   var I = PHOTOS.mode === "demo" ? null : window.IDENTITES;
   var voix = ((window.VOIX && window.VOIX.extraits) || []).filter(function (v) { return v.statut !== "exclu"; });
   var livre = window.LIVRE || {};
-  var recettes = (window.RECETTES || {}).recettes || [];
+  var recettes = S.recettesRemplies((window.RECETTES || {}).recettes);
   var films = ((window.FILMS || {}).films || []).filter(function (f) { return f.fichier || f.affiche; });
   var racine = S.racine;
 

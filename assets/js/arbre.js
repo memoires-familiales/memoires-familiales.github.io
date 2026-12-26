@@ -130,7 +130,7 @@
         ["Mamili en parle", ((window.VOIX || {}).extraits || []).filter(function (v) { return v.statut !== "exclu" && oui(v.personnes); }), function (v) {
           return S.carteMedia({ href: S.racine + "voix/index.html#" + encodeURIComponent(v.id), icone: "voix", etiquette: v.duree, titre: v.titre, detail: v.chapitre && v.chapitre.numero ? "Chapitre " + v.chapitre.numero : "" });
         }],
-        ["Recettes", ((window.RECETTES || {}).recettes || []).filter(function (r) { return oui(r.personnes || [r.personne]); }), function (r) {
+        ["Recettes", S.recettesRemplies((window.RECETTES || {}).recettes).filter(function (r) { return oui(r.personnes || [r.personne]); }), function (r) {
           return S.carteMedia({ href: S.racine + "recettes/index.html#" + encodeURIComponent(r.id), image: r.photo ? S.racine + r.photo : null, icone: "recettes", titre: r.titre, detail: r.categorie });
         }]
       ].forEach(function (g) { if (g[1].length) zone.appendChild(S.rail({ titre: g[0] + " (" + g[1].length + ")", cartes: g[1].slice(0, 20).map(g[2]) })); });

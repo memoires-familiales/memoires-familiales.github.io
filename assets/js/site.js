@@ -1462,6 +1462,10 @@
       });
       return racine + "phototheque/index.html?" + u.toString();
     },
+    // Recettes dont on a au moins les ingrédients ou la préparation ; un titre seul n'est montré nulle part (Samuel, 26/12/2026)
+    recettesRemplies: function (liste) {
+      return (liste || []).filter(function (r) { return (r.ingredients || []).length || (r.preparation || []).length; });
+    },
     pluriel: function (n, sing, plur) { return n.toLocaleString("fr-FR") + " " + (n > 1 ? plur : sing); },
     // Nom d'une personne tel qu'on l'affiche : « Prénom NOM (surnom) », jamais le surnom seul
     // (choix de Samuel du 5/12/2026). Plusieurs surnoms séparés par « ; » dans les données → virgules.

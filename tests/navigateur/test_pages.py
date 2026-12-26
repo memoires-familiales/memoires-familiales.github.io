@@ -980,7 +980,8 @@ def controler_taille_texte(navigateur, base, mode):
 RECETTES_ESSAI = {"categories": ["Plats", "Desserts"], "recettes": [
     {"id": "r1", "titre": "Riz du dimanche", "categorie": "Plats", "personnes": ["Lucienne Ferrer"],
      "ingredients": ["400 g de riz", "1 oignon"], "preparation": ["Faire revenir l'oignon.", "Ajouter le riz."]},
-    {"id": "r2", "titre": "Oreillettes", "categorie": "Desserts", "personnes": ["Lucienne Ferrer"], "ingredients": ["500 g de farine"], "preparation": ["Pétrir."]}]}
+    {"id": "r2", "titre": "Oreillettes", "categorie": "Desserts", "personnes": ["Lucienne Ferrer"], "ingredients": ["500 g de farine"], "preparation": ["Pétrir."]},
+    {"id": "r3", "titre": "Recette sans contenu", "categorie": "Desserts", "personnes": ["Lucienne Ferrer"], "note": "Reste à retrouver."}]}
 
 
 PAGES_TELE = """
@@ -1309,6 +1310,13 @@ def controler_v2(navigateur, base):
     # Recette : cadre, cases à cocher, mode cuisine ; arbre : arbre puis fiche
     page.goto(base + "recettes/index.html")
     page.wait_for_timeout(500)
+    page.locator("#etat-recettes button", has_text="Toutes").click()
+    verifier(page.locator(".recette").count() == 2, f"{nom} une recette sans ingrédients ni préparation ne doit pas être montrée")
+    page.goto(base + "au-fil/index.html?genre=recettes")
+    page.wait_for_timeout(500)
+    verifier(page.locator("#fil > *").count() == 2 and "sans contenu" not in page.inner_text("main"), f"{nom} « Au fil » : seulement les recettes remplies")
+    page.goto(base + "recettes/index.html")
+    page.wait_for_timeout(400)
     page.locator(".recette__bouton").first.click()
     case = page.locator("#fiche-recette input[type=checkbox]").first
     case.check()
