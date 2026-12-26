@@ -741,8 +741,11 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 .certitude__choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
 .certitude__choix label { position: relative; display: flex; margin: 0; }
 .certitude__choix input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.certitude__choix span { flex: 1; display: grid; place-items: center; min-height: 3rem; padding: 0.3rem 0.4rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--carton); font: 600 1rem/1.2 var(--sans); text-align: center; cursor: pointer; }
-.certitude__choix input:checked + span { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
+.certitude__choix span { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.3rem 0.4rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--carton); font: 600 1rem/1.2 var(--sans); text-align: center; cursor: pointer; }
+/* Rond vide ou coche : le choix en cours se voit sans dépendre de la couleur seule */
+.certitude__choix span::before { content: ""; box-sizing: border-box; width: 1.2rem; height: 1.2rem; flex: none; margin-right: 0.5rem; border: 2px solid currentColor; border-radius: 50%; }
+.certitude__choix input:checked + span { border-color: var(--encre); background: var(--encre); color: var(--papier); font-weight: 700; }
+.certitude__choix input:checked + span::before { width: 0.65rem; height: 1.1rem; margin: 0 0.75rem 0.2rem 0.3rem; border-width: 0 3px 3px 0; border-radius: 0; transform: rotate(45deg); }
 .certitude__choix input:focus-visible + span { outline: 3px solid var(--cafe-fonce); outline-offset: 3px; }
 .certitude__note { margin: 0.5rem 0 0; color: var(--encre-douce); font-size: 1rem; }
 .proposition__privee { border-color: var(--stylo); color: var(--stylo); }
@@ -866,8 +869,8 @@ html[data-theme="clair"] .fiche__image { background: var(--creux); }
 .rapide form > [hidden] { display: none; }
 .rapide input[type="text"] { width: 100%; min-height: 3rem; padding: 0.5rem 0.8rem; border: 1.5px solid var(--cafe); border-radius: 0.7rem; background: var(--creux); color: var(--encre); font: 1.0625rem/1.35 var(--sans); }
 .rapide input[type="text"]:focus { border-color: var(--cafe-fonce); outline: none; box-shadow: 0 0 0 2px var(--halo); }
-.rapide .certitude__choix span { background: var(--creux); }
-.rapide .certitude__choix input:checked + span { border-color: var(--cafe-fonce); background: var(--selection); color: var(--encre); }
+.rapide .certitude__choix span { background: var(--creux); color: var(--encre-douce); }
+.rapide .certitude__choix input:checked + span { background: var(--encre); color: var(--papier); }
 .rapide .bouton { width: 100%; min-height: 3rem; font-size: 1.0625rem; }
 .rapide .suggestions { position: static; max-height: none; margin-top: 0.4rem; }
 .rapide .suggestions li { align-items: center; min-height: 2.75rem; overflow-wrap: anywhere; }
