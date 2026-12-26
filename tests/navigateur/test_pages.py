@@ -32,7 +32,7 @@ from playwright.sync_api import sync_playwright
 RACINE = Path(__file__).resolve().parents[2]
 PAGES = [
     "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "livre/raconte.html", "livre/compostelle.html", "livre/compostelle-lire.html", "recettes/index.html", "arbre/index.html",
-    "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html", "favoris/index.html",
+    "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html", "favoris/index.html", "questions/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
     "demander-un-acces/index.html", "confidentialite/index.html", "connecter/index.html", "tv/index.html",
 ]
@@ -2273,6 +2273,110 @@ def controler_administration(navigateur, base):
         contexte.close()
 
 
+def controler_questions(navigateur, base):
+    """Questions à la famille : validées dans l'administration, puis posées sur leur page et dans « Au fil »."""
+    modele = (RACINE / "functions/administration/questions.js").read_text(encoding="utf-8")
+    contenu = re.sub(r"\$\{.*?\}", "", re.search(r"const contenu = `(.*?)`;", modele, re.S).group(1))
+    scripts = re.search(r"const scripts = `(.*?)`;", modele, re.S).group(1)
+    html = f"""<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Questions</title>
+<link rel="stylesheet" href="/assets/css/site.css"><link rel="stylesheet" href="/assets/css/administration.css"></head><body data-racine="/" data-page="administration">
+<header class="bandeau"><a class="bandeau__nom" href="/">Mémoires familiales</a><nav data-nav></nav></header><main class="page page-administration">{contenu}</main>{scripts}</body></html>"""
+    page, _, _ = ouvrir(navigateur, base + "phototheque/index.html", attente=300)
+    numero = page.evaluate("PHOTOTHEQUE.photos.find(p => !p.retiree && p.numero).numero")
+    page.close()
+    for ecran, taille in (("téléphone", {"width": 390, "height": 844}), ("tablette", TABLETTE)):
+        nom, envois = f"[questions, {ecran}]", []
+        contexte = navigateur.new_context(viewport=taille)
+        questions = [
+            {"id": 1, "texte": "Où est née Rose Ferrer ?", "precision": "Deux sources ne sont pas d'accord.", "sujet": None, "choix": ["À Oran", "À Alger"], "libre": True},
+            {"id": 2, "texte": "Qui a pris cette photo ?", "precision": "", "sujet": {"type": "photo", "id": numero}, "choix": [], "libre": True}]
+        for q in questions:
+            q.update(statut="à valider", reponses=[], ma_reponse=None)
+        panne = {"oui": False}
+
+        def api(route):
+            r = route.request
+            if "/api/questions" not in r.url:
+                return route.fulfill(json={"base": True, "email": "essai@example.org", "nom": "Alice ESSAI", "corrections": [], "favoris": [], "attente": ""})
+            if r.method == "POST":
+                chemin, corps = r.url.split("/api/questions")[1].strip("/"), r.post_data_json
+                envois.append((chemin, corps))
+                if panne["oui"]:
+                    return route.fulfill(status=503, json={"message": "Base indisponible."})
+                if not chemin:
+                    questions.append({**corps, "id": 3, "statut": "à valider", "reponses": [], "ma_reponse": None})
+                elif chemin.endswith("/reponse"):
+                    q = next(x for x in questions if x["id"] == int(chemin.split("/")[0]))
+                    q["ma_reponse"] = {"choix": corps.get("choix", ""), "texte": corps.get("texte", ""), "inconnu": corps.get("inconnu", False)}
+                    q["reponses"] = [{**q["ma_reponse"], "nom": "Alice ESSAI"}]
+                else:
+                    next(x for x in questions if x["id"] == int(chemin)).update(corps)
+                return route.fulfill(json={"ok": True})
+            admin = "administration=1" in r.url
+            route.fulfill(json={"questions": [q for q in questions if admin or q["statut"] == "publiée"]})
+        contexte.route("**/api/**", api)
+        contexte.route("**/administration/questions", lambda route: route.fulfill(content_type="text/html", body=html))
+
+        # Rien de validé : rien n'est posé
+        page, erreurs, _ = ouvrir(contexte, base + "questions/index.html", attente=400)
+        verifier("Aucune question" in page.inner_text("#questions-etat") and page.locator(".question").count() == 0, f"{nom} rien avant la validation")
+
+        # Administration : publier en un toucher, modifier, écrire une question
+        page.goto(base + "administration/questions")
+        page.wait_for_timeout(400)
+        cartes = page.locator("#liste-questions .fiche-admin")
+        verifier(cartes.count() == 2 and cartes.first.get_by_role("button", name="Poser à la famille").count() == 1, f"{nom} questions à valider")
+        verifier(debordement(page) <= 1, f"{nom} l'administration déborde")
+        cartes.nth(1).get_by_text("Modifier", exact=True).click()
+        cartes.nth(1).locator("textarea").first.fill("Qui tenait l'appareil ?")
+        cartes.nth(1).get_by_role("button", name="Enregistrer").click()
+        page.wait_for_timeout(300)
+        verifier(envois[-1][0] == "2" and envois[-1][1]["texte"] == "Qui tenait l'appareil ?" and "Qui tenait" in cartes.nth(1).inner_text(), f"{nom} question modifiée : {envois[-1]}")
+        for _ in range(2):
+            cartes.first.get_by_role("button", name="Poser à la famille").click()
+            page.wait_for_timeout(1100)
+        verifier([q["statut"] for q in questions] == ["publiée"] * 2 and cartes.count() == 0, f"{nom} publiées en un toucher : {[q["statut"] for q in questions]}, {envois[-2:]}, {page.inner_text("#message-questions")}")
+        page.locator("#nouvelle-question textarea").first.fill("Quel était son métier ?")
+        page.locator("#nouvelle-question textarea").nth(2).fill("Boulanger\nMaçon")
+        page.locator("#nouvelle-question button[type=submit]").click()
+        page.wait_for_timeout(300)
+        verifier(envois[-1][1]["choix"] == ["Boulanger", "Maçon"] and cartes.count() == 1, f"{nom} question écrite, à valider : {envois[-1]}")
+
+        # Au fil : la question est dans une carte, la réponse part au premier toucher
+        page.goto(base + "au-fil/index.html")
+        page.wait_for_timeout(700)
+        carte = page.locator(".fil-carte--question")
+        verifier(carte.count() >= 1 and "métier" not in page.inner_text("#fil"), f"{nom} au fil : une question validée")
+        panne["oui"] = True
+        carte.first.get_by_role("button", name="À Oran").click()
+        page.wait_for_timeout(200)
+        verifier("Pas envoyé" in carte.first.inner_text() and carte.first.locator(".rapide--envoye").count() == 0, f"{nom} panne : rien n'est annoncé comme fait")
+        panne["oui"] = False
+        carte.first.get_by_role("button", name="À Oran").click()
+        page.wait_for_timeout(200)
+        verifier(envois[-1] == ("1/reponse", {"choix": "À Oran"}) and "Merci" in carte.first.inner_text() and "À Oran" in carte.first.inner_text(), f"{nom} réponse en un toucher : {envois[-1]}")
+        verifier(debordement(page) <= 1, f"{nom} le fil déborde")
+
+        # La page : ce qui attend d'abord, puis ses réponses
+        page.goto(base + "questions/index.html")
+        page.wait_for_timeout(400)
+        verifier(page.locator("#questions-attente .question").count() == 1 and page.locator("#questions-faites .question").count() == 1, f"{nom} questions en attente, puis réponses données")
+        attente = page.locator("#questions-attente .question")
+        attente.get_by_role("button", name="Envoyer").click()
+        verifier("Écrivez une réponse" in attente.inner_text(), f"{nom} rien ne part vide")
+        attente.locator("textarea").fill("Mon père")
+        attente.get_by_role("button", name="Envoyer").click()
+        page.wait_for_timeout(200)
+        verifier(envois[-1] == ("2/reponse", {"texte": "Mon père"}) and "répondu à tout" in page.inner_text("#questions-etat"), f"{nom} réponse écrite : {envois[-1]}")
+        verifier(page.locator("dialog[open]").count() == 0 and debordement(page) <= 1, f"{nom} rien ne s'ouvre, rien ne déborde")
+        page.goto(base + "administration/questions")
+        page.wait_for_timeout(400)
+        page.locator("#indicateurs-questions button", has_text="En ligne").click()
+        verifier("Alice ESSAI" in page.inner_text("#liste-questions") and "Mon père" in page.inner_text("#liste-questions"), f"{nom} l'administrateur lit qui a répondu quoi")
+        verifier(not erreurs, f"{nom} erreurs JavaScript : {erreurs}")
+        contexte.close()
+
+
 def espace_avec_exemples(dossier, espace, site):
     """L'espace famille avec les exemples fictifs à la place des données : transcriptions sorties comme en ligne."""
     sortie = dossier / "espace-exemples"
@@ -2338,6 +2442,7 @@ def main():
             controler_a_confirmer(navigateur, base)
             controler_sans_panneau(navigateur, base)
             controler_administration(navigateur, base)
+            controler_questions(navigateur, base)
             print("Retour et repères…")
             for ecran in ("telephone", "tablette", "ordinateur"):
                 controler_retour(navigateur, base, ecran)

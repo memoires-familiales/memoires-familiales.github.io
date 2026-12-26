@@ -33,7 +33,7 @@ ${scripts}
 </html>`;
 }
 
-const ONGLETS = [["/administration/", "Corrections"], ["/administration/membres", "Membres"], ["/administration/films", "Films"]];
+const ONGLETS = [["/administration/", "Corrections"], ["/administration/membres", "Membres"], ["/administration/films", "Films"], ["/administration/questions", "Questions"]];
 export function onglets(actif) {
   return `<nav class="onglets-admin" aria-label="Administration">
     ${ONGLETS.map(([url, titre]) => `<a href="${url}"${url === actif ? ' aria-current="page"' : ""}>${titre}</a>`).join("\n    ")}

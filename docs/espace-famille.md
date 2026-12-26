@@ -107,6 +107,8 @@ Sur la page des corrections, chaque proposition est accompagnée de la **vignett
 Les appels utilisés par les proches sont `GET /api/corrections` (filtrable avec `?photo=…`, `?film=…`, `?personne=…`, `?acceptees=1` ou `?miennes=1`), `GET /api/corrections/etat`, `POST /api/corrections`, `POST /api/corrections/<id>/avis` et `POST /api/corrections/verifier` (avis sur une date approximative déjà affichée : `{photo, date, avis}` ; la ligne créée porte `verification: "date"` et n’a pas d’auteur). Leur liste exclut les coordonnées, notes et valeurs retenues pour la modération. Les exports réservés au compte d’administration sont disponibles en CSV ou JSON. `lot=1` sélectionne les corrections acceptées restant à intégrer.
 
 
+La même base garde les questions à la famille (`questions`, `reponses_questions`) : voir `docs/rubriques.md`.
+
 ## Ce que la V2 réserve (décembre 2026)
 
 Chaque règle est appliquée par le serveur ; les pages ne font que montrer ou cacher des boutons.

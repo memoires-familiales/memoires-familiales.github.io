@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Questions à la famille — Mémoires familiales</title>
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+<link rel="stylesheet" href="../assets/css/phototheque.css">
+</head>
+<body data-racine="../" data-page="questions">
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page">
+  <div class="tete">
+    <h1>Questions à la famille</h1>
+    <p class="resume">Une date, un lieu, un lien de parenté : dans l’espace famille, chacun peut aider à répondre aux questions encore ouvertes sur notre histoire.</p>
+  </div>
+  <p><a class="bouton" href="https://espace-famille.pages.dev/questions/">Se connecter à l’espace famille</a></p>
+  <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+</main>
+
+<template data-rubrique-famille>
+<main class="page questions">
+  <div class="tete">
+    <h1>Questions à la famille</h1>
+    <p class="resume">Touchez une réponse, ou écrivez la vôtre. Seul Samuel lit les réponses.</p>
+  </div>
+  <p class="discret" id="questions-etat" role="status">Chargement…</p>
+  <ul class="questions__liste" id="questions-attente" role="list"></ul>
+  <h2 id="questions-faites-titre" hidden>Vos réponses</h2>
+  <ul class="questions__liste" id="questions-faites" role="list"></ul>
+</main>
+<script data-src="../prive/photos.js"></script>
+<script data-src="../assets/js/questions.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+<script src="../assets/js/site.js"></script>
+</body>
+</html>
