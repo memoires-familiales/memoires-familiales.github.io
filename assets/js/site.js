@@ -45,12 +45,20 @@
     { id: "phototheque", titre: "Photos de famille", court: "Photos", chemin: "phototheque/index.html", barre: true },
     { id: "au-fil", titre: "Au fil des souvenirs", court: "Au fil", chemin: "au-fil/index.html", barre: true, fil: true },
     { id: "films", titre: "Films de famille", court: "Films", chemin: "films/index.html", barre: true },
-    { id: "livre", titre: "Le livre", chemin: "livre/index.html" },
+    { id: "livre", titre: "Les livres", chemin: "livre/index.html" },
     { id: "voix", titre: "La voix de Mamili", chemin: "voix/index.html" },
     { id: "recettes", titre: "Recettes", chemin: "recettes/index.html" },
     { id: "arbre", titre: "L'arbre", chemin: "arbre/index.html" },
     { id: "archives", titre: "Archives", chemin: "archives/index.html" }
   ].filter(function (r) { return !r.fil || FIL_DISPONIBLE; });
+
+  // Les livres, sous le nom choisi par Samuel (26/12/2026). Le menu de l'ordinateur les réunit sous « Les livres » ;
+  // « Tout le site », l'accueil et la recherche les distinguent.
+  var LIVRES = [
+    { id: "memoires", titre: "Livre - Les mémoires de Mamili", nom: "Les mémoires de Mamili", chemin: "livre/index.html" },
+    { id: "compostelle", titre: "Livre - Sur le chemin de Compostelle", nom: "Sur le chemin de Compostelle", chemin: "livre/compostelle.html" }
+  ];
+  var livreOuvert = document.body.getAttribute("data-livre") || "memoires";
 
   // Pictogrammes au trait (24 × 24), dessinés pour le site
   var ICONES = {
@@ -411,7 +419,14 @@
   panneau.appendChild(tetePanneau);
   var listePanneau = document.createElement("ul");
   listePanneau.className = "tout-le-site__liste";
-  RUBRIQUES.forEach(function (r) { listePanneau.appendChild(entree({ id: r.id, titre: r.titre, chemin: r.chemin })); });
+  RUBRIQUES.forEach(function (r) {
+    if (r.id !== "livre") { listePanneau.appendChild(entree({ id: r.id, titre: r.titre, chemin: r.chemin })); return; }
+    LIVRES.forEach(function (l) {
+      var li = entree({ id: "livre", titre: l.titre, chemin: l.chemin });
+      if (l.id !== livreOuvert) li.firstChild.removeAttribute("aria-current");
+      listePanneau.appendChild(li);
+    });
+  });
   if (RECHERCHE_DISPONIBLE) listePanneau.appendChild(entree({ id: "recherche", titre: "Rechercher dans le site", chemin: "recherche/index.html" }));
   panneau.appendChild(listePanneau);
   var titreOutils = document.createElement("h3");
@@ -1424,6 +1439,7 @@
     chargerReserve: chargerReserve,
     surLaTele: surLaTele,
     racine: racine,
+    livres: LIVRES,
     marquerRubrique: marquerRubrique,
     icone: icone,
     temps: temps,
@@ -1499,5 +1515,14 @@
       document.body.appendChild(script);
     });
   }
+  // Passer d'un livre à l'autre, en haut de chaque sommaire
+  var choixLivre = document.querySelector("[data-choix-livre]");
+  if (choixLivre) LIVRES.forEach(function (l) {
+    var a = document.createElement("a");
+    a.href = racine + l.chemin;
+    a.textContent = l.nom;
+    if (l.id === livreOuvert) a.setAttribute("aria-current", "page");
+    choixLivre.appendChild(a);
+  });
   replierFiltres();   // après la vue famille, qui remplace le contenu de la page
 })();

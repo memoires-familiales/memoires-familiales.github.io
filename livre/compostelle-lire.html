@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lire Sur le chemin de Compostelle — Mémoires familiales</title>
+<meta name="description" content="Le récit d’un mois de marche vers Saint-Jacques-de-Compostelle, au printemps 2000.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+</head>
+<body data-racine="../" data-page="livre" data-livre="compostelle">
+
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page livre">
+  <div class="tete">
+    <h1>Sur le chemin de Compostelle</h1>
+    <p class="resume">Le récit de la marche, avec ses photos, se lit jour après jour dans l’espace famille, réservé aux proches.</p>
+    <p><a class="bouton" href="https://espace-famille.pages.dev/livre/compostelle-lire.html">Se connecter à l’espace famille</a></p>
+    <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+  </div>
+</main>
+
+<template data-rubrique-famille>
+<main class="page lecture-page">
+  <div class="lecture-barre">
+  <nav class="lecture-outils" aria-label="Étapes du livre">
+    <a class="lecture-outils__sommaire" href="compostelle.html">Sommaire</a>
+    <label class="lecture-outils__choix">
+      <span class="visuellement-cache">Aller à une étape</span>
+      <select id="choix-chapitre"></select>
+    </label>
+    <div class="lecture-outils__boutons">
+      <button type="button" id="poser-signet" aria-pressed="false">Marquer la page</button>
+      <button type="button" id="ouvrir-reglages" aria-expanded="false" aria-controls="lecture-reglages">Options</button>
+    </div>
+    <div class="lecture-progres" id="lecture-progres" role="progressbar" aria-label="Avancée dans le livre" aria-valuemin="0" aria-valuemax="100"><span></span></div>
+  </nav>
+  <section class="lecture-reglages" id="lecture-reglages" aria-label="Options de lecture" hidden>
+  </section>
+  </div>
+  <div class="lecture-mise-en-page">
+    <nav class="lecture-sommaire" id="lecture-sommaire" aria-label="Étapes du chemin"></nav>
+    <div class="lecture-centre">
+      <p class="avis" id="avis" hidden></p>
+      <p class="lecture-note" id="lecture-note" hidden></p>
+      <article class="lecture-chapitre" id="lecture" aria-live="polite"></article>
+      <nav class="lecture-suite" id="lecture-suite" aria-label="Étape précédente ou suivante"></nav>
+    </div>
+    <aside class="lecture-annexe" id="lecture-annexe" aria-label="La carte du chemin"></aside>
+  </div>
+</main>
+<script data-src="../data/demo/compostelle.js"></script>
+<script data-src="../prive/compostelle.js"></script>
+<script data-src="../data/demo/compostelle-texte.js"></script>
+<script data-src="../prive/compostelle-texte.js"></script>
+<script data-src="../assets/js/favoris.js"></script>
+<script data-src="../assets/js/liseuse.js"></script>
+<script data-src="../assets/js/compostelle.js"></script>
+<script data-src="../assets/js/lecture.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+</body>
+</html>

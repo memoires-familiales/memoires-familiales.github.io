@@ -31,7 +31,7 @@ from playwright.sync_api import sync_playwright
 
 RACINE = Path(__file__).resolve().parents[2]
 PAGES = [
-    "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "livre/raconte.html", "recettes/index.html", "arbre/index.html",
+    "index.html", "phototheque/index.html", "livre/index.html", "livre/lire.html", "livre/raconte.html", "livre/compostelle.html", "livre/compostelle-lire.html", "recettes/index.html", "arbre/index.html",
     "voix/index.html", "archives/index.html", "films/index.html", "au-fil/index.html", "recherche/index.html", "favoris/index.html", "questions/index.html",
     "participer/index.html", "participer/corrections.html", "participer/merci.html",
     "demander-un-acces/index.html", "confidentialite/index.html", "connecter/index.html", "tv/index.html",
@@ -39,7 +39,7 @@ PAGES = [
 SEULEMENT_PUBLIC = {"tv/index.html"}   # pages absentes de l'espace famille (EXCLUS_SITE)
 # Ce que doivent montrer les pages avec les exemples fictifs (famille Ferrer, photos prises à Oran)
 ATTENDU = {"phototheque/index.html": "Oran", "arbre/index.html": "Ferrer", "voix/index.html": "L'enfance à Oran",
-           "archives/index.html": "Ferrer", "films/index.html": "Vacances à la plage", "livre/lire.html": "Ferrer"}
+           "archives/index.html": "Ferrer", "films/index.html": "Vacances à la plage", "livre/lire.html": "Ferrer", "livre/compostelle.html": "Oran – Arzew", "livre/compostelle-lire.html": "Ferrer"}
 ECRANS = {"ordinateur": {"width": 1280, "height": 800}, "telephone": {"width": 390, "height": 844}}
 # iPad 10,2 pouces (celui de Mamie Jo) : barre du bas, grands boutons
 TABLETTE = {"width": 810, "height": 1080}
@@ -676,7 +676,7 @@ def controler_navigation(navigateur, base, mode):
     verifier(page.locator("#menu-principal").is_visible() and not page.locator(".barre-onglets").is_visible(),
              f"{nom} menu complet attendu, sans barre du bas")
     menu = [" ".join(t.split()) for t in page.locator("#menu-principal > li").all_inner_texts()]
-    verifier(menu[:2] == ["Accueil", "Photos de famille"] and "Le livre" in menu and "La voix de Mamili" in menu, f"{nom} menu : {menu}")
+    verifier(menu[:2] == ["Accueil", "Photos de famille"] and "Les livres" in menu and "La voix de Mamili" in menu, f"{nom} menu : {menu}")
     verifier(page.locator(".bandeau__liens a", has_text="Participer").is_visible(), f"{nom} « Participer » absent du haut de page")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     page.close()
@@ -698,7 +698,7 @@ def controler_accueil(navigateur, base, mode):
     if mode == "exemples":
         verifier(page.locator(".affiche img").count() >= 1 and page.locator(".affiche a", has_text="Voir la photo").is_visible(), f"{nom} la photo du jour manque")
         titres = page.locator("#accueil-rangees h2").all_inner_texts()
-        for t in ("Photos par époque", "Films de famille", "La voix de Mamili", "Le livre de Mamili", "Vous pouvez aider"):
+        for t in ("Photos par époque", "Films de famille", "La voix de Mamili", "Livre - Les mémoires de Mamili", "Livre - Sur le chemin de Compostelle", "Vous pouvez aider"):
             verifier(t in titres, f"{nom} rangée « {t} » absente : {titres}")
         verifier(page.locator("#accueil-tuiles a").count() >= 9, f"{nom} « Tout le site » incomplet")
         verifier(page.locator("#accueil-reprendre").count() == 0, f"{nom} rien à reprendre à la première visite")
@@ -707,7 +707,7 @@ def controler_accueil(navigateur, base, mode):
         page.wait_for_timeout(500)
         verifier("Chapitre 3" in page.inner_text("#accueil-reprendre"), f"{nom} « Reprendre » doit proposer le chapitre 3")
         # Chapitre lu jusqu'au bout : le suivant est proposé. Le prologue n'est pas annoncé deux fois.
-        for chapitre, position, attendu, adresse in ((3, 0.98, "À suivre", "#chapitre-4"), (0, 0.4, "Le livre de Mamili", "#reprendre")):
+        for chapitre, position, attendu, adresse in ((3, 0.98, "À suivre", "#chapitre-4"), (0, 0.4, "Les mémoires de Mamili", "#reprendre")):
             page.evaluate("([c, p]) => localStorage.setItem('memoires-lecture-livre', JSON.stringify({chapitre: c, position: p, le: new Date().toISOString()}))", [chapitre, position])
             page.reload()
             page.wait_for_timeout(500)
@@ -817,6 +817,53 @@ def controler_livre_raconte(navigateur, base, dossier):
     page.reload()
     page.wait_for_selector(".raconte__depart")
     verifier(page.locator(".raconte__depart").inner_text() == "Reprendre : chapitre 5", f"{nom} reprise : {page.locator('.raconte__depart').inner_text()}")
+    verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
+    page.close()
+    contexte.close()
+
+
+def controler_compostelle(navigateur, base):
+    """Le second livre (exemples) : sommaire par jour, lecture, reprise et marque-pages séparés de ceux du premier, recherche."""
+    nom = "[compostelle]"
+    contexte = navigateur.new_context(viewport=ECRANS["telephone"])
+    page, erreurs, _ = ouvrir(contexte, base + "livre/lire.html#chapitre-2")
+    page.locator("#poser-signet").click()
+    page.goto(base + "livre/index.html")
+    page.locator(".choix-livre a", has_text="Compostelle").click()
+    page.wait_for_timeout(400)
+    verifier(page.locator("#sommaire-compostelle .tuile").count() == 4 and "Jour 1 · 1er avril 1950 · 18 km" in page.inner_text("#chapitre-1"), f"{nom} une tuile par étape")
+    verifier(page.locator(".choix-livre [aria-current]").inner_text() == "Sur le chemin de Compostelle" and "Reprendre" not in page.inner_text("#lecture-acces"),
+             f"{nom} livre ouvert signalé, et rien à reprendre du premier livre")
+    page.locator("#chapitre-2 a").click()
+    page.wait_for_timeout(400)
+    verifier(page.inner_text(".lecture__titre") == "Arzew – Mostaganem" and "Jour 2 sur 2" in page.inner_text(".lecture__tete") and "2 avril 1950, 21 km" in page.inner_text(".lecture__infos"),
+             f"{nom} en-tête du jour : {page.inner_text('.lecture__tete')!r}")
+    page.locator("#ouvrir-reglages").click()
+    verifier("Aucun pour le moment" in page.inner_text(".lecture-signets") and page.locator("#aller-page").count() == 0, f"{nom} marque-pages mêlés à ceux du premier livre")
+    page.locator("#ouvrir-reglages").click()
+    page.locator("#poser-signet").click()
+    verifier(page.locator("#poser-signet").get_attribute("aria-pressed") == "true", f"{nom} marque-page non posé")
+    page.locator(".lecture-suite__suivant").click()
+    page.wait_for_timeout(400)
+    verifier(page.inner_text(".lecture__titre") == "Épilogue" and page.locator(".lecture__numero").count() == 0 and page.locator(".lecture-suite__fin a").get_attribute("href") == "compostelle.html",
+             f"{nom} l'épilogue suit le dernier jour et ramène au sommaire du même livre")
+    memoires = page.evaluate("[JSON.parse(localStorage.getItem('memoires-lecture-livre')).chapitre, JSON.parse(localStorage.getItem('memoires-lecture-compostelle')).chapitre]")
+    verifier(memoires == [2, 101], f"{nom} chaque livre garde sa place : {memoires}")
+    page.goto(base + "livre/compostelle-lire.html#chapitre-1")
+    page.wait_for_timeout(300)
+    page.goto(base + "index.html")
+    page.wait_for_timeout(500)
+    reprises = page.inner_text("#accueil-reprendre")
+    verifier("Oran – Arzew" in reprises and "Chapitre 2" in reprises, f"{nom} l'accueil doit proposer de reprendre les deux livres : {reprises!r}")
+    page.goto(base + "recherche/index.html#q=boussole")
+    page.wait_for_timeout(800)
+    liens = [a.get_attribute("href") for a in page.locator(".resultat-recherche h3 a").all()]
+    vers = [l for l in liens if "livre/compostelle-lire.html#chapitre-2&q=" in l]
+    verifier(len(vers) == 1, f"{nom} la recherche doit trouver le texte du second livre : {liens}")
+    if vers:
+        page.goto(base + "recherche/" + vers[0])
+        page.wait_for_timeout(400)
+        verifier(page.locator(".lecture__texte mark").count() == 1, f"{nom} mot cherché non surligné")
     verifier(not erreurs, f"{nom} erreurs JavaScript {erreurs}")
     page.close()
     contexte.close()
@@ -2365,6 +2412,7 @@ def main():
         print("Lecture du livre…")
         controler_lecture(navigateur, site.as_uri() + "/")
         controler_mise_en_page_lecture(navigateur, site.as_uri() + "/")
+        controler_compostelle(navigateur, site.as_uri() + "/")
         controler_taille_texte(navigateur, site.as_uri() + "/", "exemples")
         print("Navigation, accueil, lecteur audio…")
         controler_navigation(navigateur, site.as_uri() + "/", "exemples")

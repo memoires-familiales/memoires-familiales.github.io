@@ -952,6 +952,15 @@ span.tuile__action { cursor: default; }
   #poser-signet span { display: none; }
 }
 
+/* ---------- Deux livres : passer de l'un à l'autre, et la carte du chemin de Compostelle ---------- */
+.choix-livre { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; font-family: var(--sans); }
+.choix-livre a { display: inline-flex; align-items: center; min-height: 2.9rem; padding: 0.3rem 1.1rem; border: 1px solid var(--filet); border-radius: 999px; background: var(--carton); color: var(--encre); text-decoration: none; }
+.choix-livre a[aria-current="page"] { border-color: var(--cafe-fonce); background: var(--cafe-fonce); color: var(--sur-accent); }
+.carte-chemin { max-width: 52rem; margin: 1.2rem 0 0; }
+.carte-chemin img { display: block; width: 100%; height: auto; border-radius: 0.6rem; }
+.lecture-annexe .carte-chemin { margin-top: 0; }
+.lecture__photo img[width] { width: auto; max-width: 100%; height: auto; margin-inline: auto; }
+
 /* Questions à la famille (page et « Au fil ») */
 .questions { max-width: 44rem; }
 .questions__liste { margin: 1rem 0 2rem; padding: 0; list-style: none; }

@@ -13,10 +13,10 @@
   if (!champ || (!S.espaceFamille && location.protocol !== "file:")) return;
 
   var RUBRIQUES = {
-    livre: "Le livre", phototheque: "Photothèque", voix: "La voix de Mamili",
+    livre: S.livres[0].titre, compostelle: S.livres[1].titre, phototheque: "Photothèque", voix: "La voix de Mamili",
     arbre: "Arbre généalogique", recettes: "Recettes de famille", archives: "Archives", films: "Films"
   };
-  var catalogues = [window.LIVRE, window.LIVRE_TEXTE, window.PHOTOTHEQUE, window.VOIX, window.ARBRE,
+  var catalogues = [window.LIVRE, window.LIVRE_TEXTE, window.COMPOSTELLE, window.COMPOSTELLE_TEXTE, window.PHOTOTHEQUE, window.VOIX, window.ARBRE,
     window.ARCHIVES, window.FILMS, window.RECHERCHE_COMPLEMENTS];
   var enDemo = !S.espaceFamille && !catalogues.some(function (d) { return d && S.memeNature(d, { mode: "prive" }); });
   var entrées = [];
@@ -67,12 +67,16 @@
 
   var livre = catalogue(window.LIVRE);
   // Texte intégral des chapitres (prive/livre-texte.js) : le résultat ouvre la lecture, mots surlignés
-  var textesLivre = {};
-  (catalogue(window.LIVRE_TEXTE).chapitres || []).forEach(function (c) {
-    textesLivre[c.numero] = (c.blocs || []).filter(function (b) { return b[0] === "p" || b[0] === "l" || b[0] === "h"; })
+  function textesDe(donnees) {
+    var textes = {};
+    (catalogue(donnees).chapitres || []).forEach(function (c) {
+      textes[c.numero] = (c.blocs || []).filter(function (b) { return b[0] === "p" || b[0] === "l" || b[0] === "h"; })
       .map(function (b) { return [].concat(b[1]).map(function (m) { return typeof m === "string" ? m : m && m.i || ""; }).join(""); })
       .join(" ");
-  });
+    });
+    return textes;
+  }
+  var textesLivre = textesDe(window.LIVRE_TEXTE);
   function ajouterChapitre(n, titre, metadonnees, texteSommaire) {
     var integral = textesLivre[n];
     ajouter("livre", "chapitre-" + n, titre, metadonnees, integral || texteSommaire,
@@ -92,6 +96,14 @@
   });
   (livre.annexes || []).forEach(function (a, i) {
     ajouter("livre", "annexe-" + (i + 1), a.titre, [pageImprimée(a.page)], a.texte);
+  });
+
+  // L'autre livre : même règle, le résultat ouvre l'étape, mots surlignés
+  var textesCompostelle = textesDe(window.COMPOSTELLE_TEXTE);
+  (catalogue(window.COMPOSTELLE).chapitres || []).forEach(function (c) {
+    if (!textesCompostelle[c.numero]) return;
+    ajouter("compostelle", "chapitre-" + c.numero, c.titre, [c.nom, c.date, c.distance], textesCompostelle[c.numero], "livre/compostelle-lire.html#chapitre-" + c.numero);
+    entrées[entrées.length - 1].lecture = true;
   });
 
   var compléments = catalogue(window.RECHERCHE_COMPLEMENTS);
@@ -364,7 +376,7 @@
     lancer();
   }
   document.getElementById("perimetre-recherche").textContent = enDemo && entrées.length
-    ? "Vous consultez des exemples fictifs." : (pages.length || Object.keys(textesLivre).length ? "Le texte du livre est inclus." : "Pour le livre, la recherche porte sur le sommaire.");
+    ? "Vous consultez des exemples fictifs." : (pages.length || Object.keys(textesLivre).length ? "Le texte des livres est inclus." : "Pour le livre, la recherche porte sur le sommaire.");
   document.getElementById("formulaire-recherche").addEventListener("submit", function (e) {
     e.preventDefault();
     lancer();

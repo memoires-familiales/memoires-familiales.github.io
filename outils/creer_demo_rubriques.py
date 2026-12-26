@@ -242,8 +242,19 @@ LIVRE_TEXTE = {"source": "Livre d'exemple (fictif)", "chapitres": [
 ] + [{"numero": c["numero"], "titre": c["titre"], "page": c["page"], "blocs": _chapitre_fictif(c["numero"], c["titre"], c["page"])}
      for partie in LIVRE["parties"] for c in partie["chapitres"]]}
 
+# Un second livre, en étapes : prologue, jours de marche, épilogue. Sans photo, comme les vrais jours qui n'en ont pas.
+MARCHE = [(0, None, "Prologue", None, None, "Antoinette Ferrer rêvait de partir à pied. Un matin, la boussole est sortie du tiroir."),
+          (1, "Jour 1", "Oran – Arzew", "1er avril 1950", "18 km", "Le départ se fait à l'aube, sous un ciel clair."),
+          (2, "Jour 2", "Arzew – Mostaganem", "2 avril 1950", "21 km", "La boussole ne sert plus : il suffit de suivre la mer."),
+          (101, None, "Épilogue", None, None, "On ne revient jamais tout à fait d'une longue marche.")]
+COMPOSTELLE = {"titre": "Une longue marche", "sous_titre": "Livre d'exemple", "images": "", "tailles": {}, "chapitres": [
+    {k: v for k, v in (("numero", n), ("nom", nom), ("titre", t), ("date", d), ("distance", km), ("photos", [])) if v is not None}
+    for n, nom, t, d, km, _ in MARCHE]}
+COMPOSTELLE_TEXTE = {"chapitres": [{"numero": n, "titre": t, "blocs": [["p", texte]]} for n, _, t, _, _, texte in MARCHE]}
+
 RUBRIQUES = {"livre": ("LIVRE", LIVRE), "arbre": ("ARBRE", ARBRE), "voix": ("VOIX", VOIX),
-             "archives": ("ARCHIVES", ARCHIVES), "films": ("FILMS", FILMS), "livre-texte": ("LIVRE_TEXTE", LIVRE_TEXTE)}
+             "archives": ("ARCHIVES", ARCHIVES), "films": ("FILMS", FILMS), "livre-texte": ("LIVRE_TEXTE", LIVRE_TEXTE),
+             "compostelle": ("COMPOSTELLE", COMPOSTELLE), "compostelle-texte": ("COMPOSTELLE_TEXTE", COMPOSTELLE_TEXTE)}
 
 
 def main():

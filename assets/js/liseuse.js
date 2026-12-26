@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var S = window.SITE, el = S.el;
-  var CLE = "memoires-liseuse", CLE_SIGNETS = "memoires-signets", SIGNETS_MAX = 40;
+  var CLE = "memoires-liseuse", CLE_SIGNETS = "memoires-signets" + (document.body.dataset.livre ? "-" + document.body.dataset.livre : ""), SIGNETS_MAX = 40;
   var page = document.querySelector(".lecture-page");
   var panneau = document.getElementById("lecture-reglages"), ouvrir = document.getElementById("ouvrir-reglages");
   if (!page || !panneau) return;
