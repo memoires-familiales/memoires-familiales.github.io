@@ -322,7 +322,7 @@ Le bouton cœur « Favoris » est en haut à droite des informations de chaque p
 ## Arbre, recettes et archives : ce que la V2 ajoute
 
 - **Arbre** : une fiche par personne avec ses photos, films, enregistrements et recettes, seulement quand le lien est établi dans les données ; les dates des personnes vivantes restent masquées.
-- **Recettes** : boutons « À cuisiner », « Toutes », « À compléter » et par catégorie ; ingrédients à cocher ; mode cuisine (très grand texte, écran gardé allumé quand l'appareil le permet).
+- **Recettes** : une fiche qui n'a ni ingrédients ni préparation n'est montrée nulle part (page Recettes, « Au fil », accueil, recherche, arbre, favoris : `SITE.recettesRemplies`, demande de Samuel du 26/12/2026) ; elle reste dans `prive/recettes.js` et paraît dès qu'elle est remplie. Boutons « À cuisiner », « Toutes », « À compléter » et par catégorie ; ingrédients à cocher ; mode cuisine (très grand texte, écran gardé allumé quand l'appareil le permet).
 - **Archives** : le visuel ouvre le document d'origine, où l'on agrandit avec les gestes de l'appareil.
 
 ## Participer

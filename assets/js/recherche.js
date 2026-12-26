@@ -139,7 +139,7 @@
       [f.evenement]);
   });
 
-  if (!enDemo) ((window.RECETTES && window.RECETTES.recettes) || []).forEach(function (r) {
+  if (!enDemo) S.recettesRemplies((window.RECETTES || {}).recettes).forEach(function (r) {
     ajouter("recettes", r.id, r.titre, [noms(r.personnes || [r.personne]), r.categorie],
       [r.ingredients, r.preparation, r.note, r.alias]);
   });

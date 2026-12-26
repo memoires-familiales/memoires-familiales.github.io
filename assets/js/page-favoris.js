@@ -26,7 +26,7 @@
     livre: { titre: "Le livre", icone: "livre", fichiers: ["prive/livre.js", "prive/photos.js"], cle: function (c) { return String(c.numero); },
       liste: function () { return ((window.LIVRE || {}).parties || []).reduce(function (t, p) { return t.concat(p.chapitres || []); }, [{ numero: 0, titre: "Prologue" }]); },
       carte: function (c) { return { image: photoDe(c.photos), titre: c.titre, detail: c.numero ? "Chapitre " + c.numero : "", href: S.racine + "livre/lire.html#chapitre-" + c.numero }; } },
-    recette: { titre: "Recettes", icone: "recettes", fichiers: ["prive/recettes.js"], liste: function () { return (window.RECETTES || {}).recettes; }, cle: function (r) { return r.id; },
+    recette: { titre: "Recettes", icone: "recettes", fichiers: ["prive/recettes.js"], liste: function () { return S.recettesRemplies((window.RECETTES || {}).recettes); }, cle: function (r) { return r.id; },
       carte: function (r) { return { image: r.photo || r.scan ? S.racine + (r.photo || r.scan) : null, titre: r.titre, detail: r.categorie, href: lien("recettes", r.id) }; } },
     archive: { titre: "Archives", icone: "archives", fichiers: ["prive/archives.js"], liste: function () { return (window.ARCHIVES || {}).documents; }, cle: function (d) { return d.id; },
       carte: function (d) { return { image: d.apercu ? S.racine + d.apercu : null, titre: d.titre, detail: d.date && d.date.libelle, href: S.racine + "archives/index.html" + (d.collection ? "?collection=" + encodeURIComponent(d.collection) : "") + "#" + encodeURIComponent(d.id) }; } },
