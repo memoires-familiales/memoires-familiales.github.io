@@ -154,7 +154,7 @@
     if (v === "fiche" && enCours && zone && !zone.hasAttribute("data-personne")) {
       zone.setAttribute("data-personne", enCours.id);
       contenus(enCours, zone);
-      correctionsPersonne(enCours, document.getElementById("fiche-personne"));
+      correctionsPersonne(enCours, document.getElementById("completer-personne"));
     }
   }
   ["arbre", "fiche"].forEach(function (v) {
@@ -167,59 +167,31 @@
     });
   });
 
-  function correctionsPersonne(p, fiche) {
-    var C = window.CorrectionPhoto;
-    var section = document.getElementById("corr-arbre").content.firstElementChild.cloneNode(true);
-    fiche.appendChild(section);
-    var form = section.querySelector("form"), champs = form.elements;
-    var message = section.querySelector("[role=status]"), avis = section.querySelector(".avis-famille");
-    var certitude = C.choixCertitude();
-    section.querySelector("[data-certitude]").replaceWith(certitude);
-    champs.auteur.value = C.nomMemorise();
-    // Dans l'espace famille : nom de la fiche de membre (imposé), sinon celui donné par Google.
-    if (C.auteur) C.auteur().then(function (a) {
-      if (a.nom && (a.verrouille || !champs.auteur.value)) champs.auteur.value = a.nom;
-      champs.auteur.readOnly = !!a.verrouille;
-      champs.auteur.closest("label").hidden = !!a.verrouille;
-      var identite = section.querySelector(".identite");
-      identite.hidden = !a.verrouille;
-      identite.textContent = "Proposition envoyée en votre nom : " + a.nom;
-    });
-    var version = 0;
+  // Compléter ou corriger la fiche : on touche l'information, on l'écrit, on envoie. Une personne vivante n'a pas de
+  // date affichée : on ne la demande pas.
+  function correctionsPersonne(p, zone) {
+    var C = window.CorrectionPhoto, n = p.naissance || {}, d = p.deces || {};
+    if (!C || arbre.mode !== "prive") return;
+    var dates = p.vivant !== true;
+    var champs = [dates && "naissance-date", "naissance-lieu", dates && "deces-date", dates && "deces-lieu", "parente", "autre"].filter(Boolean);
+    var manque = { "naissance-date": !n.date, "naissance-lieu": !n.lieu, "deces-date": p.vivant === false && !d.date, "deces-lieu": p.vivant === false && !d.lieu };
+    var avis = el("div", { classe: "avis-famille" }), version = 0;
     function charger() {
       var appel = ++version;
       C.api("?personne=" + encodeURIComponent(p.id)).then(function (r) {
         if (appel !== version) return;
         avis.textContent = "";
-        var visibles = r.corrections.filter(C.visible || Boolean);
+        var visibles = r.corrections.filter(C.visible);
         if (!visibles.length) return;
         avis.appendChild(el("h3", { texte: "Propositions de la famille" }));
-        var liste = el("ul", { classe: "propositions" });
-        visibles.forEach(function (c) { liste.appendChild(C.carteProposition(c, charger)); });
-        avis.appendChild(liste);
+        avis.appendChild(el("ul", { classe: "propositions" }, visibles.map(function (c) { return C.carteProposition(c, charger); })));
       }).catch(function () { if (appel === version) avis.textContent = "Les propositions ne peuvent pas être affichées pour le moment."; });
     }
-    form.addEventListener("submit", function (e) {
-      e.preventDefault();
-      var bouton = form.querySelector("button");
-      if (bouton.disabled) return;
-      var auteur = champs.auteur.value.trim(), remarque = champs.remarque.value.trim();
-      if (!auteur || !remarque) { message.textContent = "Indiquez votre nom et votre proposition."; return; }
-      bouton.disabled = true;
-      var privee = certitude.privee;
-      message.textContent = "Envoi en cours…";
-      C.api("", { method: "POST", body: {
-        personne: { id: p.id, nom: nom(p) }, auteur: { nom: auteur }, certitude: certitude.value,
-        propose: { champ: champs.champ.value, remarque: remarque, source: champs.source.value.trim() }
-      } }).then(function () {
-        form.reset();
-        champs.auteur.value = auteur;
-        section.querySelector("details").open = false;
-        message.textContent = "Votre proposition a été enregistrée." + (privee ? " Elle est privée : seuls vous et Samuel la voyez." : "");
-        charger();
-      }).catch(function () { message.textContent = "Envoi non confirmé. Votre saisie est conservée."; })
-        .then(function () { bouton.disabled = false; });
-    });
+    zone.appendChild(el("h3", { texte: "Compléter ou corriger sa fiche" }));
+    zone.appendChild(C.completer({ id: p.id, nom: nom(p) }, champs, {
+      type: "personne", collection: phototheque.photos || [], choisi: champs.filter(function (c) { return manque[c]; })[0] || "autre", auSucces: charger
+    }));
+    zone.appendChild(avis);
     charger();
   }
 
@@ -288,6 +260,7 @@
       ligneFiche(dl, "Photos", el("a", { href: S.lienPhotos({ p: appellation }), texte: n ? "Voir ses " + S.pluriel(n, "photo", "photos") : "Chercher ses photos" }));
     }
     fiche.appendChild(dl);
+    fiche.appendChild(el("section", { classe: "corr-arbre", id: "completer-personne" }));
     fiche.appendChild(el("div", { classe: "contenus-personne", id: "contenus-personne" }));
     enCours = p;
     montrer(vue);

@@ -223,3 +223,33 @@ test("informations déjà proposées : le fil ne les redemande pas, sans désign
   const f = new Function(code.match(/function place\(id, champ\) \{[\s\S]*?\n  \}/)[0] + "; return place;")();
   for (const [id, champ] of [["uuid-P0103", "date"], ["été", "lieu"], ["VHS001-S001", "personnes"]]) assert.equal(f(id, champ), place(id, champ));
 });
+
+test("date approximative déjà affichée : avis de la famille, sans auteur, puis décision de l'administrateur", async () => {
+  const cible = { photo: { numero: "P0200", id: "uuid-P0200" }, date: "Noël 1940 ?" };
+  const verifier = (email, corps) => api("verifier", { methode: "POST", email, corps });
+  const lire = async (email, query = "") => (await api("", { email, query: query || "?photo=P0200" })).json.corrections;
+  assert.equal((await verifier(MARIE, { ...cible, avis: "peut-être" })).json.erreur, "avis");
+  assert.equal((await verifier(MARIE, { date: "1940", avis: "doute" })).json.erreur, "photo");
+  assert.equal((await verifier(MARIE, { photo: cible.photo, avis: "doute" })).json.erreur, "date");
+  assert.equal((await lire(JEAN)).length, 0, "un avis refusé ne laisse rien");
+  const { id } = (await verifier(MARIE, { ...cible, avis: "doute" })).json;
+  assert.equal((await verifier(JEAN, { ...cible, avis: "confirme" })).json.id, id);
+  assert.equal((await verifier(MARIE, { ...cible, avis: "confirme" })).json.id, id);
+  const [vue] = await lire(JEAN);
+  assert.deepEqual([vue.verification, vue.mon_avis, vue.avis, vue.mien, vue.auteur.nom], ["date", "confirme", { confirme: 2, doute: 0 }, false, ""]);
+  const [admin] = await lire(ADMIN, "?photo=P0200&moderation=1");
+  assert.deepEqual(admin.avis.liste.map(a => a.nom).sort(), ["Marie Essai", JEAN].sort());
+  assert.equal((await decider(id, { statut: "confirmée", revision: 0 })).statut, 200);
+  assert.equal((await verifier(JEAN, { ...cible, avis: "doute" })).json.erreur, "decidee");
+  const validee = (await api("", { email: JEAN, query: "?acceptees=1" })).json.corrections.find(c => c.id === id);
+  assert.deepEqual([validee.verification, validee.valeur.date], ["date", "Noël 1940 ?"]);
+  // Appliquée à la photo : même date, sans la mention « approximative » ; si la date a changé, rien ne bouge
+  const fenetre = {};
+  new Function("window", readFileSync(new URL("../../assets/js/corrections-validees.js", import.meta.url), "utf8"))(fenetre);
+  const photos = [{ id: "uuid-P0200", numero: "P0200", date: { libelle: "Noël 1940 ?", annee: 1940, approximative: true } }];
+  fenetre.CorrectionsValidees.appliquer(photos, [validee], "photo");
+  assert.deepEqual(photos[0].date, { libelle: "Noël 1940 ?", annee: 1940, approximative: false });
+  const autre = [{ id: "uuid-P0200", numero: "P0200", date: { libelle: "1941", annee: 1941, approximative: true } }];
+  fenetre.CorrectionsValidees.appliquer(autre, [validee], "photo");
+  assert.equal(autre[0].date.approximative, true);
+});

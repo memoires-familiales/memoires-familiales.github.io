@@ -53,6 +53,13 @@
 .repli-admin { margin-top: 0.55rem; }
 .repli-admin summary { cursor: pointer; font: 0.9rem/1.6 var(--sans); color: var(--stylo); }
 .repli-admin ol, .repli-admin ul { margin-top: 0.25rem; font-size: 1rem; }
+.decision-directe { max-width: 30rem; margin-top: 0.9rem; }
+.decision-directe__choix { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.decision-directe button { min-height: 3.2rem; padding: 0.4rem 0.6rem; border: 1.5px solid var(--valide); border-radius: 0.7rem; background: var(--carton); color: var(--valide); font: 600 1.0625rem/1.25 var(--sans); cursor: pointer; }
+.decision-directe .decision-directe__non { border-color: var(--alerte); color: var(--alerte); }
+.decision-directe button:disabled { opacity: 0.5; cursor: default; }
+.decision-directe .decision-directe--choisie { opacity: 1; background: var(--valide); color: var(--carton); }
+.decision-directe .decision-directe__non.decision-directe--choisie { background: var(--alerte); }
 .decision-admin, .edition-admin { display: grid; gap: 0.6rem; max-width: 45rem; margin-top: 0.7rem; }
 .decision-admin .bouton { justify-self: start; }
 .decision-admin .bouton:disabled { opacity: 0.65; cursor: wait; }
