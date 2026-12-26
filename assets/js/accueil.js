@@ -13,6 +13,7 @@
   var I = PHOTOS.mode === "demo" ? null : window.IDENTITES;
   var voix = ((window.VOIX && window.VOIX.extraits) || []).filter(function (v) { return v.statut !== "exclu"; });
   var livre = window.LIVRE || {};
+  var compostelle = window.COMPOSTELLE && S.memeNature(window.COMPOSTELLE, livre) ? window.COMPOSTELLE : {};
   var recettes = S.recettesRemplies((window.RECETTES || {}).recettes);
   var films = ((window.FILMS || {}).films || []).filter(function (f) { return f.fichier || f.affiche; });
   var racine = S.racine;
@@ -51,6 +52,11 @@
   var photoVoix = window.ENREGISTREMENTS.photo;
   function photoDuChapitre(n) {
     return illustration(n) || voix.filter(function (v) { return numeroChapitre(v) === n; }).map(photoVoix).filter(Boolean)[0];
+  }
+
+  function carteEtape(c) {
+    var n = (c.photos || [])[0];
+    return { href: racine + "livre/compostelle-lire.html#chapitre-" + c.numero, image: n && compostelle.images ? racine + compostelle.images + n + "-mini.jpg" : null, icone: "livre", titre: c.titre, detail: [c.nom, c.date].filter(Boolean).join(" · ") };
   }
 
   /* ---------- La photo du jour ---------- */
@@ -93,7 +99,16 @@
     if (chapitres[n]) aReprendre.push({ genre: "livre", le: Date.parse(retenue.le) || 0, carte: {
       href: racine + "livre/lire.html#" + (lu ? "chapitre-" + n : "reprendre"), image: image(photoDuChapitre(n)), icone: "livre", etiquette: lu ? "À suivre" : "Lire",
       avance: lu ? null : retenue.position || 0, titre: chapitres[n].titre,
-      detail: n === 0 ? "Le livre de Mamili" : nomChapitre(n) } });
+      detail: n === 0 ? "Les mémoires de Mamili" : nomChapitre(n) } });
+  }
+  // L'autre livre : la même règle, dans l'ordre de ses étapes
+  var etapes = compostelle.chapitres || [], marche = null;
+  try { marche = JSON.parse(localStorage.getItem("memoires-lecture-compostelle") || "null"); } catch (e) { marche = null; }
+  var rang = marche ? etapes.map(function (c) { return c.numero; }).indexOf(marche.chapitre) : -1;
+  if (rang >= 0) {
+    var finie = marche.position >= 0.95, etape = etapes[finie ? rang + 1 : rang];
+    if (etape) aReprendre.push({ genre: "compostelle", le: Date.parse(marche.le) || 0, carte: Object.assign(carteEtape(etape), {
+      href: racine + "livre/compostelle-lire.html#" + (finie ? "chapitre-" + etape.numero : "reprendre"), etiquette: finie ? "À suivre" : "Lire", avance: finie ? null : marche.position || 0 }) });
   }
   [["film", "films", films, "affiche"], ["voix", "voix", voix, null]].forEach(function (g) {
     var r = encours[g[0]], x = r && g[2].filter(function (o) { return o.id === r.id; })[0];
@@ -107,7 +122,7 @@
     rangee.id = "accueil-reprendre";
     oublier.addEventListener("click", function () {
       S.reprise.ecrire({});
-      try { localStorage.removeItem("memoires-lecture-livre"); } catch (e) { /* rien */ }
+      try { localStorage.removeItem("memoires-lecture-livre"); localStorage.removeItem("memoires-lecture-compostelle"); } catch (e) { /* rien */ }
       rangee.remove();
     });
     rangee.querySelector(".rail__tete").appendChild(oublier);
@@ -131,11 +146,13 @@
       return S.carteMedia({ href: page("voix", v.id), image: image(photoVoix(v)), icone: "voix", lire: !!v.audio, etiquette: v.duree, titre: v.titre, detail: n != null ? nomChapitre(n) : "Hors du livre" });
     }), page("voix"));
 
-  ajouter("Le livre de Mamili", (livre.parties || []).map(function (p) {
+  ajouter(S.livres[0].titre, (livre.parties || []).map(function (p) {
     var premier = (p.chapitres || [])[0];
     var avecPhoto = (p.chapitres || []).map(function (c) { return illustration(c.numero); }).filter(Boolean)[0];
     return S.carteMedia({ href: page("livre", "partie-" + p.numero), image: image(parNumero[choisies["partie-" + p.numero]] || avecPhoto), icone: "livre", titre: p.titre, detail: "Partie " + p.numero + (premier ? " · " + S.pluriel(p.chapitres.length, "chapitre", "chapitres") : "") });
   }), racine + "livre/index.html");
+
+  ajouter(S.livres[1].titre, (compostelle.chapitres || []).map(function (c) { return S.carteMedia(carteEtape(c)); }), racine + S.livres[1].chemin);
 
   ajouter("Recettes de famille", melanger(recettes.filter(function (r) { return r.photo; })).concat(melanger(recettes.filter(function (r) { return !r.photo && (r.ingredients || []).length; }))).slice(0, 12).map(function (r) {
     return S.carteMedia({ href: page("recettes", r.id), image: r.photo ? racine + r.photo : null, icone: "recettes", titre: r.titre, detail: r.categorie });
@@ -162,8 +179,9 @@
     ["phototheque/index.html", "phototheque", "Photos de famille", compte(photos.length, "photo", "photos", "La photothèque")],
     ["films/index.html", "films", "Films de famille", compte(films.length, "film", "films", "Les films numérisés")],
     ["voix/index.html", "voix", "La voix de Mamili", compte(voix.length, "enregistrement", "enregistrements", "Ses enregistrements")],
-    ["livre/index.html", "livre", "Le livre de Mamili", compte(nbChapitres, "chapitre", "chapitres", "Le texte, chapitre par chapitre")],
-    ["livre/raconte.html", "diaporama", "Le livre en images", "Mamili raconte, les photos défilent"],
+    [S.livres[0].chemin, "livre", S.livres[0].titre, compte(nbChapitres, "chapitre", "chapitres", "Le texte, chapitre par chapitre")],
+    ["livre/raconte.html", "diaporama", "Les mémoires en images", "Mamili raconte, les photos défilent"],
+    [S.livres[1].chemin, "livre", S.livres[1].titre, compte((compostelle.chapitres || []).filter(function (c) { return c.nom; }).length, "jour de marche", "jours de marche", "Le récit, jour après jour")],
     ["recettes/index.html", "recettes", "Recettes de famille", compte(recettes.length, "recette", "recettes", "Les carnets de recettes")],
     ["arbre/index.html", "arbre", "Arbre généalogique", "Toute la famille"],
     ["archives/index.html", "archives", "Archives familiales", "Documents et lettres"],

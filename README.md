@@ -9,6 +9,7 @@ L'espace numérique qui prolonge le livre *Mamili*, Rosalie Luque, née Llerena.
 | Accueil : présentation et sommaire des rubriques | `index.html` | En ligne |
 | Photothèque : recherche par personne, lieu, décennie, événement, chapitre du livre ; fiche de chaque photo | `phototheque/` | Présentation publique et accès à l’espace famille |
 | Le livre : sommaire, avec les photos et les extraits audio de chaque chapitre | `livre/` | Présentation publique et sommaire dans l’espace famille |
+| Le livre « Sur le chemin de Compostelle » : un jour de marche par page, avec ses photos | `livre/compostelle.html` | Présentation publique et lecture dans l’espace famille |
 | L'arbre : une personne au centre, ses parents, son conjoint, ses enfants | `arbre/` | Présentation publique et accès à l’espace famille |
 | La voix de Mamili : extraits audio par chapitre | `voix/` | Présentation publique et extraits dans l’espace famille |
 | Les archives : documents par type, avec recherche | `archives/` | Présentation publique et accès à l’espace famille |

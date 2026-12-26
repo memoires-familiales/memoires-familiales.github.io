@@ -9,7 +9,7 @@
   var texte = window.LIVRE_TEXTE || {};
   var LECTURE = S.racine + "livre/lire.html";
 
-  S.avis(livre, "Ce sommaire est un exemple fictif : il montre comment la page sera organisée. Le sommaire du livre de Mamili sera réservé à la famille.");
+  S.avis(livre, "Ce sommaire est un exemple fictif : il montre comment la page sera organisée. Le vrai sommaire est réservé à la famille.");
   document.getElementById("livre-titre").textContent = [livre.titre, livre.sous_titre].filter(Boolean).join(", ");
 
   // Chapitre où la lecture s'était arrêtée sur cet appareil (lecture.js)
@@ -76,7 +76,7 @@
     var couverture = [ouverte].concat(parties).filter(Boolean).map(photoDe).filter(Boolean)[0];
     var tete = document.querySelector("main .tete");
     acces.appendChild(S.affiche({
-      niveau: "h1", titre: tete.querySelector("h1").textContent, detail: tete.querySelector(".resume").textContent, actions: actions,
+      niveau: "h1", surtitre: "Livre", titre: tete.querySelector("h1").textContent, detail: tete.querySelector(".resume").textContent, actions: actions,
       image: couverture && S.racine + (couverture.images.web || couverture.images.miniature), fond: couverture && S.racine + couverture.images.miniature,
       alt: couverture ? "Photo " + couverture.numero + " du livre" : ""
     }));

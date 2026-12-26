@@ -59,6 +59,15 @@ python3 outils/extraire_sommaire.py manuscrit.txt --sans-annexes \
 - `page` est la page du livre imprimé, reprise du sommaire du PDF final (option `--pages-imprimees`), pour le prologue, les parties et les chapitres. Sans `page`, la ligne affiche les années à droite.
 - Sur le site en ligne, chaque chapitre indique « N photos dans le livre » ; sur l'ordinateur où la photothèque privée est présente, c'est un lien vers ces photos.
 
+## Le livre « Sur le chemin de Compostelle » — `window.COMPOSTELLE`
+
+Second livre du site (Samuel, 26/12/2026). Les deux livres s'appellent « Livre - Les mémoires de Mamili » et « Livre - Sur le chemin de Compostelle » (`LIVRES` dans `assets/js/site.js`) ; le menu de l'ordinateur les réunit sous « Les livres ».
+
+- `livre/compostelle.html` est le sommaire, `livre/compostelle-lire.html` la lecture, avec le même script que l'autre livre (`lecture.js`, préparé par `compostelle.js`). Place de lecture, marque-pages et favoris (`compostelle-5`) sont séparés.
+- `prive/compostelle.js` : `titre`, `sous_titre`, `images` (dossier des photos), `carte`, `affiche` (photo de la bannière), `tailles` ({nom: [largeur, hauteur]}) et `chapitres`, dans l'ordre du livre : `numero`, `titre`, `photos`, et pour un jour de marche `nom` (« Jour 5 »), `date`, `distance`. Une étape sans `nom` (prologue, veille, épilogue) s'affiche par son seul titre.
+- `prive/compostelle-texte.js` : même format que `prive/livre-texte.js`, sans repères de page.
+- `prive/compostelle/` : `<nom>.jpg` et `<nom>-mini.jpg`. Ces photos ne sont pas dans la photothèque. Elles restent sept jours dans le navigateur : pour en remplacer, changer de dossier (`images`).
+
 ## L'arbre — `window.ARBRE`
 
 ```json

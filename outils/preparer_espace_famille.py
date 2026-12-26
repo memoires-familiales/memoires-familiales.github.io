@@ -66,6 +66,7 @@ ICONE_IOS = "apple-touch-icon.png"
 ICONES_ANDROID = {"icone-application-192.png": "192x192", "icone-application-512.png": "512x512"}
 CATALOGUE_RECETTES = "prive/recettes.js"
 MEDIAS_RECETTES = "prive/recettes"
+LIVRE_COMPOSTELLE = ("compostelle.js", "compostelle-texte.js")   # second livre ; ses photos sont dans prive/compostelle/
 IDENTITES = "prive/identites.js"
 ILLUSTRATIONS = "prive/illustrations.js"   # photo choisie pour un enregistrement ou une partie du livre (accueil)
 CADRAGES = "prive/cadrages.js"   # points de centrage des miniatures (outils/cadrer_photos.py)
@@ -106,6 +107,10 @@ ENTETES = """/*
   Cache-Control: private, max-age=604800
 
 /prive/recettes/*
+  ! Cache-Control
+  Cache-Control: private, max-age=604800
+
+/prive/compostelle/*
   ! Cache-Control
   Cache-Control: private, max-age=604800
 
@@ -430,6 +435,18 @@ def main():
             for fichier in (dossier / "recettes").glob("*"):
                 if fichier.is_file() and fichier.suffix in (".jpg", ".webp"):
                     a_copier[f"{MEDIAS_RECETTES}/{fichier.name}"] = fichier
+            break
+
+    # Le livre de Compostelle : la version de cet ordinateur, sinon celle déjà en ligne.
+    if args.sans_donnees:
+        if (sortie / "prive" / LIVRE_COMPOSTELLE[0]).is_file():
+            sys.exit("Le dossier de sortie contient déjà le livre de Compostelle. Utilisez un dossier vide pour --sans-donnees.")
+    else:
+        for dossier in (args.prive, sortie / "prive"):
+            if not all((dossier / f).is_file() for f in LIVRE_COMPOSTELLE):
+                continue
+            for fichier in [dossier / f for f in LIVRE_COMPOSTELLE] + sorted((dossier / "compostelle").glob("*.jpg")):
+                a_copier["prive/" + fichier.relative_to(dossier).as_posix()] = fichier
             break
 
     # Le sommaire déjà en ligne sert de source si le dossier local n’en a pas.

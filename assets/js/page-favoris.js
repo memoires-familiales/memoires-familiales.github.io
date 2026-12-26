@@ -15,6 +15,15 @@
     return p && p.images && p.images.miniature ? S.racine + p.images.miniature : null;
   }
 
+  // Étapes du livre de Compostelle, avec leur carte toute prête
+  function etapes() {
+    var C = window.COMPOSTELLE || {};
+    return (C.chapitres || []).map(function (c) {
+      return { numero: c.numero, marche: { image: (c.photos || [])[0] ? S.racine + C.images + c.photos[0] + "-mini.jpg" : null, titre: c.titre,
+        detail: joindre([S.livres[1].nom, c.nom]), href: S.racine + "livre/compostelle-lire.html#chapitre-" + c.numero } };
+    });
+  }
+
   // genre → fichiers à charger, liste des contenus, et leur carte
   var GENRES = {
     photo: { titre: "Photos", icone: "phototheque", fichiers: ["prive/photos.js"], liste: function () { return (window.PHOTOTHEQUE || {}).photos; }, cle: function (p) { return p.id; },
@@ -23,9 +32,9 @@
       carte: function (f) { return { image: f.affiche ? S.racine + f.affiche : null, lire: true, etiquette: f.duree, titre: f.titre, detail: joindre([f.date && f.date.libelle, lieu(f.lieu)]), href: lien("films", f.id) }; } },
     voix: { titre: "La voix de Mamili", icone: "voix", fichiers: ["prive/voix.js"], liste: function () { return (window.VOIX || {}).extraits; }, cle: function (v) { return v.id; },
       carte: function (v) { return { etiquette: v.duree, titre: v.titre, detail: v.chapitre ? "Chapitre " + v.chapitre.numero : "Hors du livre", href: lien("voix", v.id) }; } },
-    livre: { titre: "Le livre", icone: "livre", fichiers: ["prive/livre.js", "prive/photos.js"], cle: function (c) { return String(c.numero); },
-      liste: function () { return ((window.LIVRE || {}).parties || []).reduce(function (t, p) { return t.concat(p.chapitres || []); }, [{ numero: 0, titre: "Prologue" }]); },
-      carte: function (c) { return { image: photoDe(c.photos), titre: c.titre, detail: c.numero ? "Chapitre " + c.numero : "", href: S.racine + "livre/lire.html#chapitre-" + c.numero }; } },
+    livre: { titre: "Les livres", icone: "livre", fichiers: ["prive/livre.js", "prive/photos.js", "prive/compostelle.js"], cle: function (c) { return (c.marche ? "compostelle-" : "") + c.numero; },
+      liste: function () { return etapes().concat(((window.LIVRE || {}).parties || []).reduce(function (t, p) { return t.concat(p.chapitres || []); }, [{ numero: 0, titre: "Prologue" }])); },
+      carte: function (c) { return c.marche || { image: photoDe(c.photos), titre: c.titre, detail: c.numero ? "Chapitre " + c.numero : "", href: S.racine + "livre/lire.html#chapitre-" + c.numero }; } },
     recette: { titre: "Recettes", icone: "recettes", fichiers: ["prive/recettes.js"], liste: function () { return S.recettesRemplies((window.RECETTES || {}).recettes); }, cle: function (r) { return r.id; },
       carte: function (r) { return { image: r.photo || r.scan ? S.racine + (r.photo || r.scan) : null, titre: r.titre, detail: r.categorie, href: lien("recettes", r.id) }; } },
     archive: { titre: "Archives", icone: "archives", fichiers: ["prive/archives.js"], liste: function () { return (window.ARCHIVES || {}).documents; }, cle: function (d) { return d.id; },

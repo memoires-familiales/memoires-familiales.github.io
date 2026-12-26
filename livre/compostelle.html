@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sur le chemin de Compostelle — Mémoires familiales</title>
+<meta name="description" content="Le récit d’un mois de marche vers Saint-Jacques-de-Compostelle, au printemps 2000.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<script src="../assets/js/theme.js"></script>
+<link rel="stylesheet" href="../assets/css/site.css">
+<link rel="stylesheet" href="../assets/css/rubriques.css">
+</head>
+<body data-racine="../" data-page="livre" data-livre="compostelle">
+
+<header class="bandeau">
+  <a class="bandeau__nom" href="../index.html">Mémoires familiales</a>
+  <nav aria-label="Navigation principale" data-nav><a href="../index.html">Accueil</a></nav>
+</header>
+
+<main class="page livre">
+  <div class="tete">
+    <h1>Sur le chemin de Compostelle</h1>
+    <p class="resume">Le récit d’un mois de marche vers Saint-Jacques-de-Compostelle, au printemps 2000, jour après jour et en photos. À lire dans l’espace famille, réservé aux proches.</p>
+    <p><a class="bouton" href="https://espace-famille.pages.dev/livre/compostelle.html">Se connecter à l’espace famille</a></p>
+    <p data-lien-inscription hidden><a class="bouton bouton--discret" href="../demander-un-acces/index.html">Demander un accès</a></p>
+  </div>
+</main>
+
+<template data-rubrique-famille>
+<main class="page livre">
+  <nav class="choix-livre" data-choix-livre aria-label="Choisir un livre"></nav>
+  <div class="tete">
+    <h1>Sur le chemin de Compostelle</h1>
+    <p class="resume">Le récit d’un mois de marche vers Saint-Jacques-de-Compostelle, au printemps 2000. Il se lit ici jour après jour, avec ses photos.</p>
+  </div>
+
+  <p class="avis" id="avis" hidden></p>
+
+  <div class="lecture-acces" id="lecture-acces" hidden></div>
+
+  <section class="bloc" aria-labelledby="titre-sommaire">
+    <h2 id="titre-sommaire" class="intertitre">Sommaire</h2>
+    <p class="discret" id="livre-titre"></p>
+    <figure class="carte-chemin" id="carte-chemin" hidden></figure>
+    <div id="sommaire-compostelle"></div>
+  </section>
+</main>
+<script data-src="../data/demo/compostelle.js"></script>
+<script data-src="../prive/compostelle.js"></script>
+<script data-src="../assets/js/compostelle.js"></script>
+</template>
+
+<footer class="pied">
+  <p>Mémoires familiales</p>
+  <em>Préserver notre histoire, transmettre nos souvenirs.</em>
+</footer>
+
+<script src="../assets/js/site.js"></script>
+</body>
+</html>
