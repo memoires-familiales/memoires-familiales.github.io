@@ -352,7 +352,8 @@
       if (!sources[g.id].length) return;
       files[g.id] = melanger(sources[g.id], hasard, g.id === "photos" ? poidsPhoto : null);
     });
-    etat = { graine: graine, hasard: hasard, files: files, precedent: "", montrees: 0, depuisUtile: 0 };
+    etat = { graine: graine, hasard: hasard, files: files, precedent: "", montrees: 0, depuisUtile: 0, questions: [] };
+    places = [];
   }
 
   // Genre suivant : tiré selon les poids, jamais deux fois le même de suite s'il y a le choix
@@ -376,6 +377,30 @@
     return { genre: genre, element: file.shift() };
   }
 
+  /* ---------- Les questions à la famille ---------- */
+
+  // Validées par Samuel et encore sans réponse de la personne : la première tôt, puis une de temps en temps. Leur place
+  // est réservée à chaque passage ; la question s'y écrit quand la liste est arrivée, jamais au-dessus de ce qu'on lit.
+  var QUESTIONS = { premiere: 2, ecart: 8 };
+  var questions = null, places = [];
+  if (window.QUESTIONS && photos.mode !== "demo") window.QUESTIONS.charger().then(function (liste) { questions = liste; remplirPlaces(); }, function () { /* base absente */ });
+  function remplirPlaces() {
+    if (!questions) return;
+    var posees = etat.questions;
+    places.splice(0).forEach(function (place) {
+      var q = window.QUESTIONS.sansReponse(questions).filter(function (x) { return posees.indexOf(x.id) < 0; })[0];
+      var avant = place.previousElementSibling;
+      if (!q || !avant || avant.getBoundingClientRect().bottom < 0) return;
+      posees.push(q.id);
+      place.appendChild(el("article", { classe: "fil-carte fil-carte--question" }, [el("div", { classe: "fil-carte__corps" }, [
+        el("p", { classe: "fil-carte__genre" }, [S.icone("question"), "Question à la famille"]),
+        window.QUESTIONS.tuile(q),
+        liens([lien(S.racine + "questions/index.html", "Voir toutes les questions")])
+      ])]));
+      place.hidden = false;
+    });
+  }
+
   function ajouter(nombre) {
     for (var i = 0; i < nombre; i++) {
       var suivant = prochain();
@@ -385,7 +410,13 @@
       catch (e) { noeud = null; } // une fiche mal formée ne bloque pas le fil
       if (noeud) zone.appendChild(noeud);
       etat.montrees++;
+      if (!genreChoisi && etat.montrees % QUESTIONS.ecart === QUESTIONS.premiere) {
+        var place = el("div", { classe: "fil-question", hidden: "" });
+        zone.appendChild(place);
+        places.push(place);
+      }
     }
+    remplirPlaces();
     var epuise = !Object.keys(etat.files).some(function (k) { return etat.files[k].length; });
     fin.hidden = !epuise || !etat.montrees;
     sentinelle.hidden = epuise;
@@ -534,7 +565,7 @@
   var garde = S.repere();
   if (garde && garde.page && garde.page.genre === genreChoisi) recommencer(garde.page.graine, garde.page.montrees);
   else recommencer(nouvelleGraine());
-  S.suivrePage({ cartes: "#fil > *", lire: function () { return { graine: etat.graine, genre: genreChoisi, montrees: etat.montrees }; } });
+  S.suivrePage({ cartes: "#fil > :not(.fil-question)", lire: function () { return { graine: etat.graine, genre: genreChoisi, montrees: etat.montrees }; } });
   S.revenirEnHaut();
 
   // La suite arrive en approchant du bas
