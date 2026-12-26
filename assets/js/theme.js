@@ -7,6 +7,14 @@
   if (document.currentScript && (!document.createElement("dialog").showModal || !Element.prototype.replaceChildren || !String.prototype.matchAll)) {
     document.write('<script src="' + document.currentScript.src.replace(/theme\.js.*$/, "anciens.js") + '"><\/script>');
   }
+  // Zoom à deux doigts : la page garde sa taille, seules les photos s'agrandissent (zoom.js)
+  var vue = document.querySelector('meta[name="viewport"]');
+  if (vue) vue.content = "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no";
+  if (document.currentScript) {
+    var zoom = document.createElement("script");
+    zoom.src = document.currentScript.src.replace(/theme\.js.*$/, "zoom.js");
+    document.head.appendChild(zoom);
+  }
   var CLE = "memoires-theme", racine = document.documentElement;
   function appliquer(theme) {
     racine.setAttribute("data-theme", theme);

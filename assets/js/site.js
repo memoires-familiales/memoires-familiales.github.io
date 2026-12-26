@@ -170,12 +170,13 @@
     else if (a.matches(".barre-onglets a, .bandeau__menu a, .tout-le-site a, .accueil [data-icone], [data-lien-au-fil]")) {
       if (a.getAttribute("aria-current") !== "page") annoncer(a, "menu");
       else if (page === "au-fil") { e.preventDefault(); window.scrollTo(0, 0); }   // « Mélanger » donne un nouveau fil
+      else annoncer(a, "debut");   // le navigateur rouvre la même adresse avec la même étape : sans ce mot, on y resterait au même endroit
     }
   }, true);
 
   function reperes() { var r = lireSession(CLE_REPERES) || {}; return { etapes: r.etapes || {}, pages: r.pages || {} }; }
   function valable(g) { return g && Date.now() - g.le < DUREE_REPERES ? g : null; }
-  var cleEtape = etape().cle, repereArrivee = null;
+  var cleEtape = arrivee.genre === "debut" ? null : etape().cle, repereArrivee = null;
   if (cleEtape) repereArrivee = valable(reperes().etapes[cleEtape]);   // Retour, Suivant ou page rechargée
   else {
     cleEtape = nouvelleCle();
@@ -306,22 +307,6 @@
     boutonFil.addEventListener("click", retourAuFil);
     document.body.appendChild(boutonFil);
     document.body.classList.add("avec-repere");
-  }
-  // « Revenir en haut », après trois hauteurs d'écran (pages qui le demandent)
-  function revenirEnHaut() {
-    var b = document.createElement("button");
-    b.type = "button";
-    b.className = "repere repere--haut";
-    b.textContent = "Revenir en haut";
-    b.hidden = true;
-    b.addEventListener("click", function () {
-      if (arreterReplacement) arreterReplacement();
-      window.scrollTo(0, 0);   // d'un coup : un défilement animé sur des centaines de photos les chargerait toutes
-      var titre = document.querySelector("h1");
-      if (titre) { titre.tabIndex = -1; titre.focus({ preventScroll: true }); }
-    });
-    document.body.appendChild(b);
-    window.addEventListener("scroll", function () { b.hidden = window.scrollY < 3 * window.innerHeight; }, { passive: true });
   }
 
   function lien(r, classe) {
@@ -1426,7 +1411,6 @@
     noterEtape: noterEtape,
     repere: function () { return repereArrivee; },
     suivrePage: suivrePage,
-    revenirEnHaut: revenirEnHaut,
     rail: rail,
     carteMedia: carteMedia,
     sansBandes: sansBandes,

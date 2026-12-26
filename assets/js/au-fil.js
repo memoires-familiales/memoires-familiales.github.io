@@ -566,7 +566,6 @@
   if (garde && garde.page && garde.page.genre === genreChoisi) recommencer(garde.page.graine, garde.page.montrees);
   else recommencer(nouvelleGraine());
   S.suivrePage({ cartes: "#fil > :not(.fil-question)", lire: function () { return { graine: etat.graine, genre: genreChoisi, montrees: etat.montrees }; } });
-  S.revenirEnHaut();
 
   // La suite arrive en approchant du bas
   if ("IntersectionObserver" in window) {

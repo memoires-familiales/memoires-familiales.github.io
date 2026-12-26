@@ -1496,11 +1496,9 @@ def controler_retour(navigateur, base, ecran):
     menu("films")
     menu("phototheque")
     verifier(abs(hauteur() - avant) < 60, f"{nom} galerie retrouvée par le menu : {avant} puis {hauteur()}")
-    haut = page.locator(".repere--haut")
-    verifier(haut.is_visible(), f"{nom} « Revenir en haut » proposé loin dans la galerie")
-    haut.click()
-    page.wait_for_timeout(300)
-    verifier(hauteur() < 5 and not haut.is_visible(), f"{nom} « Revenir en haut » remonte puis disparaît : {hauteur()}")
+    verifier(page.get_by_role("button", name="Revenir en haut").count() == 0, f"{nom} pas de bouton « Revenir en haut »")
+    menu("phototheque")
+    verifier(hauteur() < 5, f"{nom} toucher la rubrique où l'on est remonte au début : {hauteur()}")
     # Une adresse ouverte directement reste une visite nouvelle
     page.evaluate("window.scrollTo(0, 3000)")
     aller("index.html")
@@ -1977,6 +1975,98 @@ def controler_anciens(navigateur, base):
     contexte.close()
 
 
+def controler_zoom(navigateur, base):
+    """Deux doigts : la page garde sa taille, la photo touchée s'agrandit seule et se referme."""
+    echelle = "() => visualViewport.scale"
+    photo = "() => { const i = document.querySelector('.zoom-photo > img'); if (!i) return null; const r = i.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }"
+    for ecran, taille in (("telephone", ECRANS["telephone"]), ("tablette", TABLETTE)):
+        contexte = navigateur.new_context(viewport=taille, has_touch=True, is_mobile=True)
+        simuler_api(contexte, [])
+        page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
+        cdp = contexte.new_cdp_session(page)
+        nom = f"[zoom, {ecran}]"
+
+        def toucher(type_, *points):
+            cdp.send("Input.dispatchTouchEvent", {"type": type_, "touchPoints": [{"x": x, "y": y, "id": i} for i, (x, y) in enumerate(points)]})
+
+        def pincer(x, y, de, a):
+            toucher("touchStart", (x - de, y))
+            toucher("touchStart", (x - de, y), (x + de, y))
+            for i in range(1, 9):
+                e = de + (a - de) * i / 8
+                toucher("touchMove", (x - e, y), (x + e, y))
+            toucher("touchEnd")
+            page.wait_for_timeout(450)
+
+        def milieu(selecteur):
+            b = page.locator(selecteur).first.bounding_box()
+            return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+
+        # L'interface : le bandeau, la barre du bas, un titre
+        for selecteur in ("header.bandeau", ".albums__tris", "h1"):
+            pincer(*milieu(selecteur), 20, 120)
+            verifier(page.evaluate(echelle) == 1 and page.locator(".zoom-photo").count() == 0, f"{nom} deux doigts sur « {selecteur} » ne doivent rien agrandir")
+
+        # Une photo ouverte : elle s'agrandit, la fiche dessous ne bouge pas
+        page.locator(".vignette").nth(1).click()
+        page.wait_for_timeout(300)
+        avant, position = page.locator("#fiche-image img").bounding_box(), page.inner_text("#fiche-position")
+        x, y = milieu("#fiche-image img")
+        pincer(x, y, 40, 130)
+        r = page.evaluate(photo)
+        verifier(r and r[2] > avant["width"] * 1.8, f"{nom} la photo pincée doit s'agrandir ({avant} -> {r})")
+        verifier(page.evaluate(echelle) == 1 and page.locator("#fiche-image img").bounding_box() == avant and page.inner_text("#fiche-position") == position,
+                 f"{nom} la fiche ne doit ni grandir ni changer de photo")
+        toucher("touchStart", (x, y)); toucher("touchMove", (x - 40, y)); toucher("touchMove", (x - 60, y)); toucher("touchEnd")
+        page.wait_for_timeout(350)
+        apres = page.evaluate(photo)
+        verifier(apres and apres[0] < r[0] - 20 and page.inner_text("#fiche-position") == position, f"{nom} un doigt déplace la photo agrandie ({r} -> {apres})")
+        page.locator(".zoom-photo__fermer").tap()
+        page.wait_for_timeout(500)
+        verifier(page.locator(".zoom-photo").count() == 0 and page.locator("#fiche").is_visible(), f"{nom} « Fermer » ne referme que la photo agrandie")
+        pincer(x, y, 40, 130)
+        page.go_back()
+        page.wait_for_timeout(500)
+        verifier(page.locator(".zoom-photo").count() == 0 and page.locator("#fiche").is_visible() and page.inner_text("#fiche-position") == position, f"{nom} Retour ne referme que la photo agrandie")
+        pincer(x, y, 40, 130)
+        pincer(x, y, 150, 20)
+        verifier(page.locator(".zoom-photo").count() == 0 and page.locator("#fiche").is_visible(), f"{nom} pincer la photo la referme")
+        page.locator("#fermer").tap()
+        page.wait_for_timeout(500)
+        verifier(not page.locator("#fiche").is_visible(), f"{nom} la fiche se referme ensuite normalement")
+
+        # Une miniature de la page : la photo entière, sans suivre son lien
+        page.locator(".vignette img").first.scroll_into_view_if_needed()
+        page.wait_for_timeout(200)
+        pincer(*milieu(".vignette img"), 25, 150)
+        r = page.evaluate(photo)
+        verifier(r and r[2] <= taille["width"] * 5 and r[2] >= taille["width"] * 0.5 and not page.locator("#fiche").is_visible(), f"{nom} une miniature s'agrandit sans ouvrir sa fiche ({r})")
+        verifier(not erreurs, f"{nom} erreurs JavaScript : {erreurs}")
+        contexte.close()
+
+    # Ordinateur : le pavé tactile envoie une molette « Ctrl » sans que la touche soit enfoncée
+    contexte = navigateur.new_context(viewport=ECRANS["ordinateur"])
+    simuler_api(contexte, [])
+    page, erreurs, _ = ouvrir(contexte, base + "phototheque/index.html")
+    page.locator(".vignette").first.click()
+    page.wait_for_timeout(300)
+    pave = """([s, d]) => { const n = document.querySelector(s), r = n.getBoundingClientRect(); let refus = 0;
+        for (let i = 0; i < 6; i++) { const e = new WheelEvent('wheel', { deltaY: d, ctrlKey: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, bubbles: true, cancelable: true }); n.dispatchEvent(e); refus += e.defaultPrevented; }
+        return refus; }"""
+    verifier(page.evaluate(pave, [".fiche__barre", -20]) == 6 and page.locator(".zoom-photo").count() == 0, "[zoom, ordinateur] le pavé tactile n'agrandit pas l'interface")
+    page.evaluate(pave, ["#fiche-image img", -20])
+    page.wait_for_timeout(500)
+    verifier(page.locator(".zoom-photo--posee").count() == 1, "[zoom, ordinateur] le pavé tactile agrandit la photo")
+    page.keyboard.press("Escape")
+    page.wait_for_timeout(500)
+    verifier(page.locator(".zoom-photo").count() == 0 and page.locator("#fiche").is_visible(), "[zoom, ordinateur] Échap ne referme que la photo agrandie")
+    page.keyboard.down("Control")
+    verifier(page.evaluate(pave, [".fiche__barre", -20]) == 0, "[zoom, ordinateur] Ctrl et la molette restent au navigateur")
+    page.keyboard.up("Control")
+    verifier(not erreurs, f"[zoom, ordinateur] erreurs JavaScript : {erreurs}")
+    contexte.close()
+
+
 def controler_saisie_directe(navigateur, base):
     """Date, lieu et personne écrits sous la photo ou le film, dans les albums « à préciser » : un champ, deux choix,
     « Envoyer », puis une tuile verte. Rien ne s'ouvre."""
@@ -2437,6 +2527,8 @@ def main():
             controler_anciens(navigateur, base)
             print("Nouveautés de la V2, API simulée…")
             controler_v2(navigateur, base)
+            print("Zoom à deux doigts sur les photos seulement…")
+            controler_zoom(navigateur, base)
             print("Date, lieu et personne sous chaque photo…")
             controler_saisie_directe(navigateur, base)
             controler_a_confirmer(navigateur, base)
